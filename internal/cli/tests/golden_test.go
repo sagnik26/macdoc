@@ -16,6 +16,7 @@ import (
 
 	"github.com/sagnik26/macdoc/internal/cli"
 	"github.com/sagnik26/macdoc/internal/engine"
+	"github.com/sagnik26/macdoc/internal/model"
 	"github.com/sagnik26/macdoc/internal/probe"
 )
 
@@ -232,4 +233,129 @@ func TestVitalsMetricBarsUseTheDesignSystem(t *testing.T) {
 	if !strings.Contains(plain, "████") || strings.Contains(plain, "▄") || strings.Contains(plain, "\x1b") {
 		t.Errorf("without color the bar stays the plain text bar:\n%s", plain)
 	}
+}
+
+// TestDumpReadmeScreens writes colored screens for the README pictures.
+// It stays skipped unless MACDOC_DUMP_SCREENS=1. Output is readme-screens/.
+func TestDumpReadmeScreens(t *testing.T) {
+	if os.Getenv("MACDOC_DUMP_SCREENS") != "1" {
+		t.Skip("set MACDOC_DUMP_SCREENS=1 to write README screens")
+	}
+	dir := filepath.Join("..", "..", "..", "readme-screens")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cli.NowFunc = func() time.Time { return planNow }
+	t.Cleanup(func() { cli.NowFunc = time.Now })
+	th := cli.ForcedColorTheme(true, 110)
+	write := func(name, screen string) {
+		t.Helper()
+		path := filepath.Join(dir, name+".ansi")
+		if err := os.WriteFile(path, []byte(screen), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	home := goldenModel(t, th, 110, 40)
+	write("overview", home.Screen())
+	write("reclaim", reclaimScreen(t, th))
+	write("retire", retireScreen(t, th))
+	write("explore", exploreTableScreen(t, th))
+	write("explore-tree", exploreTreeScreen(t, th))
+	write("explore-projects", projectsScreen(t, th))
+	vit, cmd := openVitals(t, goldenModel(t, th, 110, 32))
+	write("vitals", deliverStatus(t, vit, cmd).Screen())
+}
+
+func reclaimScreen(t *testing.T, th *cli.Theme) string {
+	t.Helper()
+	res, cat := sampleWins()
+	var buf bytes.Buffer
+	if err := cli.RenderWins(cli.ThemeWriter(&buf, th), res, cat, false, ""); err != nil {
+		t.Fatal(err)
+	}
+	rows := tierRows(res.Opportunities)
+	buf.WriteString(cli.NewTierPicker(th, rows).Screen())
+	return buf.String()
+}
+
+func tierRows(ops []model.Opportunity) []cli.TierChoice {
+	by := map[model.Risk][]model.Opportunity{}
+	for _, op := range ops {
+		by[op.Risk] = append(by[op.Risk], op)
+	}
+	notes := map[model.Risk]string{
+		model.RiskSafe: "rebuilds or re-downloads", model.RiskCaution: "worth a look",
+		model.RiskRisky: "asked one by one", model.RiskAdvise: "no action",
+	}
+	var rows []cli.TierChoice
+	for _, r := range []model.Risk{model.RiskSafe, model.RiskCaution, model.RiskRisky, model.RiskAdvise} {
+		rows = append(rows, cli.TierChoice{Risk: r, Items: by[r], Note: notes[r]})
+	}
+	return rows
+}
+
+func retireScreen(t *testing.T, th *cli.Theme) string {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := cli.RenderSoftware(cli.ThemeWriter(&buf, th), softwareFixture()); err != nil {
+		t.Fatal(err)
+	}
+	return buf.String()
+}
+
+func exploreTableScreen(t *testing.T, th *cli.Theme) string {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := cli.RenderExplore(cli.ThemeWriter(&buf, th), homeExplore(), "/Users/me"); err != nil {
+		t.Fatal(err)
+	}
+	return buf.String()
+}
+
+func homeExplore() engine.ExploreResult {
+	n := int64(900)
+	return engine.ExploreResult{
+		Path: "/Users/me", Scan: model.ScanInfo{ID: "S-TEST"}, ScanAge: "2h ago",
+		Bytes: &n, Status: "complete",
+		Entries: []engine.ExploreEntry{
+			{Name: "Caches", Path: "/Users/me/Caches", Kind: "dir", Bytes: 500, Share: 0.55},
+			{Name: "big.bin", Path: "/Users/me/big.bin", Kind: "file", Bytes: 300, Share: 0.33},
+			{Name: "smaller items", Kind: "other", Bytes: 100, Share: 0.11},
+		},
+		LargestFiles: []engine.ExploreEntry{{Name: "big.bin", Path: "/Users/me/big.bin", Kind: "file", Bytes: 300}},
+	}
+}
+
+func exploreTreeScreen(t *testing.T, th *cli.Theme) string {
+	t.Helper()
+	m := exploreOnTheme(t, th)
+	return step(t, m, keys("4", "enter")...).Screen()
+}
+
+func exploreOnTheme(t *testing.T, th *cli.Theme) cli.TuiModel {
+	t.Helper()
+	home := homeExplore()
+	inner := int64(500)
+	caches := engine.ExploreResult{Path: "/Users/me/Caches", Parent: "/Users/me", Bytes: &inner, Status: "complete",
+		Entries: []engine.ExploreEntry{{Name: "inner.db", Path: "/Users/me/Caches/inner.db", Kind: "file", Bytes: 500, Share: 1}}}
+	deps := &cli.TuiDeps{Home: "/Users/me",
+		Load: func(context.Context, *cli.TuiDeps, bool) (*cli.TuiData, error) { return tuiFixture(), nil },
+		Explore: func(_ context.Context, _ *cli.TuiDeps, path string) (engine.ExploreResult, error) {
+			if path == "/Users/me/Caches" {
+				return caches, nil
+			}
+			return home, nil
+		}}
+	m := cli.NewTUIModel(deps, th)
+	return step(t, m, tea.WindowSizeMsg{Width: 110, Height: 28}, cli.LoadedMsg{Data: tuiFixture()})
+}
+
+func projectsScreen(t *testing.T, th *cli.Theme) string {
+	t.Helper()
+	var buf bytes.Buffer
+	data := tuiFixture()
+	if err := cli.RenderProjects(cli.ThemeWriter(&buf, th), data.Projects, "/Users/me", 0); err != nil {
+		t.Fatal(err)
+	}
+	return buf.String()
 }
