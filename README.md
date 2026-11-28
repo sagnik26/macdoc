@@ -11,7 +11,7 @@
 </div>
 
 <p align="center">
-  <img src="./docs/img/overview.png" alt="macdoc dashboard overview" width="1000" />
+  <img src="./docs/img/overview.png" alt="macdoc" width="1000" />
 </p>
 
 > macdoc makes no network calls of its own and sends no telemetry. It removes files only after a person acts in Terminal. An assistant can suggest a cleanup. It cannot apply one. See [PRIVACY.md](PRIVACY.md).
@@ -109,10 +109,6 @@ macdoc is only distributed through Homebrew, this repository, and its [GitHub re
 
 </details>
 
-<p align="center">
-  <img src="./docs/img/demo.gif" alt="macdoc overview, reclaim, retire, explore, and vitals" width="1000" />
-</p>
-
 ## Safety
 
 macdoc can remove files. It checks the path, refuses protected places, and asks at a real Terminal before it removes anything.
@@ -191,14 +187,6 @@ In the dashboard, Enter on the Space tab opens the same scan as a folder tree: `
   <img src="./docs/img/explore.png" alt="macdoc explore" width="1000" />
 </p>
 
-<p align="center">
-  <img src="./docs/img/explore-tree.png" alt="macdoc explore folder tree" width="1000" />
-</p>
-
-<p align="center">
-  <img src="./docs/img/explore-projects.png" alt="macdoc explore projects" width="1000" />
-</p>
-
 ### Vitals
 
 `macdoc vitals` is read-only. It scores the Mac from 0 to 100 and prints why the score is lower. A section it could not read is left out, never shown as zero. It lists zombie parents and busy processes and never ends one. `--memory` answers whether memory is what is slowing the Mac. `--watch` repeats the reading.
@@ -224,6 +212,10 @@ A section that could not be read is omitted. Unknown is never zero.
 ### Scan
 
 `macdoc scan` always reads the disk again, then prints the full report. It does not ask whether to reuse the last scan. `--foreground` scans at normal priority. `--workers N` sets how many directory readers run (1 to 16). For a complete result, give your terminal Full Disk Access. Without it, macdoc says how much it could not see.
+
+<p align="center">
+  <img src="./docs/img/scan.png" alt="macdoc scan" width="1000" />
+</p>
 
 ## Quick Launchers
 
