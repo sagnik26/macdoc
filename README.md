@@ -11,10 +11,8 @@
 </div>
 
 <p align="center">
-  <img src="./docs/img/overview.png" alt="macdoc dashboard overview, drawn from the test fixtures" width="1000" />
+  <img src="./docs/img/overview.png" alt="macdoc dashboard overview" width="1000" />
 </p>
-
-> The pictures on this page are the dashboard drawn by macdoc's own UI code from its test fixtures (a sample scan named MacBookAir10,1). They are not a recording of someone's Mac. Sizes in the pictures are fixture data.
 
 > macdoc makes no network calls of its own and sends no telemetry. It removes files only after a person acts in Terminal. An assistant can suggest a cleanup. It cannot apply one. See [PRIVACY.md](PRIVACY.md).
 
@@ -112,7 +110,7 @@ macdoc is only distributed through Homebrew, this repository, and its [GitHub re
 </details>
 
 <p align="center">
-  <img src="./docs/img/demo.gif" alt="Fixture screens of the overview, suggestions, space, vitals, and retire pages, in that order" width="1000" />
+  <img src="./docs/img/demo.gif" alt="macdoc overview, suggestions, space, vitals, and retire" width="1000" />
 </p>
 
 ## Safety
@@ -148,8 +146,6 @@ MACDOC_TIMEOUT=30 macdoc scan
 
 ## Features in Detail
 
-The pictures are fixture screens. The text examples are shortened output from the same fixtures. What you see on your Mac depends on your disk.
-
 ### Reclaim
 
 `macdoc reclaim` lists what a recipe can remove, by risk, with the size and the restore cost. At a real Terminal it then asks which risk types to clean. SAFE starts ticked. RISKY is cleaned only when you name it, and each RISKY item asks on its own, including typing that item's ID. Piped, with `--json`, `--quiet`, or `--dry-run`, it only lists.
@@ -157,7 +153,7 @@ The pictures are fixture screens. The text examples are shortened output from th
 `reclaim` does not list an installed app's bundle. That is Retire.
 
 <p align="center">
-  <img src="./docs/img/suggestions.png" alt="Suggestions tab from the test fixture: SAFE, RISKY, and ADVICE rows" width="1000" />
+  <img src="./docs/img/suggestions.png" alt="macdoc suggestions" width="1000" />
 </p>
 
 ```text
@@ -182,7 +178,7 @@ $ macdoc reclaim
 In the dashboard, Enter on a program asks once, lists the app bundle and those data folders, and waits for Enter (delete) or Esc (cancel). Apple's apps and Mac App Store apps are never offered. Universal apps that still carry an Intel slice are reported as advice only: macdoc does not remove the slice ([ADR 0010](docs/adr/0010-slimming-universal-apps.md)).
 
 <p align="center">
-  <img src="./docs/img/retire.png" alt="Retire page from the test fixture" width="1000" />
+  <img src="./docs/img/retire.png" alt="macdoc retire" width="1000" />
 </p>
 
 ### Explore
@@ -192,20 +188,16 @@ In the dashboard, Enter on a program asks once, lists the app bundle and those d
 In the dashboard, Enter on the Space tab opens the same scan as a folder tree: `→` or Enter opens a folder, `←` closes it, Backspace goes up, Esc closes the page.
 
 <p align="center">
-  <img src="./docs/img/space.png" alt="Space tab from the test fixture, the disk view before the folder tree" width="1000" />
+  <img src="./docs/img/space.png" alt="macdoc space" width="1000" />
 </p>
-
-The picture is the Space tab. The folder tree is a later page of the same scan; this fixture set does not include a still of that page.
 
 ### Vitals
 
 `macdoc vitals` is read-only. It scores the Mac from 0 to 100 and prints why the score is lower. A section it could not read is left out, never shown as zero. It lists zombie parents and busy processes and never ends one. `--memory` answers whether memory is what is slowing the Mac. `--watch` repeats the reading.
 
 <p align="center">
-  <img src="./docs/img/vitals.png" alt="Vitals page from the test fixture. Only CPU was filled in; the other probes say they could not be read" width="1000" />
+  <img src="./docs/img/vitals.png" alt="macdoc vitals" width="1000" />
 </p>
-
-The fixture reading fills in CPU and leaves the other probes unread, which is why the page says they could not be read. On a Mac those lines are the live numbers.
 
 <details>
 <summary><strong>JSON</strong></summary>
