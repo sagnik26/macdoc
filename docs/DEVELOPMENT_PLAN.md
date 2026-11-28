@@ -1,5 +1,7 @@
 # macdoc: Full Development Plan
 
+This plan uses the command names from when it was written. [ADR 0012](adr/0012-five-commands-and-one-apply.md) renamed them: read `doctor wins`, `dev` and `space` as `reclaim`, `doctor software` as `retire`, `doctor explore`, `trend` and `projects` as `explore`, and `doctor status`, `health` and `slow` as `vitals`. [ADR 0015](adr/0015-no-refresh-plan-apply-mcp-plans.md) later removed `refresh` and `apply`; they are not commands now.
+
 ## 1. Goals and non-goals
 
 ### Goals
