@@ -110,7 +110,7 @@ macdoc is only distributed through Homebrew, this repository, and its [GitHub re
 </details>
 
 <p align="center">
-  <img src="./docs/img/demo.gif" alt="macdoc overview, suggestions, space, vitals, and retire" width="1000" />
+  <img src="./docs/img/demo.gif" alt="macdoc overview, reclaim, retire, explore, and vitals" width="1000" />
 </p>
 
 ## Safety
@@ -153,7 +153,7 @@ MACDOC_TIMEOUT=30 macdoc scan
 `reclaim` does not list an installed app's bundle. That is Retire.
 
 <p align="center">
-  <img src="./docs/img/suggestions.png" alt="macdoc suggestions" width="1000" />
+  <img src="./docs/img/reclaim.png" alt="macdoc reclaim" width="1000" />
 </p>
 
 ```text
@@ -188,7 +188,15 @@ In the dashboard, Enter on a program asks once, lists the app bundle and those d
 In the dashboard, Enter on the Space tab opens the same scan as a folder tree: `→` or Enter opens a folder, `←` closes it, Backspace goes up, Esc closes the page.
 
 <p align="center">
-  <img src="./docs/img/space.png" alt="macdoc space" width="1000" />
+  <img src="./docs/img/explore.png" alt="macdoc explore" width="1000" />
+</p>
+
+<p align="center">
+  <img src="./docs/img/explore-tree.png" alt="macdoc explore folder tree" width="1000" />
+</p>
+
+<p align="center">
+  <img src="./docs/img/explore-projects.png" alt="macdoc explore projects" width="1000" />
 </p>
 
 ### Vitals

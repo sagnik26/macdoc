@@ -29,17 +29,6 @@ jobs:
       - name: Test
         run: make test
 
-      # Fixture screens for the README. The job is macOS because macdoc does
-      # not compile on Linux. The files are an artifact, not a commit.
-      - name: README screens
-        run: MACDOC_DUMP_SCREENS=1 go test ./internal/cli/tests -run TestDumpReadmeScreens -count=1
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: readme-screens
-          path: readme-screens
-          if-no-files-found: error
-
       # Invariant 3: internal/mcp and internal/engine never reach the executor.
       - name: Import guard
         run: make importcheck
