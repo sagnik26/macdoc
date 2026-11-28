@@ -2,7 +2,7 @@
 
 The build is run by a **tech-lead Claude session** (the orchestrator), which delegates bounded tasks to **worker Claude sessions** running in visible tmux panes, then verifies and merges their work.
 
-The phase table below uses the command names from when each phase was built. The current commands are in [ADR 0012](adr/0012-five-commands-and-one-apply.md): `reclaim` (was `wins`, `dev`, `space`), `retire` (was `software`), `refresh` (was `maintenance`), `explore` (was `explore`, `trend`, `projects`), `vitals` (was `status`, `health`, `slow`), `scan`, and `apply` (was `plan` plus `apply`).
+The phase table below uses the command names from when each phase was built. [ADR 0012](adr/0012-five-commands-and-one-apply.md) renamed them (`wins`, `dev` and `space` became `reclaim`; `software` became `retire`; `maintenance` became `refresh`; `explore`, `trend` and `projects` became `explore`; `status`, `health` and `slow` became `vitals`). [ADR 0015](adr/0015-no-refresh-plan-apply-mcp-plans.md) then removed `refresh` and `apply`. The commands now are `reclaim`, `retire`, `explore`, `vitals`, and `scan`.
 
 ## 1. Decisions (2026-10-26)
 

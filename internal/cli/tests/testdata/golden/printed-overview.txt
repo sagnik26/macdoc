@@ -17,5 +17,5 @@ Reclaimable                              33.6 GB actionable · 1 B advice
   Needs care         8.4 GB + unknown   Android system image API 29 8.4 GB · Something odd size unknown
   Your call                1 B   Lost data 1 B
 
-More: macdoc scan (rescan + full report) · wins (every item + ID) · space · health
+More: macdoc scan (rescan + full report) · reclaim (every item + ID) · reclaim --categories · vitals
 Nothing has been changed.

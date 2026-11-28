@@ -2,36 +2,32 @@
 
 The short tour is in the [README](../README.md). This page is the per-command detail: what each command prints, which flags change it, and what is read-only. The examples are shortened. Available items, sizes, and restore costs depend on your Mac.
 
-Bare `macdoc` opens the dashboard in an interactive terminal. Piped, with `--json` or `--quiet`, or when `TERM=dumb`, it prints the one-screen overview instead. In the dashboard, `/` lists `scan`, `reclaim`, `vitals`, `explore`, `retire`, and `refresh`.
+Bare `macdoc` opens the dashboard in an interactive terminal. Piped, with `--json` or `--quiet`, or when `TERM=dumb`, it prints the one-screen overview instead. In the dashboard, `/` lists `scan`, `reclaim`, `retire`, `explore`, and `vitals`. There is no `refresh` command and no `macdoc apply` ([ADR 0015](adr/0015-no-refresh-plan-apply-mcp-plans.md)).
 
 | Command | Mode |
 |---|---|
 | `macdoc reclaim [toolchain]` | Lists suggestions. At a real Terminal it can clean the risk types you tick |
-| `macdoc retire` | Read-only list of installed software and its data |
-| `macdoc refresh` | Read-only list of maintenance steps |
+| `macdoc retire` | Lists installed software. The dashboard can delete a program after Delete or Cancel |
 | `macdoc explore [path]` | Read-only, from the latest scan |
 | `macdoc vitals` | Read-only live status |
-| `macdoc scan` | Reads the disk when you ask for a fresh scan, then prints the full report |
-| `macdoc apply` | The command that removes. `--dry-run` only seals and shows a plan |
+| `macdoc scan` | Always reads the disk again, then prints the full report |
 
 `log`, `quarantine`, `config`, `schedule`, `mcp`, `completion`, and `version` are under More in `macdoc --help`. Every command supports `--json`. The shapes are frozen in [`schema/`](../schema/).
 
 ## Preview safely
 
 ```bash
-macdoc reclaim                   # See what could be reclaimed; at a Terminal, tick what to clean, then Enter
-macdoc apply --safe --dry-run    # Dry run of every SAFE suggestion (changes nothing)
-macdoc apply O-ab23cd O-k3m9pq --dry-run   # Dry run of the suggestions you pick
-macdoc apply --recipe apps.leftovers --dry-run
-macdoc apply P-ZDHP              # Applies a sealed plan: shows it again, asks you to type its code
-macdoc apply --list              # Pending plans
+macdoc reclaim --dry-run         # List what could be reclaimed; changes nothing, even at a Terminal
+macdoc reclaim                   # At a Terminal: tick risk types, then Enter on Clean
 macdoc quarantine restore <id>   # Put a moved folder back
 macdoc log --json                # Activity as JSON, with a run ID per command
 ```
 
 ## Reclaim
 
-`macdoc reclaim` is the one-step cleaner. At a real Terminal it lists everything by risk, then asks "What do you want to clean?" with a row each for SAFE, CAUTION and RISKY (item count, size, a short note; RISKY only when something is in it). Tick the risk types to clean in a checkbox list (↑↓ move, Enter or space ticks and unticks the highlighted type so several can be ticked, `a` ticks all, Esc cancels; SAFE starts ticked). A separate `Clean N items` button below the list is the only thing that starts the cleanup, and only Enter on it does. Where there is no raw terminal it asks you to type `safe`, `caution`, `risky` or `all` instead, and Enter alone means SAFE. CAUTION is cleaned only when you name it. RISKY is cleaned only when you name it, and then keeps `apply`'s full confirmation (the plan is shown, each RISKY item asks y/N, and you type the plan's code), so one Enter never approves RISKY. Advice-only items are listed above but have no row and can never be chosen. Every cleanup runs with every re-check, quarantine step and audit entry. Piped, with `--json`, `--quiet` or `--dry-run`, it only lists. `macdoc reclaim <toolchain>` limits the list and the cleaning; `--tier X` skips the question and cleans only that tier on Enter; `--toolchains` and `--categories` are read-only reports. Items that would free under 1 MB are counted in a note; `--small` lists them too. Administrator steps and Claude-proposed plans are never cleaned this way, and there is no `--yes`. `macdoc apply` remains for specific IDs, other tiers, and sealed or Claude-proposed plans: it seals what you pick as a plan, shows the dry run, and removes it after you type the plan's code. Add `--dry-run` to only seal and show it; `macdoc apply P-ZDHP` applies a plan that already exists, including one Claude proposed.
+`macdoc reclaim` is the cleaner. At a real Terminal it lists everything by risk, then asks "What do you want to clean?" with a row each for SAFE, CAUTION and RISKY (item count, size, a short note; RISKY only when something is in it). Tick the risk types in a checkbox list (↑↓ move, Enter or space ticks and unticks the highlighted type so several can be ticked, `a` ticks all, Esc cancels; SAFE starts ticked). A separate `Clean N items` button below the list is the only thing that starts the cleanup, and only Enter on it does. Where there is no raw terminal it asks you to type `safe`, `caution`, `risky` or `all` instead, and Enter alone means SAFE. CAUTION is cleaned only when you name it. RISKY is cleaned only when you name it, and then each RISKY item asks on its own, including typing that item's ID, so one Enter never approves RISKY. Advice-only items are listed above but have no row and can never be chosen. Piped, with `--json`, `--quiet` or `--dry-run`, it only lists. `macdoc reclaim <toolchain>` limits the list and the cleaning. `--tier safe` or `--tier caution` skips the question and cleans only that tier on Enter. `--tier safe|caution --yes` cleans that tier with no prompt and no terminal: only quarantine moves, never RISKY, never a command, never a password, and the audit record says `non_interactive` ([ADR 0014](adr/0014-reclaim-system-cleanup.md)). A bare `--yes` is refused. `--toolchains` and `--categories` are read-only reports. Items that would free under 1 MB are counted in a note; `--small` lists them too. Installed app bundles are not in this list; those are `retire`.
+
+In the dashboard, `/reclaim` has no checkbox list. After its own scan it cleans every SAFE and CAUTION quarantine item at once. `esc` stops the rest. RISKY items are counted afterwards; `d` opens them one by one with the typed ID.
 
 ```text
 $ macdoc reclaim
@@ -48,21 +44,12 @@ $ macdoc reclaim
  Your call (advice only) ──────────────────────────────────────── 8.8 GB
   O-okj5vt    8.8 GB  Leftover iOS simulator runtime downloads      Runtimes can be downloaded again
 
-$ macdoc apply --safe --dry-run
-Plan P-ZDHP · 1 item(s) · 6.7 MB · expires in 30 min · made by you
-
- Nothing has been changed.
- To apply it: macdoc apply P-ZDHP · expires 15:41
-
-$ macdoc apply P-ZDHP
- Type "ZDHP" to apply 1 item(s), 6.7 MB (SAFE: 1): ZDHP
- Plan P-ZDHP applied: 1 done · 0 skipped · 0 failed
- Free space change (measured): +6.4 MB
+$ macdoc reclaim --dry-run
 ```
 
-CAUTION and RISKY items, and every item of a plan Claude proposed, are confirmed one by one. Piped input is refused.
+Piped input only lists. There is no separate apply command.
 
-`macdoc reclaim` covers the same ground as a deep clean, without administrator rights: caches and logs (browsers, developer tools, desktop apps, sandboxed apps), cached iPhone and iPad restore files, Trash items (CAUTION, moved into macdoc's quarantine first so you can restore them), and the data apps left behind after they were removed. It never offers an app that is still installed (that is `macdoc retire`), and it only tells you about interrupted Time Machine backups, because removing them needs administrator rights.
+`macdoc reclaim` covers caches and logs (browsers, developer tools, desktop apps, sandboxed apps), cached iPhone and iPad restore files, Trash items (CAUTION, moved into macdoc's quarantine first so you can restore them), and the data apps left behind after they were removed. It never offers an app that is still installed (that is the dashboard's Retire tab). Named system locations, such as system caches and logs, orphaned helpers, and interrupted Time Machine backups, can be offered too; those need the system password and each asks on its own ([ADR 0014](adr/0014-reclaim-system-cleanup.md)).
 
 `macdoc reclaim` also finds installer files (`.dmg`, `.pkg`, `.mpkg`, `.iso`, `.xip`) and archives in Downloads that haven't changed for a month, and suggests them as CAUTION items that can be downloaded again. Other large downloads, which may be the only copy, are advice only.
 
@@ -77,41 +64,11 @@ $ macdoc reclaim
 
 ## Retire
 
-Apps appear as suggestions, together with the settings, caches, and background items an uninstalled app left behind. `macdoc retire` shows each program with the data folders that belong to it and the cleanups that cover it.
+`macdoc retire` lists each program with the data folders that belong to it. The printed command does not delete.
 
-`macdoc reclaim` never offers an app that is still installed; it cleans caches and what removed apps left behind, and apps are removed only here. An app is moved aside only when it is not running, and each one needs its own confirmation. Apple's apps and Mac App Store apps are never offered. The app's settings and caches are kept until nothing installed owns them, and then macdoc offers them as leftovers.
-
-```text
-$ macdoc reclaim --tier risky
-
- Needs care ─────────────────────────────────────────── 4.4 GB + unknown
-  O-hzyl53   1.5 GB  Google Chrome (app)               re-downloads on demand
-  O-ywvjll   1.1 GB  Cursor (app)                       re-downloads on demand
-  O-chlpcv   549 MB  Wispr Flow (app)                   re-downloads on demand
-```
+In the dashboard, Enter on a program asks once: "Delete \<Name\>?", lists the app bundle and the data folders the scan attributed to it, and waits for Enter (delete) or Esc (cancel) ([ADR 0017](adr/0017-retire-deletes-by-program.md)). Apple's apps and Mac App Store apps are never offered. `reclaim` never lists an installed app's bundle.
 
 `macdoc retire` also reports which universal apps still carry an Intel slice and about how many bytes it takes. This is advice only: macdoc doesn't remove the slice, because re-signing a thinned Developer-ID app makes Gatekeeper reject it ([ADR 0010](adr/0010-slimming-universal-apps.md)).
-
-## Refresh
-
-`macdoc refresh` lists maintenance steps you can ask for: flush the DNS cache, restart the DNS responder, free inactive memory, and reset Quick Look. They are planned and applied through `macdoc apply`, like any other suggestion. Steps that need administrator rights say so in the dry run, and macOS asks for your password in Terminal; macdoc never sees it.
-
-```text
-$ macdoc refresh
-
-  O-anezgn  Reset the Quick Look cache
-  O-pauohd  Restart the Quick Look server
-  O-6jyde4  Flush the DNS cache  needs your Mac password
-  O-evcipg  Restart the DNS responder  needs your Mac password
-  O-p5h3jz  Free inactive memory  needs your Mac password
-
-$ macdoc apply O-6jyde4
- CAUTION ────────────────────────────────────────────────────────── 0 B
-  O-6jyde4  Flush the DNS cache
-            → runs dscacheutil -flushcache
-            Needs administrator rights: macOS asks for your password in Terminal.
- Nothing has been changed.
-```
 
 ## Explore
 
@@ -201,11 +158,9 @@ A section that couldn't be read (CPU, power, and so on) is left out with a note,
 
 ## Scan
 
-`macdoc scan` asks, in a terminal that already has a scan, whether to read the disk again or use the last data. `--fresh` and `--last` skip the question. Piped, `--json`, `--quiet`, and the scheduled scan always scan fresh. Other commands reuse a scan under 6 hours old.
+`macdoc scan` always reads the disk again, then prints the full report. It does not ask whether to reuse the last scan. `--foreground` scans at normal priority. `--workers N` sets the number of directory readers (1 to 16). Other commands can still reuse a recent scan.
 
-## Apply, quarantine, log
-
-`macdoc apply <O-id…>`, `--safe`, `--tier`, or `--recipe` seals a plan and shows the dry run. Without `--dry-run` it then asks you to confirm in Terminal, including typing the plan's code. `macdoc apply P-…` applies a plan that already exists, including one an assistant proposed. `macdoc apply` with no arguments applies nothing and prints pending plans and top suggestions. `--list` and `--show P-…` show plans. There is no `--yes`.
+## Quarantine and log
 
 `macdoc quarantine restore <Q-id>` puts a moved folder back while it is still there. `macdoc quarantine purge` deletes expired entries after you type `purge` at a real Terminal.
 
@@ -218,7 +173,7 @@ macdoc runs without configuration. Settings can only make it stricter or change 
 - `macdoc config protect ~/work/client`: never suggest or remove anything in that folder
 - `macdoc config set plan_minutes 60`: keep plans valid longer (default 30)
 - `macdoc config hide <id>` stops listing a kind of suggestion for good (an `O-…` ID from the list, or a recipe ID like `user.trash`); `macdoc config unhide <recipe id>` brings it back. In the dashboard, `x` on a suggestion does the same. It only hides: it never adds or enables anything, and the list's notes say how many items are hidden.
-- `"excluded_recipes": ["maintenance.*"]` in the settings file does the same by hand, for a whole family with a trailing `.*`
+- `"excluded_recipes": ["browser.*"]` in the settings file does the same by hand, for a whole family with a trailing `.*`
 
 These environment variables adapt macdoc to slow disks or stalled network mounts; raise a timeout only when macdoc reports that a command timed out:
 

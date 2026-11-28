@@ -11,8 +11,8 @@
 macdoc is a local CLI for developer Macs. It shows where the disk and the memory went, and it removes something only after a person confirms it in Terminal.
 
 - **No network of its own.** The macdoc code makes no network calls and sends no telemetry. Tools it runs, such as `brew` or `docker`, may use the network for their own work. See [PRIVACY.md](PRIVACY.md).
-- **Asks before removing.** There is no `--yes`. A removal happens only at a real Terminal, after you confirm it.
-- **Agents propose, you apply.** `macdoc mcp` lets an assistant diagnose and propose a plan. It cannot apply, delete, move, or take a path. You run `macdoc apply` yourself.
+- **Asks before removing.** A removal happens at a real Terminal. `reclaim --tier safe|caution --yes`, and `/reclaim` in the dashboard, clean SAFE and CAUTION quarantine moves with no further prompt. RISKY items still ask, one by one.
+- **Agents suggest, you clean.** `macdoc mcp` can diagnose and suggest. It has no plan or apply tool, and it cannot delete, move, or take a path. You clean with `macdoc reclaim` or the dashboard.
 
 ## Install
 
@@ -74,7 +74,7 @@ That writes `docs/demo.gif`. The GIF is not in the repository until someone rend
 - Suggestions from a fixed recipe catalog, each with an honest size and what it costs to get back
 - Installed apps and the data an uninstalled app left behind, never Apple's own apps or Mac App Store apps
 - A folder view, what grew since an earlier scan, and idle project build folders, all from the last scan
-- Maintenance steps (flush DNS, free inactive memory, reset Quick Look) that go through the system password prompt
+- In the dashboard, Enter on an installed program asks Delete or Cancel before its app and data folders go ([ADR 0017](docs/adr/0017-retire-deletes-by-program.md)). The printed `macdoc retire` command only lists
 - Live CPU, memory, disk, network, and battery, with a health score from fixed rules it shows
 - An audit log (`macdoc log`) and a quarantine you can restore while the entry is still there
 
@@ -83,13 +83,11 @@ That writes `docs/demo.gif`. The GIF is not in the repository until someone rend
 | Command | What it answers |
 |---|---|
 | `macdoc` | Dashboard in a terminal; a one-screen summary when piped, or with `--json` or `--quiet` |
-| `macdoc reclaim` | What can be cleaned. At a Terminal you tick risk types and press Enter on Clean |
-| `macdoc retire` | Installed software and the data that belongs to it |
-| `macdoc refresh` | Maintenance steps you can apply |
+| `macdoc reclaim` | What can be cleaned. At a Terminal you tick risk types and press Enter on Clean. In the dashboard, `/reclaim` cleans SAFE and CAUTION after its own scan |
+| `macdoc retire` | Installed software and the data that belongs to it. The command lists; the dashboard can delete after Delete or Cancel |
 | `macdoc explore` | Where the space is, what grew, and idle project build folders |
 | `macdoc vitals` | Live CPU, memory, disk, network, battery, and a health score |
-| `macdoc scan` | A fresh scan or the last data, then the full report |
-| `macdoc apply` | Seal a plan, show it, and remove it after you confirm |
+| `macdoc scan` | A fresh scan, then the full report |
 
 `macdoc --help` also lists `log`, `quarantine`, `config`, `schedule`, `mcp`, `completion`, and `version`. Every command supports `--json`; the shapes are frozen in [`schema/`](schema/).
 
@@ -99,13 +97,13 @@ Flags, examples, configuration, and the Raycast and Alfred launchers are in [doc
 
 macdoc can remove files. It checks the path, refuses protected places, and asks at a real Terminal before it removes anything.
 
-- `retire`, `refresh`, `explore`, `vitals`, and `scan` only read. `reclaim` only lists unless you are at a real Terminal, tick risk types, and press Enter on the Clean button. `apply --dry-run` seals a plan and changes nothing.
-- Plans and tools take suggestion IDs, never paths. There is no `--yes`.
+- `explore`, `vitals`, and `scan` only read. Printed `retire` only lists. `reclaim` only lists unless you are at a real Terminal and confirm, or you pass `--tier safe` or `--tier caution` with `--yes`. There is no `refresh` command and no `macdoc apply` ([ADR 0015](docs/adr/0015-no-refresh-plan-apply-mcp-plans.md)).
+- Cleanups take suggestion IDs, never paths. `--yes` exists only as `reclaim --tier safe|caution --yes`, and it moves SAFE and CAUTION quarantine items with no prompt.
 - Every action comes from a fixed recipe with an exact command list: no shell, no `docker system prune`, no `--volumes`.
 - Each item is checked again immediately before it is touched. Anything that changed is skipped and recorded.
 - Folders go to a private quarantine and are deleted through the same checks. `macdoc quarantine restore` puts one back while it is there.
 - System folders, `~/Documents`, `~/Desktop`, iCloud, Mail, Keychains, `.ssh`, `.git`, `.env*`, and database files are never touched. The one exception is an app bundle directly in `/Applications`, and that has its own confirmation.
-- Administrator steps run only through the system password prompt, from an exact list, and never from a plan an assistant proposed.
+- Administrator steps run only through the system password prompt, from the system-cleanup list, each with its own confirmation, and never from an assistant.
 - Every change is in `macdoc log`.
 
 The boundaries and the tests that guard them are in [SECURITY.md](SECURITY.md), [docs/SAFETY_MODEL.md](docs/SAFETY_MODEL.md), and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
@@ -116,7 +114,7 @@ The boundaries and the tests that guard them are in [SECURITY.md](SECURITY.md), 
 claude mcp add macdoc -- macdoc mcp
 ```
 
-Or give the assistant [llms.txt](https://raw.githubusercontent.com/sagnik26/macdoc/main/llms.txt) or the skill in [skills/macdoc/SKILL.md](skills/macdoc/SKILL.md). It may run the read-only commands and `macdoc apply --dry-run`. Applying stays in your Terminal.
+Or give the assistant [llms.txt](https://raw.githubusercontent.com/sagnik26/macdoc/main/llms.txt) or the skill in [skills/macdoc/SKILL.md](skills/macdoc/SKILL.md). It may run the read-only commands. Cleaning stays in your Terminal. Do not let it pass `--yes` or drive `/reclaim`.
 
 ## Configuration
 

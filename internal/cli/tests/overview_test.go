@@ -100,7 +100,7 @@ func TestCommandSet(t *testing.T) {
 			t.Errorf("%q missing from the More group", want)
 		}
 	}
-	for _, gone := range []string{"doctor", "plan", "wins", "dev", "space", "health", "slow", "trend", "projects", "software", "status", "maintenance"} {
+	for _, gone := range []string{"doctor", "plan", "apply", "refresh", "wins", "dev", "space", "health", "slow", "trend", "projects", "software", "status", "maintenance"} {
 		if c, _, _ := cmd.Find([]string{gone}); c != cmd {
 			t.Errorf("%q should be gone", gone)
 		}
@@ -233,7 +233,7 @@ func TestHelpAndCompletionOmitRemovedCommands(t *testing.T) {
 			compCmds[name] = true
 		}
 	}
-	for _, want := range []string{"reclaim", "retire", "refresh", "explore", "vitals", "scan", "apply"} {
+	for _, want := range []string{"reclaim", "retire", "explore", "vitals", "scan"} {
 		if !helpCmds[want] {
 			t.Errorf("help does not list %s\n%s", want, helpOut)
 		}
@@ -241,7 +241,7 @@ func TestHelpAndCompletionOmitRemovedCommands(t *testing.T) {
 			t.Errorf("completion does not offer %s\n%s", want, compOut)
 		}
 	}
-	for _, gone := range []string{"wins", "space", "health", "doctor", "plan", "dev", "slow", "status", "software", "maintenance", "trend", "projects"} {
+	for _, gone := range []string{"wins", "space", "health", "doctor", "plan", "apply", "refresh", "dev", "slow", "status", "software", "maintenance", "trend", "projects"} {
 		if helpCmds[gone] {
 			t.Errorf("help still lists %s", gone)
 		}
