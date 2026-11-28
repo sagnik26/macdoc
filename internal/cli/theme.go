@@ -396,6 +396,12 @@ func (t *Theme) done(s string) string {
 	return t.Ok.Render("✓") + " " + t.muted.Render(s)
 }
 
+// ThemeWriter returns w so renderers use t instead of detecting a terminal.
+// Tests and screenshots use it with ForcedColorTheme.
+func ThemeWriter(w io.Writer, t *Theme) io.Writer {
+	return &themedWriter{Writer: w, t: t}
+}
+
 // themedWriter carries a fixed theme to the renderers (the TUI renders into
 // a buffer but wants the terminal's colors).
 type themedWriter struct {
