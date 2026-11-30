@@ -12,8 +12,8 @@
  │           —  RISKY   Something odd                                       │
  │         1 B  ADVICE  Lost data                    can't be restored      │
  └──────────────────────────────────────────────────────────────────────────┘
- ADVICE items can't be removed by macdoc. Press Enter on one for steps.
 
+ *** ADVICE items can't be removed by macdoc. Press Enter on one for steps.
 
 
 

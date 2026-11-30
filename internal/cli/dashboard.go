@@ -166,6 +166,7 @@ type loadStep struct {
 type keyMap struct {
 	Tabs, Move, Explain, Back, Scan, Slash, Help, Quit, Stop key.Binding
 	Run, Complete, Cancel, Mark, Remove, Hide, SelectAll     key.Binding
+	ByRisk                                                   key.Binding
 }
 
 func newKeyMap() keyMap {
@@ -187,6 +188,7 @@ func newKeyMap() keyMap {
 		Hide:     key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "hide this kind")),
 
 		SelectAll: key.NewBinding(key.WithKeys("a"), key.WithHelp("a", "select all")),
+		ByRisk:    key.NewBinding(key.WithKeys("f"), key.WithHelp("f", "risk")),
 	}
 }
 
@@ -248,6 +250,8 @@ type TuiModel struct {
 	softwareCursor  int                   // the highlighted row of the filtered list
 	explore         *engine.ExploreResult // the folder shown in the explorer
 	reclaiming      bool                  // the person is on the /reclaim page, or in a removal started there
+	filterRisk      model.Risk            // the reclaim page's risk filter; "" is no choice
+	focus           int                   // where the reclaim page's cursor is: the table or a filter
 	treeRoot        *treeNode             // the folder tree shown in /explore
 	treeCursor      int                   // the highlighted row of that tree
 	status          *engine.StatusResult  // the last live reading, shown by /vitals
@@ -540,6 +544,7 @@ func (m TuiModel) loaded(msg LoadedMsg) (tea.Model, tea.Cmd) {
 		m.Data, m.note = cleanData(msg.Data), ""
 		clear(m.Marked) // IDs belong to a scan
 		m.span.reset()
+		m.fitFilter()
 		m.Cursor = min(m.Cursor, max(0, len(m.Items())-1))
 	case m.Stopping || errors.Is(msg.Err, context.Canceled):
 		if m.Data != nil {
@@ -868,7 +873,7 @@ func (m TuiModel) RunCommand(line string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// Items are the suggestions, in ranked order.
+// Items are the suggestions on screen, in ranked order.
 func (m TuiModel) Items() []model.Opportunity {
 	if m.Data == nil {
 		return nil
@@ -1101,8 +1106,10 @@ func (m TuiModel) footerView() string {
 		keys = []key.Binding{m.keys.Back, m.keys.Quit}
 	case m.Overlay == overlayReclaim && m.Detail:
 		keys = []key.Binding{m.keys.Back, m.keys.Slash, m.keys.Help, m.keys.Quit}
+	case m.Overlay == overlayReclaim && m.focus != focusTable:
+		keys = []key.Binding{m.keys.Remove, key.NewBinding(key.WithKeys("left", "right"), key.WithHelp("←→", "choose")), m.keys.Move, m.keys.SelectAll, m.keys.Slash, m.keys.Help, m.keys.Back, m.keys.Quit}
 	case m.Overlay == overlayReclaim:
-		keys = []key.Binding{m.keys.Remove, m.keys.Mark, m.keys.SelectAll, m.keys.Explain, m.keys.Hide, m.keys.Move, m.keys.Slash, m.keys.Scan, m.keys.Help, m.keys.Back, m.keys.Quit}
+		keys = []key.Binding{m.keys.Remove, key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "filters")), m.keys.Mark, m.keys.SelectAll, m.keys.ByRisk, m.keys.Explain, m.keys.Hide, m.keys.Move, m.keys.Slash, m.keys.Scan, m.keys.Help, m.keys.Back, m.keys.Quit}
 	case m.Overlay == overlaySoftware:
 		keys = []key.Binding{
 			key.NewBinding(key.WithKeys("f"), key.WithHelp("f", "filter")),
@@ -1264,7 +1271,7 @@ func (m TuiModel) suggestionsView() string {
 		return "\n  " + m.t.muted.Render("Nothing to reclaim was found in the latest scan.")
 	}
 	h := m.bodyHeight()
-	if m.Detail && m.w < 120 {
+	if m.Detail && (m.w < 120 || m.reclaiming) { // the summary takes room beside the list
 		return m.scrolled(m.detailView(ops[m.Cursor], m.w))
 	}
 	listW := m.w
@@ -1275,7 +1282,13 @@ func (m TuiModel) suggestionsView() string {
 	if m.w < 120 {
 		return list
 	}
-	detail := fitHeight(m.detailView(ops[m.Cursor], m.w-listW-3), h, m.w-listW-3)
+	side := m.detailView(ops[m.Cursor], m.w-listW-3)
+	if m.reclaiming {
+		if summary := m.selectionSummary(m.w - listW - 3); summary != "" {
+			side = summary + side
+		}
+	}
+	detail := fitHeight(side, h, m.w-listW-3)
 	l, d := strings.Split(list, "\n"), strings.Split(detail, "\n")
 	var b strings.Builder
 	for i := 0; i < h; i++ {
@@ -1302,18 +1315,31 @@ func (m TuiModel) listView(ops []model.Opportunity, w, h int) string {
 	rowsFit := max(1, h-6) // blank, totals, table top border, header, header rule, bottom border
 	note := ""
 	if len(opsInTier(ops, model.RiskAdvise)) > 0 {
-		note = "\n " + t.muted.Render("ADVICE items can't be removed by macdoc. Press Enter on one for steps.")
-		rowsFit = max(1, rowsFit-1)
+		// Set apart below everything else, in a color no risk type or key hint
+		// uses, so it is not read past.
+		note = "\n\n " + t.fg(colSelectFg).Bold(true).Render("*** ADVICE items can't be removed by macdoc. Press Enter on one for steps.")
+		rowsFit = max(1, rowsFit-2)
+	}
+	panel := ""
+	if m.reclaiming {
+		panel = "\n" + m.filterPanel(w)
+		rowsFit = max(1, rowsFit-strings.Count(panel, "\n"))
 	}
 	start := max(0, min(m.Cursor-rowsFit/2, len(ops)-rowsFit))
 	end := min(len(ops), start+rowsFit)
 	pos := t.muted.Render(fmt.Sprintf("item %d of %d", m.Cursor+1, len(ops)))
 	head := " " + strings.Join(totals, t.faint.Render("  ·  ")) + "   " + pos
-	if marked := m.markedNote(); marked != "" {
+	// The reclaim page says what is selected under the filters instead, so its
+	// table never moves.
+	if marked := m.markedNote(); marked != "" && !m.reclaiming {
 		head += "   " + marked
 	}
-	table := m.opsTable(ops[start:end], m.Cursor-start, w-2, w < m.w)
-	return "\n" + head + "\n" + indentLines(strings.TrimRight(table, "\n"), " ") + note
+	sel := m.Cursor - start
+	if m.focus != focusTable {
+		sel = len(ops) // the cursor is in a filter: no row is highlighted
+	}
+	table := m.opsTable(ops[start:end], sel, w-2, w < m.w)
+	return "\n" + head + "\n" + indentLines(strings.TrimRight(table, "\n"), " ") + panel + note
 }
 
 func (m TuiModel) detailView(op model.Opportunity, w int) string {
@@ -1341,6 +1367,7 @@ func (m TuiModel) HelpView() string {
 		{"enter", "remove the selected suggestion (or the marked ones), after you confirm"},
 		{"space", "mark several suggestions to remove together"},
 		{"a", "select every SAFE and CAUTION suggestion; again to clear"},
+		{"tab, f  (/reclaim)", "select by risk (←→); Enter removes what is selected"},
 		{"e", "explain the selected suggestion"},
 		{"x", "hide this kind of suggestion from now on"},
 		{"/", "command palette"},

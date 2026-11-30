@@ -131,7 +131,11 @@ func (m TuiModel) startRemove() (tea.Model, tea.Cmd) {
 	if n, _ := m.markedTotal(); n == 0 && m.Cursor >= len(ops) {
 		return m, nil
 	}
-	sel := m.MarkedSelector()
+	return m.planRemove(m.MarkedSelector())
+}
+
+// planRemove checks the selected items, then opens the confirmation box.
+func (m TuiModel) planRemove(sel *planner.Selector) (tea.Model, tea.Cmd) {
 	if sel == nil || m.Planning {
 		return m, nil
 	}
@@ -318,6 +322,7 @@ func (m TuiModel) removed(msg removedMsg) (tea.Model, tea.Cmd) {
 			}
 			m.Data.PlanOps = &raw
 		}
+		m.fitFilter()
 		m.Cursor = max(0, min(m.Cursor, len(m.Items())-1))
 	}
 	if box != nil && box.retire != "" && len(rep.Items) > 0 && rep.Count(executor.OutcomeDone) == len(rep.Items) {

@@ -7,6 +7,7 @@
    [38;2;117;113;249menter                 [m [38;2;154;154;154mremove the selected suggestion (or the marked ones), after you confirm[m    
    [38;2;117;113;249mspace                 [m [38;2;154;154;154mmark several suggestions to remove together[m                               
    [38;2;117;113;249ma                     [m [38;2;154;154;154mselect every SAFE and CAUTION suggestion; again to clear[m                  
+   [38;2;117;113;249mtab, f  (/reclaim)    [m [38;2;154;154;154mselect by risk (←→); Enter removes what is selected[m                       
    [38;2;117;113;249me                     [m [38;2;154;154;154mexplain the selected suggestion[m                                           
    [38;2;117;113;249mx                     [m [38;2;154;154;154mhide this kind of suggestion from now on[m                                  
    [38;2;117;113;249m/                     [m [38;2;154;154;154mcommand palette[m                                                           
@@ -29,7 +30,6 @@
 [38;2;154;154;154m   typed. Each item is checked again just before it's removed, and skipped if[m                       
 [38;2;154;154;154m   it changed; esc stops between items. Removed items are deleted for good,[m                         
 [38;2;154;154;154m   so the space is freed at once. Everything is in macdoc log.[m                                      
-                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     

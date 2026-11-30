@@ -12,8 +12,8 @@
  [38;2;78;78;78m│[m [1;38;2;117;113;249m [m         [1;38;2;236;236;236m—[m  [1;38;2;255;154;92mRISKY[m   [38;2;236;236;236mSomething odd[m               [38;2;78;78;78m│[m                                [38;2;78;78;78m│[m               the folder's total when its files share
  [38;2;78;78;78m│[m [1;38;2;117;113;249m [m       [1;38;2;236;236;236m1 B[m  [1;38;2;143;179;255mADVICE[m  [38;2;236;236;236mLost data[m                   [38;2;78;78;78m│[m                                [38;2;78;78;78m│[m               space with copies.[m
  [38;2;78;78;78m└[m[38;2;78;78;78m───[m[38;2;78;78;78m──────────[m[38;2;78;78;78m────────[m[38;2;78;78;78m─────────────────────────────[m[38;2;78;78;78m┘[m                                [38;2;78;78;78m│[m   [38;2;154;154;154mRisk       [m [38;2;92;255;208mSAFE[m
- [38;2;154;154;154mADVICE items can't be removed by macdoc. Press Enter on one for steps.[m              [38;2;78;78;78m│[m   [38;2;154;154;154mIdle       [m 0 days since last change
-                                                                                     [38;2;78;78;78m│[m   [38;2;154;154;154mMethod     [m deleted by macdoc after you confirm
+                                                                                     [38;2;78;78;78m│[m   [38;2;154;154;154mIdle       [m 0 days since last change
+ [1;38;2;255;135;215m*** ADVICE items can't be removed by macdoc. Press Enter on one for steps.[m          [38;2;78;78;78m│[m   [38;2;154;154;154mMethod     [m deleted by macdoc after you confirm
                                                                                      [38;2;78;78;78m│[m               (checked again first)
                                                                                      [38;2;78;78;78m│[m   [38;2;154;154;154mRestore    [m rebuilds on next build
                                                                                      [38;2;78;78;78m│[m   [38;2;154;154;154mCategory   [m  · xcode

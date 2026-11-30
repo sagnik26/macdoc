@@ -7,6 +7,7 @@
    enter                  remove the selected suggestion (or the marked ones), after you confirm    
    space                  mark several suggestions to remove together                               
    a                      select every SAFE and CAUTION suggestion; again to clear                  
+   tab, f  (/reclaim)     select by risk (←→); Enter removes what is selected                       
    e                      explain the selected suggestion                                           
    x                      hide this kind of suggestion from now on                                  
    /                      command palette                                                           
@@ -29,7 +30,6 @@
    typed. Each item is checked again just before it's removed, and skipped if                       
    it changed; esc stops between items. Removed items are deleted for good,                         
    so the space is freed at once. Everything is in macdoc log.                                      
-                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     

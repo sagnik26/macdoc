@@ -3,6 +3,7 @@ package tests
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -96,7 +97,7 @@ func keys(ks ...string) []tea.Msg {
 	named := map[string]tea.Key{"tab": {Code: tea.KeyTab}, "enter": {Code: tea.KeyEnter}, "esc": {Code: tea.KeyEscape},
 		"down": {Code: tea.KeyDown}, "up": {Code: tea.KeyUp}, "shift+tab": {Code: tea.KeyTab, Mod: tea.ModShift},
 		"pgdown": {Code: tea.KeyPgDown}, "backspace": {Code: tea.KeyBackspace},
-		"left": {Code: tea.KeyLeft}, "right": {Code: tea.KeyRight}}
+		"left": {Code: tea.KeyLeft}, "right": {Code: tea.KeyRight}, "space": {Code: tea.KeySpace, Text: " "}}
 	var out []tea.Msg
 	for _, k := range ks {
 		if key, ok := named[k]; ok {
@@ -1129,7 +1130,7 @@ func TestTUIReclaimListsAndRemovesNothing(t *testing.T) {
 
 // The list says that ADVICE items can't be removed, only when it has one.
 func TestTUIReclaimNotesThatAdviceCannotBeRemoved(t *testing.T) {
-	const note = "ADVICE items can't be removed by macdoc"
+	const note = "*** ADVICE items can't be removed by macdoc"
 	for _, risk := range []model.Risk{model.RiskAdvise, model.RiskSafe} {
 		m := loaded(t, 120, 40)
 		m.Data.Res.Opportunities.Opportunities = []model.Opportunity{{ID: "O-note01", RecipeID: "x.note", Title: "Old thing",
@@ -1137,6 +1138,9 @@ func TestTUIReclaimNotesThatAdviceCannotBeRemoved(t *testing.T) {
 		page, _ := reclaimPage(t, m)
 		if got, want := strings.Contains(page.Screen(), note), risk == model.RiskAdvise; got != want {
 			t.Errorf("%s: note shown = %v, want %v", risk, got, want)
+		}
+		if risk == model.RiskAdvise && strings.Index(page.Screen(), note) < strings.Index(page.Screen(), "Filters") {
+			t.Error("the note should sit below the filter box")
 		}
 	}
 }
@@ -1198,6 +1202,180 @@ func TestTUIReclaimSelectAll(t *testing.T) {
 	}
 	if cleared := step(t, back, keys("a")...); len(cleared.Marked) != 0 {
 		t.Errorf("a again should clear it: %v", cleared.Marked)
+	}
+}
+
+// filterPage is the reclaim page over two tools and three risk types.
+func filterPage(t *testing.T, w int) (page cli.TuiModel, sel *planner.Selector) {
+	t.Helper()
+	m := loaded(t, w, 40)
+	op := func(id, title, tool string, risk model.Risk) model.Opportunity {
+		return model.Opportunity{ID: id, RecipeID: "x." + id, Title: title, Toolchain: tool, Risk: risk, Method: model.MethodQuarantine,
+			Bytes: model.Bytes{Value: 1_000_000_000, Source: model.SourceMeasured}, Restore: model.Restore{Kind: model.RestoreRebuild}}
+	}
+	m.Data.Res.Opportunities.Opportunities = []model.Opportunity{
+		op("O-dock01", "Docker cache", "docker", model.RiskSafe),
+		op("O-xcod01", "Derived data", "xcode", model.RiskSafe),
+		op("O-xcod02", "Simulators", "xcode", model.RiskCaution),
+		op("O-xcod03", "Old project data", "xcode", model.RiskRisky),
+	}
+	return reclaimPage(t, m)
+}
+
+func shownIDs(m cli.TuiModel) []string {
+	var ids []string
+	for _, op := range m.Items() {
+		ids = append(ids, op.ID)
+	}
+	return ids
+}
+
+// markedIDs are the selected items, sorted.
+func markedIDs(m cli.TuiModel) []string {
+	return slices.Sorted(maps.Keys(m.Marked))
+}
+
+// The filter selects SAFE and CAUTION items and never changes what the table
+// lists. All selects both; with no choice nothing is selected.
+func TestTUIReclaimFilters(t *testing.T) {
+	page, _ := filterPage(t, 140)
+	mustContain(t, page.Screen(), "Filter", "Risk (f)  All SAFE CAUTION", "tab or ↓ to select by risk")
+	if strings.Contains(page.Screen(), "Tool (t)") || len(page.Marked) != 0 {
+		t.Errorf("there is one filter and nothing selected: marked %v", markedIDs(page))
+	}
+	all := shownIDs(page)
+	for _, c := range []struct {
+		presses int
+		label   string
+		want    []string
+	}{
+		{1, "[All]", []string{"O-dock01", "O-xcod01", "O-xcod02"}},
+		{2, "[SAFE]", []string{"O-dock01", "O-xcod01"}},
+		{3, "[CAUTION]", []string{"O-xcod02"}},
+		{4, "All SAFE CAUTION", nil},
+	} {
+		got := step(t, page, keys(strings.Repeat("f", c.presses))...)
+		if !slices.Equal(markedIDs(got), c.want) {
+			t.Errorf("%s selected %v, want %v", c.label, markedIDs(got), c.want)
+		}
+		if !slices.Equal(shownIDs(got), all) {
+			t.Errorf("%s changed the table: %v", c.label, shownIDs(got))
+		}
+		mustContain(t, got.Screen(), c.label, "Docker cache", "Derived data", "Simulators", "Old project data")
+	}
+}
+
+// A RISKY item picked by hand survives a filter, and no filter picks one.
+func TestTUIReclaimFilterKeepsHandPickedRisky(t *testing.T) {
+	page, sel := filterPage(t, 140)
+	risky := step(t, page, keys("down", "down", "down", "space")...)
+	if want := []string{"O-xcod03"}; !slices.Equal(markedIDs(risky), want) {
+		t.Fatalf("space marked %v", markedIDs(risky))
+	}
+	got := step(t, risky, keys("tab", "right", "right")...) // SAFE
+	confirmBox(t, got)
+	if want := []string{"O-dock01", "O-xcod01", "O-xcod03"}; !slices.Equal(sel.IDs, want) {
+		t.Errorf("planned %v, want %v", sel.IDs, want)
+	}
+}
+
+// Selecting by hand clears the filter: it no longer describes the choice.
+func TestTUIReclaimHandPickTurnsFiltersOff(t *testing.T) {
+	page, _ := filterPage(t, 140)
+	got := step(t, page, keys("f", "f", "space")...) // SAFE, then drop a row
+	mustContain(t, got.Screen(), "Risk (f)  All SAFE CAUTION")
+	if want := []string{"O-xcod01"}; !slices.Equal(markedIDs(got), want) {
+		t.Errorf("marked %v, want %v", markedIDs(got), want)
+	}
+}
+
+// Selecting moves no row of the table, wide or narrow.
+func TestTUIReclaimSelectingKeepsTheTableStill(t *testing.T) {
+	for _, w := range []int{140, 80} {
+		page, _ := filterPage(t, w)
+		line := func(m cli.TuiModel) int {
+			for i, l := range strings.Split(m.Screen(), "\n") {
+				if strings.Contains(l, "Old project data") {
+					return i
+				}
+			}
+			return -1
+		}
+		got := step(t, page, keys("tab", "right", "right")...)
+		if line(got) < 0 || line(got) != line(page) {
+			t.Errorf("width %d: the table moved from line %d to %d", w, line(page), line(got))
+		}
+		mustContain(t, got.Screen(), "Enter to delete the 2 selected items · Esc to cancel")
+	}
+}
+
+// esc cancels the selection and its filter, then leaves the page.
+func TestTUIReclaimEscUndoesOneThingAtATime(t *testing.T) {
+	page, _ := filterPage(t, 140)
+	got := step(t, page, keys("tab", "right", "esc")...)
+	if len(got.Marked) != 0 || got.Overlay == cli.OverlayNone {
+		t.Fatalf("first esc cancels the selection: marked %v overlay %d", got.Marked, got.Overlay)
+	}
+	mustContain(t, got.Screen(), "Risk (f)  All SAFE CAUTION", "tab or ↓ to select")
+	if got = step(t, got, keys("esc")...); got.Overlay != cli.OverlayNone {
+		t.Errorf("second esc leaves: overlay %d", got.Overlay)
+	}
+}
+
+// Once what the filter selected is removed, no choice is left marked.
+func TestTUIReclaimFilterResetsAfterRemoval(t *testing.T) {
+	page, _ := filterPage(t, 140)
+	box := confirmBox(t, step(t, page, keys("tab", "left")...)) // CAUTION
+	next, run := box.Update(keys("enter")[0])
+	done := feedBatch(t, next.(cli.TuiModel), run().(tea.BatchMsg))
+	done = step(t, done, keys("enter")...) // close the result
+	if len(done.Items()) != 3 || len(done.Marked) != 0 {
+		t.Errorf("shown %v marked %v", shownIDs(done), done.Marked)
+	}
+	mustContain(t, done.Screen(), "Risk (f)  All SAFE")
+	if strings.Contains(done.Screen(), "[CAUTION]") {
+		t.Error("the choice should be cleared")
+	}
+}
+
+// tab and the arrows put the cursor in the filter, where left and right
+// choose; the line under the box says what Enter and esc do.
+func TestTUIReclaimFilterCursor(t *testing.T) {
+	page, _ := filterPage(t, 140)
+	got := step(t, page, keys("down", "down", "down", "down")...) // past the last row
+	mustContain(t, got.Screen(), "▸ Risk (f)", "Esc back to the table")
+	got = step(t, got, keys("right")...) // All
+	mustContain(t, got.Screen(), "[All]", "Enter to delete the 3 selected items · Esc to cancel")
+	if got = step(t, got, keys("left")...); len(got.Marked) != 0 {
+		t.Errorf("left should step back to no choice: %v", markedIDs(got))
+	}
+	if got = step(t, got, keys("up")...); strings.Contains(got.Screen(), "▸ Risk") {
+		t.Error("up from the filter should return to the table")
+	}
+	mustContain(t, step(t, page, keys("tab")...).Screen(), "▸ Risk (f)")
+}
+
+// Enter in the filter asks to delete what it selected; esc in the confirmation
+// box keeps the selection.
+func TestTUIReclaimEnterInFilterRemovesSelected(t *testing.T) {
+	page, sel := filterPage(t, 140)
+	box := confirmBox(t, step(t, page, keys("tab", "right")...)) // All
+	want := []string{"O-dock01", "O-xcod01", "O-xcod02"}
+	if !slices.Equal(sel.IDs, want) {
+		t.Errorf("planned %v, want %v and never the RISKY one", sel.IDs, want)
+	}
+	if back := step(t, box, keys("esc")...); !slices.Equal(markedIDs(back), want) {
+		t.Errorf("after esc in the box: marked %v", markedIDs(back))
+	}
+}
+
+// Enter in the filter with nothing selected removes nothing, not even the row the
+// cursor left behind.
+func TestTUIReclaimEnterInFilterNeedsASelection(t *testing.T) {
+	page, _ := filterPage(t, 140)
+	got := step(t, page, keys("tab")...)
+	if _, cmd := got.Update(keys("enter")[0]); cmd != nil {
+		t.Error("Enter with nothing selected must not plan a removal")
 	}
 }
 
@@ -1357,7 +1535,7 @@ func TestTUIReclaimLeavesInstalledAppsToRetire(t *testing.T) {
 	if all := step(t, page, keys("a")...); all.Marked["O-app001"] {
 		t.Error("an installed app must not be selected")
 	}
-	scan := step(t, page, keys("esc", "tab")...)
+	scan := step(t, page, keys("esc", "esc", "tab")...) // the selection, then the page
 	mustContain(t, scan.Screen(), "Zoom app in /Applications")
 }
 
