@@ -1049,23 +1049,31 @@ func reclaimModel(t *testing.T) cli.TuiModel {
 	return m
 }
 
-// reclaimRun runs /reclaim the way the dashboard does: it rescans, then, once
-// the scan has loaded, seals a plan and starts removing with no question. It
-// returns the model while the removal runs and the selector the plan was made
-// from.
-func reclaimRun(t *testing.T, m cli.TuiModel) (cli.TuiModel, planner.Selector, tea.Cmd) {
+// reclaimPage runs /reclaim the way the dashboard does: it rescans, then shows
+// the list. The fake plan maker plans exactly the selected suggestions, and sel
+// holds the last selection it was given.
+func reclaimPage(t *testing.T, m cli.TuiModel) (page cli.TuiModel, sel *planner.Selector) {
 	t.Helper()
-	var sel planner.Selector
+	sel = &planner.Selector{}
+	ops := slices.Clone(m.Data.Res.Opportunities.Opportunities)
 	m.Deps.MakePlan = func(_ *cli.TuiDeps, s planner.Selector, _ *engine.OpportunityResult) (engine.PlanResult, error) {
-		sel = s
+		*sel = s
 		res := samplePlan()
-		res.Plan.Items = []model.PlanItem{
-			{OpportunityID: "O-a", Title: "Old logs", ExpectedBytes: 5, BytesSource: model.SourceMeasured, Risk: model.RiskSafe,
-				Method: model.MethodQuarantine, Target: "/Users/me/Library/Logs/X"},
-			{OpportunityID: "O-b", Title: "Homebrew old versions", ExpectedBytes: 4, BytesSource: model.SourceTool, Risk: model.RiskCaution,
-				Method: model.MethodNative, Argv: []string{"brew", "cleanup"}},
+		res.Plan.Items = nil
+		for _, op := range ops {
+			if slices.Contains(s.IDs, op.ID) {
+				res.Plan.Items = append(res.Plan.Items, model.PlanItem{OpportunityID: op.ID, Title: op.Title, Risk: op.Risk,
+					ExpectedBytes: op.Bytes.Value, BytesSource: op.Bytes.Source, Method: model.MethodQuarantine, Target: "/Users/me/p/" + op.ID})
+			}
 		}
 		return res, nil
+	}
+	m.Deps.Remove = func(_ *cli.TuiDeps, p model.Plan, _ func(executor.Event)) (executor.Report, error) {
+		rep := executor.Report{PlanID: p.ID}
+		for _, it := range p.Items {
+			rep.Items = append(rep.Items, executor.ItemResult{Item: it, Outcome: executor.OutcomeDone, Deleted: true})
+		}
+		return rep, nil
 	}
 	next, _ := m.RunCommand("/reclaim")
 	got := next.(cli.TuiModel)
@@ -1073,55 +1081,158 @@ func reclaimRun(t *testing.T, m cli.TuiModel) (cli.TuiModel, planner.Selector, t
 		t.Fatal("/reclaim should rescan first")
 	}
 	next, cmd := got.Update(cli.LoadedMsg{Data: m.Data})
-	got = next.(cli.TuiModel)
+	if cmd != nil {
+		if msg := cmd(); msg != nil {
+			next, _ = next.Update(msg)
+		}
+	}
+	return next.(cli.TuiModel), sel
+}
+
+// confirmBox presses Enter on the list and delivers the sealed plan.
+func confirmBox(t *testing.T, m cli.TuiModel) cli.TuiModel {
+	t.Helper()
+	next, cmd := m.Update(keys("enter")[0])
 	if cmd == nil {
-		t.Fatal("after the scan /reclaim should start sealing a plan at once")
+		t.Fatalf("Enter should seal a plan: %q", next.(cli.TuiModel).Flash)
 	}
-	next, run := got.Update(cmd())
-	return next.(cli.TuiModel), sel, run
+	return step(t, next.(cli.TuiModel), cmd())
 }
 
-// After its scan, /reclaim asks nothing: no checkbox list, no confirmation. It
-// starts removing SAFE and CAUTION items (never RISKY, advice or an installed
-// app) and shows progress by category with a bar below.
-func TestTUIReclaimStartsRemovingWithoutAsking(t *testing.T) {
-	m := loaded(t, 110, 40)
-	got, sel, _ := reclaimRun(t, m)
-	if got.Overlay != cli.OverlayRemove {
-		t.Fatalf("the removal should be running: overlay %d", got.Overlay)
+// removable is the listed suggestions of the SAFE and CAUTION risk types.
+func removable(ops []model.Opportunity) []string {
+	var ids []string
+	for _, op := range ops {
+		if op.Method != model.MethodAdvise && (op.Risk == model.RiskSafe || op.Risk == model.RiskCaution) {
+			ids = append(ids, op.ID)
+		}
 	}
+	return ids
+}
+
+// After its scan, /reclaim lists what it found and removes nothing: nothing is
+// selected and no plan is made until the person asks.
+func TestTUIReclaimListsAndRemovesNothing(t *testing.T) {
+	got, sel := reclaimPage(t, loaded(t, 120, 40))
 	out := got.Screen()
-	mustContain(t, out, "Reclaiming 2 items (SAFE and CAUTION)", "SAFE", "CAUTION", "esc")
-	if strings.Contains(out, "0 of 2") || strings.Contains(out, "█") {
-		t.Errorf("the removal must not draw a second progress bar:\n%s", out)
+	if got.Overlay == cli.OverlayRemove || len(sel.IDs) != 0 || len(got.Marked) != 0 {
+		t.Fatalf("/reclaim must not act on its own: overlay %d selected %v marked %v", got.Overlay, sel.IDs, got.Marked)
 	}
-	for _, gone := range []string{"What do you want to clean?", "Enter remove", "[x]", "Clean "} {
-		if strings.Contains(out, gone) {
-			t.Errorf("/reclaim must not ask anything, but shows %q", gone)
-		}
+	mustContain(t, out, "Reclaim", "space mark", "a select all", "enter remove")
+	for _, op := range got.Items() {
+		mustContain(t, out, op.Title)
 	}
-	want := 0
-	for _, op := range m.Items() {
-		actionable := op.Method != model.MethodAdvise && (op.Risk == model.RiskSafe || op.Risk == model.RiskCaution)
-		if actionable {
-			want++
-		}
-		if op.Risk == model.RiskRisky && slices.Contains(sel.IDs, op.ID) {
-			t.Errorf("RISKY item %s must never be included", op.ID)
-		}
-	}
-	if len(sel.IDs) != want || want == 0 {
-		t.Errorf("selected %d items %v, want the %d SAFE and CAUTION ones", len(sel.IDs), sel.IDs, want)
+	if strings.Contains(out, "1 Overview") {
+		t.Error("the reclaim page has no tabs")
 	}
 }
 
-// Esc stops a running /reclaim after the current item.
-func TestTUIReclaimEscStopsIt(t *testing.T) {
-	got, _, _ := reclaimRun(t, loaded(t, 110, 40))
-	got = step(t, got, keys("esc")...)
+// The list says that ADVICE items can't be removed, only when it has one.
+func TestTUIReclaimNotesThatAdviceCannotBeRemoved(t *testing.T) {
+	const note = "ADVICE items can't be removed by macdoc"
+	for _, risk := range []model.Risk{model.RiskAdvise, model.RiskSafe} {
+		m := loaded(t, 120, 40)
+		m.Data.Res.Opportunities.Opportunities = []model.Opportunity{{ID: "O-note01", RecipeID: "x.note", Title: "Old thing",
+			Risk: risk, Method: model.MethodAdvise}}
+		page, _ := reclaimPage(t, m)
+		if got, want := strings.Contains(page.Screen(), note), risk == model.RiskAdvise; got != want {
+			t.Errorf("%s: note shown = %v, want %v", risk, got, want)
+		}
+	}
+}
+
+// Enter removes just the selected item, after the confirmation box, and comes
+// back to the list without it.
+func TestTUIReclaimRemovesOneItem(t *testing.T) {
+	page, sel := reclaimPage(t, loaded(t, 120, 40))
+	first := page.Items()[0].ID
+	box := confirmBox(t, page)
+	if !slices.Equal(sel.IDs, []string{first}) {
+		t.Fatalf("selected %v, want only %s", sel.IDs, first)
+	}
+	mustContain(t, box.Screen(), "Remove 1 item", "Enter remove")
+	next, run := box.Update(keys("enter")[0])
+	done := feedBatch(t, next.(cli.TuiModel), run().(tea.BatchMsg))
+	if done.Overlay == cli.OverlayRemove || done.Overlay == cli.OverlayNone {
+		t.Fatalf("should be back on the reclaim page: overlay %d", done.Overlay)
+	}
+	for _, op := range done.Items() {
+		if op.ID == first {
+			t.Error("the removed item is still listed")
+		}
+	}
+}
+
+// Space picks any set of items.
+func TestTUIReclaimRemovesPickedItems(t *testing.T) {
+	page, sel := reclaimPage(t, loaded(t, 120, 40))
+	if len(removable(page.Items())) < 2 {
+		t.Fatal("the fixture needs two removable items")
+	}
+	page = step(t, page, keys(" ", " ")...) // each space marks and moves down
+	confirmBox(t, page)
+	if len(sel.IDs) != 2 {
+		t.Errorf("selected %v, want the two marked items", sel.IDs)
+	}
+}
+
+// a selects every SAFE and CAUTION item, never a RISKY or advice one, and a
+// second a clears the selection. esc cancels the box and keeps the selection.
+func TestTUIReclaimSelectAll(t *testing.T) {
+	m := loaded(t, 120, 40)
+	m.Data.Res.Opportunities.Opportunities = append(m.Data.Res.Opportunities.Opportunities, model.Opportunity{
+		ID: "O-risk01", RecipeID: "x.leftovers", Title: "Old project data", Risk: model.RiskRisky, Method: model.MethodQuarantine})
+	page, sel := reclaimPage(t, m)
+	want := removable(page.Items())
+	all := step(t, page, keys("a")...)
+	if len(all.Marked) != len(want) || all.Marked["O-risk01"] {
+		t.Fatalf("marked %v, want %v", all.Marked, want)
+	}
+	box := confirmBox(t, all)
+	if !slices.Equal(sel.IDs, want) {
+		t.Errorf("selected %v, want %v", sel.IDs, want)
+	}
+	back := step(t, box, keys("esc")...)
+	if len(back.Marked) != len(want) {
+		t.Errorf("cancel should keep the selection: %v", back.Marked)
+	}
+	if cleared := step(t, back, keys("a")...); len(cleared.Marked) != 0 {
+		t.Errorf("a again should clear it: %v", cleared.Marked)
+	}
+}
+
+// Esc stops a running removal after the current item.
+func TestTUIReclaimEscStopsARemoval(t *testing.T) {
+	page, _ := reclaimPage(t, loaded(t, 120, 40))
+	box := confirmBox(t, step(t, page, keys("a")...))
+	next, _ := box.Update(keys("enter")[0])
+	got := step(t, next.(cli.TuiModel), keys("esc")...)
+	mustContain(t, got.Screen(), "Removing", "stops after the current item")
 	if got.Overlay != cli.OverlayRemove || !strings.Contains(got.Flash, "Stopping after the current item") {
 		t.Errorf("esc: overlay %d flash %q", got.Overlay, got.Flash)
 	}
+}
+
+// A rescan that was stopped lists nothing: /reclaim never works from an old scan.
+func TestTUIReclaimStoppedScanShowsNoList(t *testing.T) {
+	m := loaded(t, 120, 40)
+	next, _ := m.RunCommand("/reclaim")
+	got := step(t, next.(cli.TuiModel), keys("esc")...)
+	got = step(t, got, cli.LoadedMsg{Data: m.Data})
+	if got.Loading || got.Overlay != cli.OverlayNone {
+		t.Errorf("loading %v overlay %d", got.Loading, got.Overlay)
+	}
+}
+
+// With a selection too long for the screen, what to press stays in view.
+func TestTUIReclaimLongSelectionKeepsThePromptVisible(t *testing.T) {
+	m := loaded(t, 120, 20)
+	for _, id := range []string{"O-long01", "O-long02", "O-long03", "O-long04", "O-long05", "O-long06", "O-long07", "O-long08"} {
+		m.Data.Res.Opportunities.Opportunities = append(m.Data.Res.Opportunities.Opportunities, model.Opportunity{
+			ID: id, RecipeID: "x.cache", Title: "Cache " + id, Risk: model.RiskSafe, Method: model.MethodQuarantine})
+	}
+	page, _ := reclaimPage(t, m)
+	mustContain(t, confirmBox(t, step(t, page, keys("a")...)).Screen(), "Enter remove")
 }
 
 // The vitals page says it is live, and each number shows which way it moved
@@ -1239,11 +1350,14 @@ func TestTUIReclaimLeavesInstalledAppsToRetire(t *testing.T) {
 		Method: model.MethodQuarantine, Bytes: model.Bytes{Value: 300_000_000, Source: model.SourceMeasured}}
 	m.Data.Res.Opportunities.Opportunities = append(m.Data.Res.Opportunities.Opportunities, app)
 
-	_, sel, _ := reclaimRun(t, m)
-	if slices.Contains(sel.IDs, "O-app001") {
-		t.Error("an installed app must not be reclaimed")
+	page, _ := reclaimPage(t, m)
+	if strings.Contains(page.Screen(), "Zoom app") {
+		t.Error("an installed app must not be listed")
 	}
-	scan := step(t, m, keys("tab")...)
+	if all := step(t, page, keys("a")...); all.Marked["O-app001"] {
+		t.Error("an installed app must not be selected")
+	}
+	scan := step(t, page, keys("esc", "tab")...)
 	mustContain(t, scan.Screen(), "Zoom app in /Applications")
 }
 
@@ -1344,73 +1458,16 @@ func TestTUIPaletteHasNoArgumentHints(t *testing.T) {
 	}
 }
 
-// When /reclaim is done and RISKY items were left alone, it says how many and
-// offers to review them. d opens the normal removal box, where each RISKY item
-// needs its own ID typed: nothing RISKY is ever deleted without that.
-func TestTUIReclaimOffersTheRiskyItemsLeftAlone(t *testing.T) {
+// A RISKY item picked on the reclaim page still needs its ID typed.
+func TestTUIReclaimRiskyItemNeedsItsID(t *testing.T) {
 	m := loaded(t, 120, 40)
-	risky := model.Opportunity{ID: "O-risk01", RecipeID: "x.leftovers", Title: "Old project data", Risk: model.RiskRisky,
-		Method: model.MethodQuarantine, Bytes: model.Bytes{Value: 2_000_000_000, Source: model.SourceMeasured}}
-	m.Data.Res.Opportunities.Opportunities = append(m.Data.Res.Opportunities.Opportunities, risky)
-	var removed []string
-	m.Deps.Remove = func(_ *cli.TuiDeps, p model.Plan, _ func(executor.Event)) (executor.Report, error) {
-		rep := executor.Report{PlanID: p.ID}
-		for _, it := range p.Items {
-			removed = append(removed, it.OpportunityID)
-			rep.Items = append(rep.Items, executor.ItemResult{Item: it, Outcome: executor.OutcomeDone, Deleted: true})
-		}
-		return rep, nil
-	}
-	got, sel, run := reclaimRun(t, m)
-	if slices.Contains(sel.IDs, "O-risk01") {
-		t.Fatal("RISKY must not be part of the automatic run")
-	}
-	got = feedBatch(t, got, run().(tea.BatchMsg))
-	if got.Overlay != cli.OverlayRemove {
-		t.Fatalf("the box should stay to offer the RISKY items: overlay %d", got.Overlay)
-	}
-	mustContain(t, got.Screen(), "RISKY item", "left alone", "Press d to review", "each one needs its ID typed")
-	if slices.Contains(removed, "O-risk01") {
-		t.Error("a RISKY item was removed without being asked")
-	}
-
-	// d opens the usual confirmation: the item is listed and its ID must be typed.
-	got.Deps.MakePlan = func(_ *cli.TuiDeps, s planner.Selector, _ *engine.OpportunityResult) (engine.PlanResult, error) {
-		res := samplePlan()
-		res.Plan.Items = []model.PlanItem{{OpportunityID: "O-risk01", Title: "Old project data", ExpectedBytes: 2_000_000_000,
-			BytesSource: model.SourceMeasured, Risk: model.RiskRisky, Method: model.MethodQuarantine, Target: "/Users/me/p"}}
-		return res, nil
-	}
-	next, cmd := got.Update(keys("d")[0])
-	review := step(t, next.(cli.TuiModel), cmd())
-	mustContain(t, review.Screen(), "Type O-risk01 and press Enter")
-	if slices.Contains(removed, "O-risk01") {
-		t.Error("d alone must not delete anything")
-	}
-}
-
-// With no RISKY items to offer, /reclaim closes by itself as before.
-func TestTUIReclaimSaysNothingWithoutRiskyItems(t *testing.T) {
-	m := loaded(t, 120, 40)
-	ops := m.Data.Res.Opportunities.Opportunities
-	kept := ops[:0:0]
-	for _, op := range ops {
-		if op.Risk != model.RiskRisky {
-			kept = append(kept, op)
-		}
-	}
-	m.Data.Res.Opportunities.Opportunities = kept
-	m.Deps.Remove = func(_ *cli.TuiDeps, p model.Plan, _ func(executor.Event)) (executor.Report, error) {
-		rep := executor.Report{PlanID: p.ID}
-		for _, it := range p.Items {
-			rep.Items = append(rep.Items, executor.ItemResult{Item: it, Outcome: executor.OutcomeDone, Deleted: true})
-		}
-		return rep, nil
-	}
-	got, _, run := reclaimRun(t, m)
-	got = feedBatch(t, got, run().(tea.BatchMsg))
-	if got.Overlay != cli.OverlayNone {
-		t.Errorf("nothing to offer, so the box should close: overlay %d", got.Overlay)
+	m.Data.Res.Opportunities.Opportunities = []model.Opportunity{{ID: "O-risk01", RecipeID: "x.leftovers",
+		Title: "Old project data", Risk: model.RiskRisky, Method: model.MethodQuarantine}}
+	page, _ := reclaimPage(t, m)
+	box := confirmBox(t, step(t, page, keys(" ")...))
+	mustContain(t, box.Screen(), "Type O-risk01 and press Enter")
+	if got := step(t, box, keys("enter")...); got.Overlay != cli.OverlayRemove || !strings.Contains(got.Flash, "Type O-risk01 first") {
+		t.Errorf("Enter alone must not remove it: %q", got.Flash)
 	}
 }
 
@@ -1440,12 +1497,13 @@ func TestTUIVitalsShowsAProgressBar(t *testing.T) {
 }
 
 // The help overlay lists the keys the dashboard has now, and nothing that was
-// removed (the plan and apply keys), and says plainly that /reclaim does not ask.
+// removed (the plan and apply keys), and says plainly that nothing is removed
+// without asking.
 func TestTUIHelpListsTheCurrentKeys(t *testing.T) {
 	out := step(t, loaded(t, 120, 60), keys("?")...).Screen()
-	mustContain(t, out, "hide this kind of suggestion", "review the RISKY items", "/reclaim removes every SAFE and CAUTION item",
+	mustContain(t, out, "hide this kind of suggestion", "select every SAFE and CAUTION suggestion", "Nothing is removed without asking",
 		"mark several suggestions", "explain the selected suggestion", "back to the home screen")
-	for _, gone := range []string{"dry-run plan", "apply it here", "(on a plan)"} {
+	for _, gone := range []string{"dry-run plan", "apply it here", "(on a plan)", "review the RISKY items"} {
 		if strings.Contains(out, gone) {
 			t.Errorf("the help still mentions %q", gone)
 		}
@@ -1473,10 +1531,10 @@ func TestTUIFooterFitsAndKeepsHelpAndQuit(t *testing.T) {
 // No page and no tab says "asks before removing" in its header.
 func TestTUIHeadersDoNotSayAsksBeforeRemoving(t *testing.T) {
 	m := loaded(t, 110, 40)
-	running, _, _ := reclaimRun(t, m)
+	page, _ := reclaimPage(t, loaded(t, 110, 40))
 	vm, _ := statusModel(t)
 	vitals, _ := vm.RunCommand("/vitals")
-	screens := map[string]string{"reclaim": running.Screen(), "vitals": vitals.(cli.TuiModel).Screen()}
+	screens := map[string]string{"reclaim": page.Screen(), "vitals": vitals.(cli.TuiModel).Screen()}
 	for i, tab := range []string{"1", "2", "3", "4", "5"} {
 		screens["tab "+tab] = step(t, m, keys(tab)...).Screen()
 		_ = i

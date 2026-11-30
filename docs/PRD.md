@@ -87,7 +87,7 @@ deletes, moves, restores or takes a path.
 
 1. Only `internal/executor` deletes, moves or runs mutating commands; MCP, engine and planner never import it.
 2. Plans and tools take IDs, never paths.
-3. Only a person at a real terminal approves a removal; the exceptions are `reclaim --tier safe|caution --yes` and the dashboard's `/reclaim`, for SAFE and CAUTION quarantine moves (ADR 0014).
+3. Only a person at a real terminal approves a removal; the one exception is `reclaim --tier safe|caution --yes`, for SAFE and CAUTION quarantine moves (ADR 0014, ADR 0018).
 4. Native commands use a fixed argv from a recipe: no shell, no `docker system prune`; `sudo` appears only in
    `internal/executor/privileged.go`, only for system cleanup (ADR 0014), never from a Claude plan.
 5. Re-check every item immediately before acting; never "fix up" a target.

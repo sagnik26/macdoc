@@ -49,17 +49,14 @@ type removeState struct {
 	running   bool
 	finished  bool // the run is over but some items were left; the box stays so the reasons can be read
 	left      []executor.ItemResult
-	summary   string       // the one-line result, shown on the page when the box closes
-	lines     []string     // finished items
-	lineRisk  []model.Risk // the risk type of each finished item, in step with lines
-	current   string       // the item being removed
-	curRisk   model.Risk   // its risk type
-	retire    string       // the program a Retire deletion removes; empty for every other removal
-	retireID  string       // its software ID
-	auto      bool         // /reclaim: started with no prompt; esc stops it between items
-	riskyN    int          // RISKY suggestions /reclaim left alone, offered once it is done
-	riskySize string       // their size, as shown
-	cancel    context.CancelFunc
+	summary   string             // the one-line result, shown on the page when the box closes
+	lines     []string           // finished items
+	lineRisk  []model.Risk       // the risk type of each finished item, in step with lines
+	current   string             // the item being removed
+	curRisk   model.Risk         // its risk type
+	retire    string             // the program a Retire deletion removes; empty for every other removal
+	retireID  string             // its software ID
+	cancel    context.CancelFunc // esc stops a running removal between items; nil for Retire
 }
 
 // riskyItems returns the plan's RISKY items, in order.
@@ -157,14 +154,7 @@ func (m TuiModel) removeReady(msg removeReadyMsg) (tea.Model, tea.Cmd) {
 	case msg.Err == nil:
 		m.removing = &removeState{Res: msg.Res, view: display(msg.Res), retire: msg.Retire, retireID: msg.RetireID}
 		m.Overlay, m.scroll = OverlayRemove, 0 // marks stay: esc must give them back
-		if m.reclaimAuto {
-			m.reclaimAuto = false
-			m.removing.auto = true
-			if !m.removing.needsCode() { // only SAFE and CAUTION are ever marked, so this always holds
-				m.Flash = ""
-				return m.runRemove()
-			}
-		}
+		m.Flash = ""
 	case errors.Is(msg.Err, planner.ErrNothing):
 		m.Deps.retire = nil
 		reason := "none of them can be removed right now"
@@ -176,7 +166,6 @@ func (m TuiModel) removeReady(msg removeReadyMsg) (tea.Model, tea.Cmd) {
 		m.Deps.retire = nil
 		m.Flash = "Can't remove it: " + msg.Err.Error()
 	}
-	m.reclaimAuto = false
 	return m, nil
 }
 
@@ -184,7 +173,7 @@ func (m TuiModel) removeReady(msg removeReadyMsg) (tea.Model, tea.Cmd) {
 func (m TuiModel) removeKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	r := m.removing
 	if r.running {
-		if r.auto && r.cancel != nil && msg.String() == "esc" {
+		if r.cancel != nil && msg.String() == "esc" {
 			r.cancel() // the item in progress finishes; the rest are left alone
 			m.Flash = "Stopping after the current item…"
 		}
@@ -192,14 +181,6 @@ func (m TuiModel) removeKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	}
 	if r.finished {
 		switch msg.String() {
-		case "d":
-			if r.riskyN == 0 {
-				return m, nil
-			}
-			// The normal removal box: every RISKY item listed, and each one's ID
-			// typed before anything is deleted. Nothing here is automatic.
-			m.Overlay, m.removing, m.scroll = OverlayNone, nil, 0
-			return m.markChosenAndRemove([]model.Risk{model.RiskRisky})
 		case "esc", "enter", "q":
 			m.Overlay, m.removing, m.scroll = m.closedOverlay(r), nil, 0
 			m.Deps.retire = nil
@@ -209,20 +190,17 @@ func (m TuiModel) removeKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	}
-	switch msg.String() {
-	case "esc", "n":
-		if msg.String() == "n" && r.retire == "" {
-			break // a typed letter for the code
-		}
+	// n and y answer only the Retire box. Anywhere else they are letters of a
+	// RISKY item's ID, so they fall through to the typed code below.
+	switch k := msg.String(); {
+	case k == "esc", k == "n" && r.retire != "":
 		m.Overlay, m.removing = m.closedOverlay(r), nil
 		m.Deps.retire = nil
 		m.Flash = "Canceled. Nothing was removed."
 		return m, nil
-	case "y":
-		if r.retire != "" {
-			return m.runRemove()
-		}
-	case "enter":
+	case k == "y" && r.retire != "":
+		return m.runRemove()
+	case k == "enter":
 		if want, pending := r.nextRisky(); pending {
 			if !strings.EqualFold(strings.TrimSpace(r.code), want.OpportunityID) {
 				m.Flash = "Type " + want.OpportunityID + " first, then press Enter (esc cancels)."
@@ -236,7 +214,7 @@ func (m TuiModel) removeKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			}
 		}
 		return m.runRemove()
-	case "backspace":
+	case k == "backspace":
 		if s := []rune(r.code); len(s) > 0 {
 			r.code = string(s[:len(s)-1])
 		}
@@ -255,7 +233,8 @@ func (m TuiModel) removeKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m TuiModel) runRemove() (tea.Model, tea.Cmd) {
 	r := m.removing
 	r.running = true
-	if r.auto {
+	m.Deps.removeCtx = nil
+	if r.retire == "" { // a Retire deletion is all or nothing from here
 		ctx, cancel := context.WithCancel(context.Background())
 		r.cancel, m.Deps.removeCtx = cancel, ctx
 	}
@@ -339,7 +318,7 @@ func (m TuiModel) removed(msg removedMsg) (tea.Model, tea.Cmd) {
 			}
 			m.Data.PlanOps = &raw
 		}
-		m.Cursor = max(0, min(m.Cursor, len(kept)-1))
+		m.Cursor = max(0, min(m.Cursor, len(m.Items())-1))
 	}
 	if box != nil && box.retire != "" && len(rep.Items) > 0 && rep.Count(executor.OutcomeDone) == len(rep.Items) {
 		m.dropRetired(box.retireID)
@@ -364,17 +343,11 @@ func (m TuiModel) removed(msg removedMsg) (tea.Model, tea.Cmd) {
 			left = append(left, it)
 		}
 	}
-	var risky []model.Opportunity
-	if box != nil && box.auto {
-		risky = m.riskyLeft()
-	}
-	if (len(left) > 0 || len(risky) > 0) && box != nil {
+	if len(left) > 0 && box != nil {
 		// Some items need something from the person (an app to quit, a tool to
-		// start), or /reclaim left RISKY items alone and offers them. Stay on
-		// this screen and say what, instead of dropping to the page with the
-		// reason squeezed into the footer.
+		// start). Stay on this screen and say what, instead of dropping to the
+		// page with the reason squeezed into the footer.
 		box.running, box.finished, box.left, box.summary, box.current = false, true, left, summary, ""
-		box.riskyN, box.riskySize = len(risky), tierTotal(knownTotal(risky), risky)
 		box.lines, box.lineRisk = box.lines[:0], box.lineRisk[:0]
 		for _, it := range rep.Items {
 			box.lines = append(box.lines, m.resultLine(it))
@@ -396,13 +369,21 @@ func (m TuiModel) removeView() string {
 	}
 	var b strings.Builder
 	items := r.view.Plan.Items
-	if r.auto && r.running {
-		return m.autoView(r, items)
-	}
 	if r.retire != "" {
 		return m.retireView(r, items)
 	}
-	b.WriteString("\n " + t.heading(fmt.Sprintf("Remove %d item%s and free the space?", len(items), plural(len(items), "", "s"))) + "\n\n")
+	if r.running {
+		return m.runningView(r, items)
+	}
+	b.WriteString("\n " + t.heading(fmt.Sprintf("Remove %d item%s and free the space?", len(items), plural(len(items), "", "s"))) + "\n")
+	// A long selection would push the keys (and the ID to type) off the screen,
+	// so they go above the list.
+	asking := !r.finished
+	long := asking && len(items)+len(r.view.Refused)+10 > m.bodyHeight()
+	if long {
+		b.WriteString(m.confirmPrompt(r))
+	}
+	b.WriteString("\n")
 	var total int64
 	known := true
 	for _, it := range items {
@@ -443,26 +424,27 @@ func (m TuiModel) removeView() string {
 				b.WriteString(t.Wrap("   • "+it.Item.Title+": "+it.Reason, 5) + "\n")
 			}
 		}
-		if r.riskyN > 0 {
-			b.WriteString("\n   " + t.warn.Render(fmt.Sprintf("%d RISKY item%s left alone (%s).", r.riskyN, plural(r.riskyN, "", "s"), r.riskySize)) + "\n")
-			b.WriteString(t.Wrap("   They may include app data and are deleted for good. Press d to review them: each one needs its ID typed before it is removed.", 3) + "\n")
-		}
 		b.WriteString("\n   " + t.muted.Render(r.summary) + "\n")
-		keys := t.accent.Render("Enter") + t.muted.Render(" or ") + t.accent.Render("esc") + t.muted.Render(" close")
-		if r.riskyN > 0 {
-			keys = t.accent.Render("d") + t.muted.Render(" review RISKY · ") + keys
-		}
-		b.WriteString("   " + keys + "\n")
-	case r.running:
-		b.WriteString("\n" + m.categorySteps(r, items))
-	case r.needsCode():
+		b.WriteString("   " + t.accent.Render("Enter") + t.muted.Render(" or ") + t.accent.Render("esc") + t.muted.Render(" close") + "\n")
+	case !long:
+		b.WriteString(m.confirmPrompt(r))
+	}
+	return b.String()
+}
+
+// confirmPrompt is what the confirmation box asks: Enter, or the ID of each
+// RISKY item in turn.
+func (m TuiModel) confirmPrompt(r *removeState) string {
+	t := m.t
+	var b strings.Builder
+	if r.needsCode() {
 		b.WriteString("\n   " + t.warn.Render("A RISKY item is included. It is deleted for good and can't be brought back.") + "\n")
 		if want, ok := r.nextRisky(); ok {
 			fmt.Fprintf(&b, "   Type %s and press Enter (%d of %d RISKY): %s%s\n", t.ID.Render(want.OpportunityID),
 				r.confirmed+1, len(r.riskyItems()), t.accent.Render(r.code), t.brand.Render("▏"))
 		}
 		b.WriteString("   " + t.muted.Render("esc cancels") + "\n")
-	default:
+	} else {
 		b.WriteString("\n   " + t.muted.Render("Deleted for good. Each item is checked again right before it's removed.") + "\n")
 		b.WriteString("   " + t.accent.Render("Enter") + t.muted.Render(" remove · ") + t.accent.Render("esc") + t.muted.Render(" cancel") + "\n")
 	}
@@ -511,35 +493,26 @@ func (m TuiModel) categorySteps(r *removeState, items []model.PlanItem) string {
 	return b.String()
 }
 
-// autoView is /reclaim while it runs: the categories one after another, each
-// with its own count (no second progress bar after the scan's).
-func (m TuiModel) autoView(r *removeState, items []model.PlanItem) string {
+// runningView is a removal in progress: the categories one after another, each
+// with its own count.
+func (m TuiModel) runningView(r *removeState, items []model.PlanItem) string {
 	t := m.t
 	var b strings.Builder
-	b.WriteString("\n " + t.heading(fmt.Sprintf("Reclaiming %d item%s (SAFE and CAUTION)", len(items), plural(len(items), "", "s"))) + "\n\n")
+	b.WriteString("\n " + t.heading(fmt.Sprintf("Removing %d item%s", len(items), plural(len(items), "", "s"))) + "\n")
+	b.WriteString("   " + t.accent.Render("esc") + t.muted.Render(" stops after the current item.") + "\n\n")
 	b.WriteString(m.categorySteps(r, items))
-	b.WriteString("\n")
-	b.WriteString("   " + t.muted.Render("Moved aside, so they can be restored. ") + t.accent.Render("esc") + t.muted.Render(" stops after the current item.") + "\n")
 	return b.String()
 }
 
-// riskyLeft is the RISKY suggestions /reclaim never touches: the ones macdoc
-// could remove (not advice, not an installed app, which is for retire).
-func (m TuiModel) riskyLeft() []model.Opportunity {
-	var out []model.Opportunity
-	for _, op := range withoutInstalledApps(m.Items()) {
-		if op.Risk == model.RiskRisky && op.Method != model.MethodAdvise {
-			out = append(out, op)
-		}
-	}
-	return out
-}
-
 // closedOverlay is where the screen goes when a removal box closes: back to the
-// Retire list for a Retire deletion, otherwise to the page underneath.
+// Retire list for a Retire deletion, to the reclaim page for one started there,
+// otherwise to the page underneath.
 func (m TuiModel) closedOverlay(r *removeState) overlay {
-	if r != nil && r.retire != "" {
+	switch {
+	case r != nil && r.retire != "":
 		return overlaySoftware
+	case m.reclaiming:
+		return overlayReclaim
 	}
 	return OverlayNone
 }

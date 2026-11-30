@@ -116,7 +116,7 @@ macdoc can remove files. It checks the path, refuses protected places, and asks 
 - `explore`, `vitals`, and `scan` only read. Printed `retire` only lists. `reclaim` only lists unless you are at a real Terminal and confirm, or you pass `--tier safe` or `--tier caution` with `--yes`
 - There is no `refresh` command and no `macdoc apply` ([ADR 0015](docs/adr/0015-no-refresh-plan-apply-mcp-plans.md))
 - Cleanups take suggestion IDs, never paths. `--yes` exists only as `reclaim --tier safe|caution --yes`, and it moves SAFE and CAUTION quarantine items with no prompt. A bare `--yes` is refused
-- In the dashboard, `/reclaim` cleans SAFE and CAUTION quarantine items after its own scan. `esc` stops the rest. RISKY items are not part of that run
+- In the dashboard, `/reclaim` lists what its own scan found and removes nothing by itself. You pick items and confirm; each RISKY item needs its ID typed ([ADR 0018](docs/adr/0018-reclaim-lists-and-asks.md))
 - Every action comes from a fixed recipe with an exact command list: no shell, no `docker system prune`, no `--volumes`. Retire in the dashboard is the one built-in exception, and it still goes through the same checks ([ADR 0017](docs/adr/0017-retire-deletes-by-program.md))
 - Each item is checked again immediately before it is touched. Anything that changed is skipped and recorded
 - Folders go to a private quarantine and are deleted through the same checks. `macdoc quarantine restore` puts one back while it is there
@@ -165,7 +165,7 @@ $ macdoc reclaim
  macdoc reclaim (cleans what you choose, after you confirm) · nothing has been changed
 ```
 
-`--tier safe|caution --yes` cleans that tier with no prompt: quarantine moves only, never RISKY, never a command, never a password. In the dashboard, `/reclaim` does the same SAFE and CAUTION run after its own scan. `esc` stops the rest.
+`--tier safe|caution --yes` cleans that tier with no prompt: quarantine moves only, never RISKY, never a command, never a password. In the dashboard, `/reclaim` asks instead: `Enter` removes the highlighted or selected items after a confirmation, `space` selects, `a` selects every SAFE and CAUTION item, and `esc` stops a running removal.
 
 ### Retire
 

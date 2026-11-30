@@ -12,7 +12,7 @@
  │           —  RISKY   Something odd               │                                │               the folder's total when its files share
  │         1 B  ADVICE  Lost data                   │                                │               space with copies.
  └──────────────────────────────────────────────────┘                                │   Risk        SAFE
-                                                                                     │   Idle        0 days since last change
+ ADVICE items can't be removed by macdoc. Press Enter on one for steps.              │   Idle        0 days since last change
                                                                                      │   Method      deleted by macdoc after you confirm
                                                                                      │               (checked again first)
                                                                                      │   Restore     rebuilds on next build
@@ -42,4 +42,4 @@
                                                                                      │ 
                                                                                      │ 
                                                                                      │ 
- enter remove • space mark • x hide this kind • e explain • ↑↓ move • tab switch view • / commands • r rescan • ? help • esc home • q quit
+ enter remove • space mark • a select all • e explain • x hide this kind • ↑↓ move • tab switch view • ? help • esc home • q quit
