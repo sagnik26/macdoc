@@ -4,10 +4,9 @@
  Keys                                                                                               
    tab / shift+tab, 1–4   switch tab (the scan view)                                                
    ↑ ↓  j k  pgup pgdn    move or scroll                                                            
-   enter                  remove the selected suggestion (or the marked ones), after you confirm    
-   space                  mark several suggestions to remove together                               
+   enter                  remove the ticked suggestions (or the highlighted one), after you confirm 
+   space                  tick or untick a suggestion; on the top row, all SAFE and CAUTION ones    
    a                      select every SAFE and CAUTION suggestion; again to clear                  
-   tab, f  (/reclaim)     select by risk (←→); Enter removes what is selected                       
    e                      explain the selected suggestion                                           
    x                      hide this kind of suggestion from now on                                  
    /                      command palette                                                           
@@ -30,6 +29,7 @@
    typed. Each item is checked again just before it's removed, and skipped if                       
    it changed; esc stops between items. Removed items are deleted for good,                         
    so the space is freed at once. Everything is in macdoc log.                                      
+                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     

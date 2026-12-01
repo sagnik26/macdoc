@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/sagnik26/macdoc/internal/model"
@@ -78,14 +77,4 @@ func (m TuiModel) markedItems() []model.Opportunity {
 		}
 	}
 	return out
-}
-
-// markedNote is the list header's marked summary, "" if nothing is marked.
-func (m TuiModel) markedNote() string {
-	n, sum := m.markedTotal()
-	if n == 0 {
-		return ""
-	}
-	return m.t.accent.Render(fmt.Sprintf("✓ %d marked · %s", n, tierTotal(sum, m.markedItems()))) +
-		m.t.muted.Render(" · enter remove")
 }

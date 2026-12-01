@@ -165,7 +165,7 @@ $ macdoc reclaim
  macdoc reclaim (cleans what you choose, after you confirm) · nothing has been changed
 ```
 
-`--tier safe|caution --yes` cleans that tier with no prompt: quarantine moves only, never RISKY, never a command, never a password. In the dashboard, `/reclaim` asks instead: `Enter` removes the highlighted or selected items after a confirmation, `space` selects, `a` selects every SAFE and CAUTION item, and `esc` stops a running removal.
+`--tier safe|caution --yes` cleans that tier with no prompt: quarantine moves only, never RISKY, never a command, never a password. In the dashboard, `/reclaim` asks instead: `space` ticks a row's checkbox, the top row (or `a`) ticks every SAFE and CAUTION item, `Enter` removes the ticked items (or the highlighted one) after a confirmation, and `esc` stops a running removal.
 
 ### Retire
 

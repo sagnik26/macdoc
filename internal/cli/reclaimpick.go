@@ -13,25 +13,13 @@ import (
 )
 
 // /reclaim in the dashboard shows what a fresh scan found and removes nothing
-// by itself (ADR 0018). The page is the suggestions table: Enter removes the
-// selected item, space picks several, a picks every SAFE and CAUTION one shown,
-// and every removal goes through the confirmation box. A risk filter sits in a
-// box under the table that tab or the arrows can reach. It selects rows; the
-// table always lists the same items.
-// Installed apps are left to retire, so they are not listed.
+// by itself (ADR 0018). The page is the suggestions table: each row it can
+// remove has a checkbox that space ticks, a row above them ticks every SAFE and
+// CAUTION one, Enter removes what is ticked (or the highlighted item when
+// nothing is), and every removal goes through the confirmation box. Installed
+// apps are left to retire, so they are not listed.
 
-// The places the reclaim page's cursor can be.
-const (
-	focusTable = iota
-	focusRisk
-	focusStops // how many there are
-)
-
-// riskAll is the filter choice that selects every SAFE and CAUTION item. ""
-// is no choice.
-const riskAll model.Risk = "All"
-
-// openReclaim shows the reclaim page, with nothing picked and no filter.
+// openReclaim shows the reclaim page, with nothing ticked.
 func (m TuiModel) openReclaim() (tea.Model, tea.Cmd) {
 	if m.Data == nil {
 		m.Flash = "Scan first: /reclaim works from a fresh scan."
@@ -39,7 +27,7 @@ func (m TuiModel) openReclaim() (tea.Model, tea.Cmd) {
 	}
 	m.reclaiming = true
 	m.Overlay, m.Detail, m.scroll, m.Cursor = overlayReclaim, false, 0, 0
-	m.filterRisk, m.focus = "", focusTable
+	m.onAll = false
 	clear(m.Marked)
 	return m, nil
 }
@@ -50,7 +38,7 @@ func (m *TuiModel) leaveReclaim() {
 		return
 	}
 	m.reclaiming, m.Detail, m.scroll, m.Cursor = false, false, 0, 0
-	m.filterRisk, m.focus = "", focusTable
+	m.onAll = false
 	if m.Overlay == overlayReclaim {
 		m.Overlay = OverlayNone
 	}
@@ -81,19 +69,16 @@ func (m TuiModel) reclaimKey(k string) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// reclaimBack is esc: it undoes one thing at a time, so one press never loses a
-// selection and the page at once. It closes the details, then cancels the
-// selection and its filter, then leaves the filter box, then the page.
+// reclaimBack is esc: it undoes one thing at a time, so one press never loses
+// the ticks and the page at once. It closes the details, then unticks
+// everything, then leaves.
 func (m *TuiModel) reclaimBack() {
 	switch n, _ := m.markedTotal(); {
 	case m.Detail:
 		m.Detail, m.scroll = false, 0
 	case n > 0:
 		clear(m.Marked)
-		m.filterRisk, m.focus = "", focusTable
 		m.Flash = "Selection cleared. esc again goes back."
-	case m.focus != focusTable:
-		m.focus = focusTable
 	default:
 		m.leaveReclaim()
 	}
@@ -105,36 +90,15 @@ func (m TuiModel) reclaimDetailKey(k string) (tea.Model, tea.Cmd) {
 	case "enter", "e":
 		m.Detail, m.scroll = false, 0
 	case "space":
-		m.pickCurrent()
+		m.toggleMark()
 	default:
 		m.scrollBy(k)
 	}
 	return m, nil
 }
 
-// reclaimListKey handles the keys of the table and of the filter under it.
+// reclaimListKey handles the keys of the table itself.
 func (m TuiModel) reclaimListKey(k string) (tea.Model, tea.Cmd) {
-	switch k {
-	case "tab":
-		m.focus = (m.focus + 1) % focusStops
-	case "shift+tab":
-		m.focus = (m.focus + focusStops - 1) % focusStops
-	case "a":
-		m.toggleAll()
-	case "f":
-		m.stepFilter(1)
-	default:
-		if m.focus != focusTable {
-			return m.reclaimFilterKey(k)
-		}
-		return m.reclaimTableKey(k)
-	}
-	return m, nil
-}
-
-// reclaimTableKey handles the keys while the cursor is in the table. Moving
-// down past the last row goes on into the filter.
-func (m TuiModel) reclaimTableKey(k string) (tea.Model, tea.Cmd) {
 	listed := len(m.Items()) > 0
 	switch k {
 	case "enter":
@@ -142,54 +106,27 @@ func (m TuiModel) reclaimTableKey(k string) (tea.Model, tea.Cmd) {
 			return m.startRemove()
 		}
 	case "e":
-		if listed {
+		if listed && !m.onAll {
 			m.Detail, m.scroll = true, 0
 		}
 	case "space":
-		m.pickCurrent()
+		m.tickCurrent()
+	case "a":
+		m.toggleAll()
 	case "x":
 		return m.hideCurrent()
-	case "down", "j":
-		if m.Cursor >= len(m.Items())-1 {
-			m.focus = focusRisk
-			break
-		}
-		m.moveCursor(k)
 	default:
 		m.moveCursor(k)
 	}
 	return m, nil
 }
 
-// reclaimFilterKey handles the keys while the cursor is in the filter.
-func (m TuiModel) reclaimFilterKey(k string) (tea.Model, tea.Cmd) {
-	switch k {
-	case "up", "k":
-		m.focus = focusTable
-	case "left", "h":
-		m.stepFilter(-1)
-	case "right", "l", "space":
-		m.stepFilter(1)
-	case "enter":
-		return m.removeFiltered()
+// tickCurrent is space: it ticks or unticks the highlighted row.
+func (m *TuiModel) tickCurrent() {
+	if m.onAll {
+		m.toggleAll()
+		return
 	}
-	return m, nil
-}
-
-// removeFiltered is Enter in the filter: it asks to remove what is selected, and
-// never falls back to the row the cursor left behind.
-func (m TuiModel) removeFiltered() (tea.Model, tea.Cmd) {
-	if n, _ := m.markedTotal(); n == 0 {
-		m.Flash = "Nothing is selected. Choose with ←→, or select items in the table."
-		return m, nil
-	}
-	return m.planRemove(m.MarkedSelector())
-}
-
-// pickCurrent selects or deselects the highlighted item by hand, so the filter
-// no longer describes the selection.
-func (m *TuiModel) pickCurrent() {
-	m.filterRisk = ""
 	m.toggleMark()
 }
 
@@ -210,7 +147,6 @@ func bulkIDs(ops []model.Opportunity) []string {
 // toggleAll picks every SAFE and CAUTION suggestion macdoc can remove, or
 // drops them when they are all picked already.
 func (m *TuiModel) toggleAll() {
-	m.filterRisk = ""
 	ids := bulkIDs(m.Items())
 	if len(ids) == 0 {
 		m.Flash = "Nothing SAFE or CAUTION to select."
@@ -227,126 +163,86 @@ func (m *TuiModel) toggleAll() {
 		m.Marked[id] = true
 	}
 	// Enter on an advice row explains it, so leave the cursor on a picked one.
-	if ops := m.Items(); m.Cursor < len(ops) && !m.Marked[ops[m.Cursor].ID] {
+	if ops := m.Items(); !m.onAll && m.Cursor < len(ops) && !m.Marked[ops[m.Cursor].ID] {
 		m.Cursor = slices.IndexFunc(ops, func(op model.Opportunity) bool { return op.ID == ids[0] })
 	}
 	m.Flash = "Selected every SAFE and CAUTION item. RISKY ones are picked one by one with space."
 }
 
-// --- the filter ---
+// --- the checkboxes ---
 
-// stepFilter moves the risk filter by one choice, with "no choice" before the
-// first and after the last, and selects what matches. The table and its cursor
-// stay as they are.
-func (m *TuiModel) stepFilter(by int) {
-	all := append([]model.Risk{""}, m.riskChoices()...)
-	i := max(0, slices.Index(all, m.filterRisk))
-	m.filterRisk = all[(i+by+len(all))%len(all)]
-	m.applyFilter()
-}
+// hasAllRow reports whether the table starts with the row that ticks every
+// SAFE and CAUTION item: only when there is such an item.
+func (m TuiModel) hasAllRow() bool { return len(bulkIDs(m.Items())) > 0 }
 
-// applyFilter makes the filter the selection of SAFE and CAUTION items: those
-// that match are selected and the others are not. A RISKY item picked by hand
-// stays picked. With no choice, none are selected.
-func (m *TuiModel) applyFilter() {
-	for _, id := range bulkIDs(m.Items()) {
-		delete(m.Marked, id)
-	}
-	if m.filterRisk == "" {
-		return
-	}
-	for _, op := range m.Items() {
-		if m.filterRisk != riskAll && op.Risk != m.filterRisk {
-			continue
-		}
-		for _, id := range bulkIDs([]model.Opportunity{op}) {
-			m.Marked[id] = true
-		}
-	}
-}
-
-// fitFilter clears the filter once nothing is selected any more, after a
-// removal or a new scan.
-func (m *TuiModel) fitFilter() {
-	if n, _ := m.markedTotal(); n == 0 {
-		m.filterRisk = ""
-	}
-}
-
-// riskChoices are what the filter can select: all, then SAFE and CAUTION where
-// there are such items. It is empty when nothing can be selected as a group.
-func (m TuiModel) riskChoices() []model.Risk {
+// allBox is that row's checkbox: empty, ticked, or "-" when only some of its
+// items are ticked. It is "" when the row is not shown.
+func (m TuiModel) allBox() string {
 	ids := bulkIDs(m.Items())
-	var out []model.Risk
-	for _, tier := range engine.TierOrder {
-		if slices.ContainsFunc(opsInTier(m.Items(), tier), func(op model.Opportunity) bool { return slices.Contains(ids, op.ID) }) {
-			out = append(out, tier)
+	if len(ids) == 0 {
+		return ""
+	}
+	n := 0
+	for _, id := range ids {
+		if m.Marked[id] {
+			n++
 		}
 	}
-	if len(out) == 0 {
-		return nil
+	switch n {
+	case 0:
+		return "[ ]"
+	case len(ids):
+		return "[x]"
 	}
-	return append([]model.Risk{riskAll}, out...)
+	return "[-]"
 }
 
-// filterPanel is the box under the table that holds the filter, with one line
-// under it that says what Enter and esc do now. Its height never changes, so
-// the table above it keeps the same rows.
-func (m TuiModel) filterPanel(width int) string {
-	t := m.t
-	inner := max(20, width-6) // the margins, the border and its padding
-	rows := t.heading("Filter") + t.muted.Render("  select SAFE and CAUTION items") + "\n" + m.filterRow()
-	// A heavier frame shows, with or without color, that the cursor is inside.
-	border, color := lipgloss.RoundedBorder(), colMuted
-	if m.focus != focusTable {
-		border, color = lipgloss.ThickBorder(), colAccent
-	}
-	box := t.style().Border(border).BorderForeground(t.c(color)).Padding(0, 1).Width(inner + 4).Render(rows)
-	hint := truncateANSI(m.filterHint(), max(20, width-2))
-	return indentLines(box, " ") + "\n" + indentLines(t.accent.Render(hint), " ")
-}
-
-// filterRow is the risk filter: a pointer when the cursor is on it, then its
-// choices with the chosen one, if any, in brackets.
-func (m TuiModel) filterRow() string {
-	t := m.t
-	row := "  " + t.muted.Render("Risk (f) ")
-	if m.focus == focusRisk {
-		row = t.brand.Bold(true).Render("▸ ") + t.accent.Bold(true).Render("Risk (f) ")
-	}
-	choices := m.riskChoices()
-	if len(choices) == 0 {
-		return row + " " + t.muted.Render("nothing to select")
-	}
-	for _, c := range choices {
-		name := string(c)
-		if c != riskAll {
-			name = riskLabel(c)
-		}
-		if c == m.filterRisk {
-			row += " " + t.accent.Bold(true).Render("["+name+"]")
-		} else {
-			row += " " + t.muted.Render(name)
-		}
-	}
-	return row
-}
-
-// filterHint says what Enter and esc do from where the cursor is.
-func (m TuiModel) filterHint() string {
+// tickHint is the line under the table: what space, Enter and esc do from the
+// highlighted row. A line too long for width gets a shorter wording, never a
+// second line, so the table keeps its rows.
+func (m TuiModel) tickHint(width int) string {
 	n, _ := m.markedTotal()
-	switch {
-	case n > 0:
-		enter := fmt.Sprintf("Enter to delete the %d selected item%s", n, plural(n, "", "s"))
-		ops := m.Items()
-		if m.focus == focusTable && m.Cursor < len(ops) && ops[m.Cursor].Risk == model.RiskAdvise {
-			enter = "Enter to see the steps"
-		}
-		return enter + " · Esc to cancel"
-	case m.focus != focusTable:
-		return "←→ to choose · Esc back to the table"
+	var op model.Opportunity
+	if ops := m.Items(); !m.onAll && m.Cursor < len(ops) {
+		op = ops[m.Cursor]
 	}
-	return "tab or ↓ to select by risk"
+	advice := op.Risk == model.RiskAdvise || op.Method == model.MethodAdvise
+	ticked := fmt.Sprintf("%d ticked item%s", n, plural(n, "", "s"))
+	var long, short string
+	switch {
+	case advice && n == 0:
+		long = "Enter to see the steps"
+	case advice:
+		long = "Enter to see the steps · Esc to cancel"
+	case n == 0 && m.onAll:
+		long = "Space to tick all SAFE and CAUTION items"
+	case n == 0:
+		long = "Space to tick · Enter to delete the highlighted item"
+	case !m.onAll && !m.Marked[op.ID]:
+		long = "Enter to delete the " + ticked + " (not the highlighted one) · Esc to cancel"
+		short = fmt.Sprintf("Enter: delete %d ticked, not this one · Esc: cancel", n)
+	default:
+		long = "Enter to delete the " + ticked + " · Esc to cancel"
+	}
+	if short != "" && lipgloss.Width(long) > width {
+		long = short
+	}
+	return truncateANSI(long, width)
+}
+
+// allRowDetail stands in for an item's details while the row that ticks every
+// SAFE and CAUTION item is highlighted.
+func (m TuiModel) allRowDetail() string {
+	t := m.t
+	ids := bulkIDs(m.Items())
+	var ops []model.Opportunity
+	for _, op := range m.Items() {
+		if slices.Contains(ids, op.ID) {
+			ops = append(ops, op)
+		}
+	}
+	return fmt.Sprintf("\n %s\n   %s\n", t.heading("All SAFE and CAUTION"),
+		t.muted.Render(fmt.Sprintf("%d item%s · %s. RISKY ones are ticked one by one.", len(ops), plural(len(ops), "", "s"), tierTotal(knownTotal(ops), ops))))
 }
 
 // --- the selection ---

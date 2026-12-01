@@ -118,6 +118,13 @@ func executorRemove(d *TuiDeps, p model.Plan, onItem func(executor.Event)) (exec
 // and opens the confirmation box. Advice-only items have nothing to remove,
 // so Enter explains them instead.
 func (m TuiModel) startRemove() (tea.Model, tea.Cmd) {
+	if m.onAll { // the row has nothing of its own to remove
+		if n, _ := m.markedTotal(); n == 0 {
+			m.Flash = "Nothing is ticked. Press space to tick all SAFE and CAUTION items."
+			return m, nil
+		}
+		return m.planRemove(m.MarkedSelector())
+	}
 	// Enter on an advice row always explains it, even when other items are
 	// marked.
 	ops := m.Items()
@@ -322,7 +329,7 @@ func (m TuiModel) removed(msg removedMsg) (tea.Model, tea.Cmd) {
 			}
 			m.Data.PlanOps = &raw
 		}
-		m.fitFilter()
+		m.onAll = false
 		m.Cursor = max(0, min(m.Cursor, len(m.Items())-1))
 	}
 	if box != nil && box.retire != "" && len(rep.Items) > 0 && rep.Count(executor.OutcomeDone) == len(rep.Items) {

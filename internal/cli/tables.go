@@ -505,27 +505,24 @@ func softwareBlock(t *Theme, sw *engine.SoftwareSummary) string {
 	return t.block("Installed software", "(macdoc retire for the list)", body)
 }
 
-// opsTable lists suggestions; sel is the selected row (-1 for none).
-// compact drops the restore Column (the details beside the list show it).
-func (m TuiModel) opsTable(ops []model.Opportunity, sel, w int, compact bool) string {
+// opsTable lists suggestions, each removable one with a checkbox. sel is the
+// highlighted item, or -1 for the row above them that ticks every SAFE and
+// CAUTION one; allBox is that row's checkbox, "" to leave the row out.
+func (m TuiModel) opsTable(ops []model.Opportunity, sel int, allBox string, w int, compact bool) string {
 	t := m.t
 	// The ID is not a column: nobody types it here. A RISKY item's ID shows in
 	// the removal box, where it must be typed.
-	cols := []Column{{Title: " "}, {Title: "Size", Right: true}, {Title: "Risk"}, {Title: "Suggestion", Flex: true}, {Title: "Restore", Wrap: true}}
-	rows := make([][]string, len(ops))
+	cols := []Column{{Title: "Select"}, {Title: "Size", Right: true}, {Title: "Risk"}, {Title: "Suggestion", Flex: true}, {Title: "Restore", Wrap: true}}
+	off := 0
+	if allBox != "" {
+		off = 1
+	}
+	rows := make([][]string, off, off+len(ops))
+	if off == 1 {
+		rows[0] = []string{m.boxCell(allBox, sel == -1), "", "", "All SAFE and CAUTION", ""}
+	}
 	for i, op := range ops {
-		// The first column holds the mark only: a highlighted row needs no pointer. With
-		// no color there is no highlight, so the pointer stays (the selection must show).
-		mark := " "
-		switch {
-		case i == sel && !t.color && m.Marked[op.ID]:
-			mark = "▶✓"
-		case i == sel && !t.color:
-			mark = "▶"
-		case m.Marked[op.ID]:
-			mark = "✓"
-		}
-		rows[i] = []string{mark, sizeCell(op.Bytes), riskLabel(op.Risk), op.Title, restoreText(op)}
+		rows = append(rows, []string{m.boxCell(m.checkbox(op), i == sel), sizeCell(op.Bytes), riskLabel(op.Risk), op.Title, restoreText(op)})
 	}
 	if compact {
 		cols = cols[:4]
@@ -533,42 +530,51 @@ func (m TuiModel) opsTable(ops []model.Opportunity, sel, w int, compact bool) st
 			rows[i] = rows[i][:4]
 		}
 	}
-	off := 0
-	if sel < 0 {
-		cols, rows = cols[1:], dropFirst(rows)
-		off = 1
-	}
+	high := sel + off // the highlighted row of the table
 	return t.Grid(cols, rows, w, func(r, c int) *lipgloss.Style {
-		c += off
 		var s lipgloss.Style
-		switch c {
-		case 0:
+		switch {
+		case c == 0 && r == high:
+			s = t.fg(colSelectFg).Bold(true)
+		case c == 0:
 			s = t.brand.Bold(true)
-			if r == sel {
-				s = t.fg(colSelectFg).Bold(true)
-			}
-		case 1:
+		case c == 1:
 			s = t.size
-		case 2:
-			s = t.riskStyle(ops[r].Risk).Bold(true)
-		case 4:
+		case c == 2 && r >= off:
+			s = t.riskStyle(ops[r-off].Risk).Bold(true)
+		case c == 4:
 			s = t.muted
 		default:
 			s = t.text
 		}
-		if r == sel {
+		if r == high {
 			s = t.selectedRow(s)
 		}
 		return &s
 	})
 }
 
-func dropFirst(rows [][]string) [][]string {
-	out := make([][]string, len(rows))
-	for i, r := range rows {
-		out[i] = r[1:]
+// checkbox is op's box: ticked, empty, or "-" when macdoc can't remove it.
+func (m TuiModel) checkbox(op model.Opportunity) string {
+	switch {
+	case op.Method == model.MethodAdvise || op.Risk == model.RiskAdvise:
+		return " - "
+	case m.Marked[op.ID]:
+		return "[x]"
 	}
-	return out
+	return "[ ]"
+}
+
+// boxCell is a row's checkbox cell. With no color there is no highlight, so a
+// pointer shows which row the cursor is on.
+func (m TuiModel) boxCell(box string, highlighted bool) string {
+	switch {
+	case m.t.color:
+		return box
+	case highlighted:
+		return "▶ " + box
+	}
+	return "  " + box
 }
 
 // projectTables is the Projects view: every project with build artifacts,

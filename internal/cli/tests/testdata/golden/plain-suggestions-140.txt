@@ -3,19 +3,19 @@
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
                                                                                      │ 
  SAFE 25.2 GB  ·  RISKY 8.4 GB + unknown  ·  ADVICE 1 B   item 1 of 5                │ ╭─────────────────────────────────────────────╮
- ┌──────────────────────────────────────────────────┐                                │ │  SAFE  O-ab12cd · Xcode DerivedData · MyApp │
- │        Size  Risk    Suggestion                  │                                │ ╰─────────────────────────────────────────────╯
- ├──────────────────────────────────────────────────┤                                │ 
- │ ▶   14.2 GB  SAFE    Xcode DerivedData · MyApp   │                                │   Size        14.2 GB (measured)
- │    ~11.0 GB  SAFE    Docker build cache          │                                │               This is the space removing it is
- │      8.4 GB  RISKY   Android system image API 29 │                                │               certain to free. It can be less than
- │           —  RISKY   Something odd               │                                │               the folder's total when its files share
- │         1 B  ADVICE  Lost data                   │                                │               space with copies.
- └──────────────────────────────────────────────────┘                                │   Risk        SAFE
-                                                                                     │   Idle        0 days since last change
- *** ADVICE items can't be removed by macdoc. Press Enter on one for steps.          │   Method      deleted by macdoc after you confirm
+ ┌───────────────────────────────────────────────────────┐                           │ │  SAFE  O-ab12cd · Xcode DerivedData · MyApp │
+ │ Select      Size  Risk    Suggestion                  │                           │ ╰─────────────────────────────────────────────╯
+ ├───────────────────────────────────────────────────────┤                           │ 
+ │   [ ]                     All SAFE and CAUTION        │                           │   Size        14.2 GB (measured)
+ │ ▶ [ ]    14.2 GB  SAFE    Xcode DerivedData · MyApp   │                           │               This is the space removing it is
+ │   [ ]   ~11.0 GB  SAFE    Docker build cache          │                           │               certain to free. It can be less than
+ │   [ ]     8.4 GB  RISKY   Android system image API 29 │                           │               the folder's total when its files share
+ │   [ ]          —  RISKY   Something odd               │                           │               space with copies.
+ │    -         1 B  ADVICE  Lost data                   │                           │   Risk        SAFE
+ └───────────────────────────────────────────────────────┘                           │   Idle        0 days since last change
+ Space to tick · Enter to delete the highlighted item                                │   Method      deleted by macdoc after you confirm
                                                                                      │               (checked again first)
-                                                                                     │   Restore     rebuilds on next build
+ *** ADVICE items can't be removed by macdoc. Press Enter on one for steps.          │   Restore     rebuilds on next build
                                                                                      │   Category     · xcode
                                                                                      │   Confidence  0%
                                                                                      │ 
@@ -42,4 +42,4 @@
                                                                                      │ 
                                                                                      │ 
                                                                                      │ 
- enter remove • space mark • a select all • e explain • x hide this kind • ↑↓ move • tab switch view • ? help • esc home • q quit
+ enter remove • space tick • a select all • e explain • x hide this kind • ↑↓ move • tab switch view • ? help • esc home • q quit

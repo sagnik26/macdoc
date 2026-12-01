@@ -184,11 +184,10 @@ func newKeyMap() keyMap {
 		Run:      key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "run")),
 		Complete: key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "complete")),
 		Cancel:   key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "cancel")),
-		Mark:     key.NewBinding(key.WithKeys(" "), key.WithHelp("space", "mark")),
+		Mark:     key.NewBinding(key.WithKeys(" "), key.WithHelp("space", "tick")),
 		Hide:     key.NewBinding(key.WithKeys("x"), key.WithHelp("x", "hide this kind")),
 
 		SelectAll: key.NewBinding(key.WithKeys("a"), key.WithHelp("a", "select all")),
-		ByRisk:    key.NewBinding(key.WithKeys("f"), key.WithHelp("f", "risk")),
 	}
 }
 
@@ -250,8 +249,7 @@ type TuiModel struct {
 	softwareCursor  int                   // the highlighted row of the filtered list
 	explore         *engine.ExploreResult // the folder shown in the explorer
 	reclaiming      bool                  // the person is on the /reclaim page, or in a removal started there
-	filterRisk      model.Risk            // the reclaim page's risk filter; "" is no choice
-	focus           int                   // where the reclaim page's cursor is: the table or a filter
+	onAll           bool                  // the cursor is on the row that ticks every SAFE and CAUTION item
 	treeRoot        *treeNode             // the folder tree shown in /explore
 	treeCursor      int                   // the highlighted row of that tree
 	status          *engine.StatusResult  // the last live reading, shown by /vitals
@@ -544,7 +542,7 @@ func (m TuiModel) loaded(msg LoadedMsg) (tea.Model, tea.Cmd) {
 		m.Data, m.note = cleanData(msg.Data), ""
 		clear(m.Marked) // IDs belong to a scan
 		m.span.reset()
-		m.fitFilter()
+		m.onAll = false
 		m.Cursor = min(m.Cursor, max(0, len(m.Items())-1))
 	case m.Stopping || errors.Is(msg.Err, context.Canceled):
 		if m.Data != nil {
@@ -666,6 +664,11 @@ func (m TuiModel) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.Detail = false
 			break
 		}
+		if m.Tab == TabSuggestions && len(m.markedItems()) > 0 {
+			clear(m.Marked)
+			m.Flash = "Selection cleared. esc again goes back."
+			break
+		}
 		return m.goHome()
 	case "?":
 		m.Overlay, m.scroll = overlayHelp, 0
@@ -694,12 +697,12 @@ func (m TuiModel) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m.startRemove()
 		}
 	case "e":
-		if m.Tab == TabSuggestions && len(m.Items()) > 0 {
+		if m.Tab == TabSuggestions && len(m.Items()) > 0 && !m.onAll {
 			m.Detail = !m.Detail
 		}
 	case "space":
 		if m.Tab == TabSuggestions {
-			m.toggleMark()
+			m.tickCurrent()
 		}
 	case "a":
 		if m.Tab == TabSuggestions && !m.Detail {
@@ -720,13 +723,25 @@ func (m TuiModel) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m *TuiModel) setTab(t tab) {
-	m.Tab, m.scroll, m.Detail = t, 0, false
+	m.Tab, m.scroll, m.Detail, m.onAll = t, 0, false, false
 }
 
+// moveCursor moves the table's highlight. Above the first item is the row that
+// ticks every SAFE and CAUTION one, when there is such an item.
 func (m *TuiModel) moveCursor(k string) {
 	n := len(m.Items())
+	if m.onAll {
+		if k == "up" || k == "k" || k == "pgup" || k == "home" || k == "g" {
+			return
+		}
+		m.onAll = false
+		if k == "down" || k == "j" {
+			return // to the first item
+		}
+	}
 	switch k {
 	case "up", "k":
+		m.onAll = m.Cursor == 0 && m.hasAllRow()
 		m.Cursor--
 	case "down", "j":
 		m.Cursor++
@@ -735,7 +750,7 @@ func (m *TuiModel) moveCursor(k string) {
 	case "pgdown", " ":
 		m.Cursor += 10
 	case "home", "g":
-		m.Cursor = 0
+		m.onAll, m.Cursor = m.hasAllRow(), 0
 	case "end", "G":
 		m.Cursor = n - 1
 	}
@@ -1106,10 +1121,8 @@ func (m TuiModel) footerView() string {
 		keys = []key.Binding{m.keys.Back, m.keys.Quit}
 	case m.Overlay == overlayReclaim && m.Detail:
 		keys = []key.Binding{m.keys.Back, m.keys.Slash, m.keys.Help, m.keys.Quit}
-	case m.Overlay == overlayReclaim && m.focus != focusTable:
-		keys = []key.Binding{m.keys.Remove, key.NewBinding(key.WithKeys("left", "right"), key.WithHelp("←→", "choose")), m.keys.Move, m.keys.SelectAll, m.keys.Slash, m.keys.Help, m.keys.Back, m.keys.Quit}
 	case m.Overlay == overlayReclaim:
-		keys = []key.Binding{m.keys.Remove, key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "filters")), m.keys.Mark, m.keys.SelectAll, m.keys.ByRisk, m.keys.Explain, m.keys.Hide, m.keys.Move, m.keys.Slash, m.keys.Scan, m.keys.Help, m.keys.Back, m.keys.Quit}
+		keys = []key.Binding{m.keys.Remove, m.keys.Mark, m.keys.SelectAll, m.keys.ByRisk, m.keys.Explain, m.keys.Hide, m.keys.Move, m.keys.Slash, m.keys.Scan, m.keys.Help, m.keys.Back, m.keys.Quit}
 	case m.Overlay == overlaySoftware:
 		keys = []key.Binding{
 			key.NewBinding(key.WithKeys("f"), key.WithHelp("f", "filter")),
@@ -1282,11 +1295,17 @@ func (m TuiModel) suggestionsView() string {
 	if m.w < 120 {
 		return list
 	}
-	side := m.detailView(ops[m.Cursor], m.w-listW-3)
+	var side, summary string
 	if m.reclaiming {
-		if summary := m.selectionSummary(m.w - listW - 3); summary != "" {
-			side = summary + side
-		}
+		summary = m.selectionSummary(m.w - listW - 3)
+	}
+	switch {
+	case !m.onAll:
+		side = summary + m.detailView(ops[m.Cursor], m.w-listW-3)
+	case summary != "":
+		side = summary
+	default:
+		side = m.allRowDetail()
 	}
 	detail := fitHeight(side, h, m.w-listW-3)
 	l, d := strings.Split(list, "\n"), strings.Split(detail, "\n")
@@ -1320,26 +1339,24 @@ func (m TuiModel) listView(ops []model.Opportunity, w, h int) string {
 		note = "\n\n " + t.fg(colSelectFg).Bold(true).Render("*** ADVICE items can't be removed by macdoc. Press Enter on one for steps.")
 		rowsFit = max(1, rowsFit-2)
 	}
-	panel := ""
-	if m.reclaiming {
-		panel = "\n" + m.filterPanel(w)
-		rowsFit = max(1, rowsFit-strings.Count(panel, "\n"))
+	rowsFit = max(1, rowsFit-1) // the line under the table
+	if m.hasAllRow() {
+		rowsFit = max(1, rowsFit-1)
 	}
 	start := max(0, min(m.Cursor-rowsFit/2, len(ops)-rowsFit))
 	end := min(len(ops), start+rowsFit)
 	pos := t.muted.Render(fmt.Sprintf("item %d of %d", m.Cursor+1, len(ops)))
+	if m.onAll {
+		pos = t.muted.Render(fmt.Sprintf("%d item%s", len(ops), plural(len(ops), "", "s")))
+	}
 	head := " " + strings.Join(totals, t.faint.Render("  ·  ")) + "   " + pos
-	// The reclaim page says what is selected under the filters instead, so its
-	// table never moves.
-	if marked := m.markedNote(); marked != "" && !m.reclaiming {
-		head += "   " + marked
-	}
 	sel := m.Cursor - start
-	if m.focus != focusTable {
-		sel = len(ops) // the cursor is in a filter: no row is highlighted
+	if m.onAll {
+		sel = -1
 	}
-	table := m.opsTable(ops[start:end], sel, w-2, w < m.w)
-	return "\n" + head + "\n" + indentLines(strings.TrimRight(table, "\n"), " ") + panel + note
+	table := m.opsTable(ops[start:end], sel, m.allBox(), w-2, w < m.w)
+	hint := "\n " + t.accent.Render(m.tickHint(max(20, w-2)))
+	return "\n" + head + "\n" + indentLines(strings.TrimRight(table, "\n"), " ") + hint + note
 }
 
 func (m TuiModel) detailView(op model.Opportunity, w int) string {
@@ -1364,10 +1381,9 @@ func (m TuiModel) HelpView() string {
 	keys := [][2]string{
 		{"tab / shift+tab, 1–4", "switch tab (the scan view)"},
 		{"↑ ↓  j k  pgup pgdn", "move or scroll"},
-		{"enter", "remove the selected suggestion (or the marked ones), after you confirm"},
-		{"space", "mark several suggestions to remove together"},
+		{"enter", "remove the ticked suggestions (or the highlighted one), after you confirm"},
+		{"space", "tick or untick a suggestion; on the top row, all SAFE and CAUTION ones"},
 		{"a", "select every SAFE and CAUTION suggestion; again to clear"},
-		{"tab, f  (/reclaim)", "select by risk (←→); Enter removes what is selected"},
 		{"e", "explain the selected suggestion"},
 		{"x", "hide this kind of suggestion from now on"},
 		{"/", "command palette"},
