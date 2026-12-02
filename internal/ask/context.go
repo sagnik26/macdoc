@@ -18,8 +18,11 @@ const (
 )
 
 type ctxDoc struct {
-	ScanAge     string            `json:"scan_age"`
-	Disk        map[string]string `json:"disk,omitempty"`
+	ScanAge string            `json:"scan_age"`
+	Disk    map[string]string `json:"disk,omitempty"`
+	// Largest names the biggest suggestion, so a space question doesn't
+	// depend on the small model finding it in the list.
+	Largest     string            `json:"largest_suggestion,omitempty"`
 	ByRisk      map[string]string `json:"reclaimable_by_risk,omitempty"`
 	ByCategory  []ctxCategory     `json:"reclaimable_by_category,omitempty"`
 	Lookups     map[string]string `json:"lookups,omitempty"`
@@ -66,6 +69,10 @@ func BuildContext(src Source) string {
 	ops := slices.Clone(src.Opportunities)
 	doc.ByRisk, doc.ByCategory = totals(ops)
 	doc.Suggestions = largest(ops)
+	if src.Space && len(doc.Suggestions) > 0 && doc.Suggestions[0].Size != "unknown" {
+		top := doc.Suggestions[0]
+		doc.Largest = top.Title + " (" + top.ID + "), " + top.Size
+	}
 	b, err := json.Marshal(doc)
 	if err != nil {
 		return "{}"

@@ -26,3 +26,4 @@ An accepted record is changed only by a new record that supersedes it.
 | [0018](0018-reclaim-lists-and-asks.md) | The dashboard's `/reclaim` lists what it found and removes only what the person selects and confirms | Accepted (owner decision, 2026-11-30); implemented |
 | [0018](0018-ask-uses-a-swift-helper.md) | `macdoc ask` answers with Apple's on-device model through a small Swift helper; it only advises, and every ID it names is checked against macdoc's own suggestions | Accepted; implemented |
 | [0019](0019-ask-tools.md) | `macdoc ask` may use four read-only lookups (a suggestion, projects, memory, growth) while it answers; arguments are checked, results cleaned, calls capped | Accepted; implemented |
+| [0020](0020-ask-eval-suite.md) | A dev-only eval suite for `macdoc ask`: fixture Macs, a trace of each answer, recorded helper conversations, and a live runner with a scorecard by category | Accepted; implemented |

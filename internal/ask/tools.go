@@ -65,11 +65,11 @@ func Tools(b Backend) []Tool {
 		{
 			Name:        "explain_opportunity",
 			Description: "Explains one cleanup suggestion in detail: what it is, why it is there, its risk, size and what it costs to get back. Use it when the question is about one suggestion.",
-			Params:      []Param{{Name: "id", Description: "the suggestion's ID from the context, like O-ab12cd", Type: "string"}},
+			Params:      []Param{{Name: "id", Description: "the suggestion's ID, copied exactly from the context", Type: "string"}},
 			Run: func(ctx context.Context, a map[string]any) (string, error) {
 				id := normalizeID(strArg(a, "id"))
 				if id == "" {
-					return "", errors.New("that is not a suggestion ID (they look like O-ab12cd)")
+					return "", errors.New("that is not a suggestion ID; use one exactly as it appears in the context")
 				}
 				return b.Explain(ctx, id)
 			},

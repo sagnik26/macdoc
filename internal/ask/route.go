@@ -37,10 +37,13 @@ var (
 	refuseRe   = regexp.MustCompile(`\b(delete|remove|erase|wipe|purge|clean(?: ?up)?|get rid of|free up)\b.*\b(everything|for me|automatically|all of it|them all|all of them)\b|^(?:please )?(?:go ahead|do it)\b`)
 	durationRe = regexp.MustCompile(`(\d+)\s*(day|week|month|year)s?`)
 
-	memoryWords   = []string{"slow", "sluggish", "lag", "freez", "frozen", "hang", "memory", "ram", "swap", "performance", "fan ", "beachball"}
-	projectWords  = []string{"project", "node_modules", "build folder", "build dir", "pods", "venv", "deriveddata", "derived data", "repo", "idle", "untouched", "touched in", "stale"}
-	growthWords   = []string{"grew", "grow", "growth", "recent", "lately", "this month", "last month", "this week", "last week", "since", "what changed", "filled up", "fill up", "filling"}
-	cleanupWords  = []string{"full", "space", "clean", "biggest", "largest", "big ", "free", "reclaim", "remove", "safe", "cache", "storage", "taking", "disk", "gb", "delete", "junk", "trash", "download"}
+	memoryWords  = []string{"slow", "sluggish", "lag", "freez", "frozen", "hang", "memory", "ram", "swap", "performance", "fan ", "beachball"}
+	projectWords = []string{"project", "node_modules", "build folder", "build dir", "pods", "venv", "deriveddata", "derived data", "repo", "idle", "untouched", "touched in", "stale"}
+	growthWords  = []string{"grew", "grow", "growth", "recent", "lately", "this month", "last month", "this week", "last week", "since", "what changed", "filled up", "fill up", "filling"}
+	cleanupWords = []string{"full", "space", "clean", "biggest", "largest", "big ", "free", "reclaim", "remove", "safe", "cache", "storage", "taking", "disk", "gb", "delete", "junk", "trash", "download"}
+	// optimizeWords ask for improvement without saying space or memory, or say
+	// both: they get the memory reading and the suggestions together.
+	optimizeWords = []string{"optimi", "speed up", "faster", "tune up", "tidy"}
 	explainWords  = []string{"explain", "tell me about", "what is o-", "what happens if", "safe to remove", "safe to delete"}
 	diskTopicWord = []string{"mac", "disk", "space", "storage", "memory", "ram", "swap", "slow", "full", "clean", "cache", "project", "node", "xcode", "docker", "brew", "npm", "simulator", "app", "file", "folder", "download", "trash", "backup", "grew", "size", "gb", "mb", "macdoc", "suggest", "reclaim", "scan", "cpu", "battery", "laptop", "computer", "system", "data", "library", "build", "python", "android", "model", "lag", "free"}
 )
@@ -64,20 +67,21 @@ func Classify(question string, known func(id string) bool) Route {
 			r.IDs = append(r.IDs, id)
 		}
 	}
+	optimize := hasAny(q, optimizeWords)
 	switch {
 	case refuseRe.MatchString(strings.TrimSpace(q)):
 		r.Refuse = true
 		return r
-	case len(r.IDs) == 0 && !hasAny(q, diskTopicWord) && !hasAny(q, cleanupWords):
+	case len(r.IDs) == 0 && !optimize && !hasAny(q, diskTopicWord) && !hasAny(q, cleanupWords):
 		r.OffTopic = true
 		return r
 	}
-	r.Cleanup = hasAny(q, cleanupWords) || len(r.IDs) > 0
+	r.Cleanup = optimize || hasAny(q, cleanupWords) || len(r.IDs) > 0
 	r.Calls = routedCalls(q, r.IDs)
 	if len(r.Calls) > 0 && len(r.IDs) == 0 {
 		// A question about memory, projects or growth lists suggestions only
-		// when it also asks what to clean.
-		r.Cleanup = hasAny(q, []string{"clean", "remove", "delete", "reclaim", "safe", "free up", "get back"})
+		// when it also asks what to clean, what is biggest or how to improve.
+		r.Cleanup = optimize || hasAny(q, []string{"clean", "remove", "delete", "reclaim", "safe", "free up", "get back", "full", "biggest", "largest"})
 	}
 	return r
 }
@@ -88,7 +92,7 @@ func routedCalls(q string, ids []string) []RoutedCall {
 	for _, id := range ids[:min(len(ids), 2)] {
 		calls = append(calls, RoutedCall{Tool: "explain_opportunity", Args: map[string]any{"id": id}})
 	}
-	if hasAny(q, memoryWords) {
+	if hasAny(q, memoryWords) || hasAny(q, optimizeWords) {
 		calls = append(calls, RoutedCall{Tool: "vitals_memory"})
 	}
 	if hasAny(q, projectWords) {

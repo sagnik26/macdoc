@@ -106,6 +106,10 @@ type Source struct {
 	// Lookups are results of lookups macdoc already ran for the question,
 	// by tool name, already cleaned. Run fills it.
 	Lookups map[string]string
+	// Space is set by Run for a question about space or cleaning: the context
+	// then names the largest suggestion. For any other question it is left
+	// out, because it pulls the small model into talking about space.
+	Space bool
 }
 
 // CleanQuestion trims the question and refuses an empty or oversized one.
@@ -155,6 +159,7 @@ func Run(ctx context.Context, a Answerer, q string, src Source) (Result, error) 
 		return res, nil
 	}
 	ctxSrc := src
+	ctxSrc.Space = route.Cleanup
 	if len(src.Lookups) > 0 && !route.Cleanup {
 		// The lookups answer this question. The list of suggestions would only
 		// invite the model to mix them in, so it is left out.
