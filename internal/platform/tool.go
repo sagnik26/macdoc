@@ -36,6 +36,32 @@ func ResolveTool(name string) (string, error) {
 	return real, nil
 }
 
+// ResolveFile is ResolveTool for a program given by absolute path: the same
+// checks on the file (after following symlinks) and the folders it sits in.
+// It returns the path to execute.
+func ResolveFile(path string) (string, error) {
+	if !filepath.IsAbs(path) {
+		return "", fmt.Errorf("%q isn't an absolute path", path)
+	}
+	real, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return "", err
+	}
+	fi, err := os.Stat(real)
+	if err != nil {
+		return "", err
+	}
+	if !fi.Mode().IsRegular() || fi.Mode().Perm()&0o111 == 0 {
+		return "", fmt.Errorf("%s isn't an executable file", path)
+	}
+	for _, p := range []string{path, real, filepath.Dir(path), filepath.Dir(real)} {
+		if err := trustedPath(p); err != nil {
+			return "", fmt.Errorf("%s isn't run: %w", filepath.Base(path), err)
+		}
+	}
+	return real, nil
+}
+
 // trustedPath refuses a path owned by someone other than the user or root,
 // or writable by group or others.
 func trustedPath(p string) error {

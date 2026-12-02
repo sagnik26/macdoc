@@ -21,6 +21,7 @@
    [38;2;90;86;224m/retire               [m [38;2;108;108;108minstalled software and its data folders; delete what you don't need[m       
    [38;2;90;86;224m/explore              [m [38;2;108;108;108mwhere the space is, as a folder tree you can open[m                         
    [38;2;90;86;224m/vitals               [m [38;2;108;108;108mlive CPU, memory, disk, network and battery, with a health score[m          
+   [38;2;90;86;224m/ask                  [m [38;2;108;108;108mtype /ask and your question: why your Mac is full (read-only)[m             
                                                                                                     
  [1;38;2;28;28;28mSafety[m                                                                                             
 [38;2;108;108;108m   /reclaim removes every SAFE and CAUTION item right after its scan, without[m                       
@@ -30,7 +31,6 @@
 [38;2;108;108;108m   A RISKY item also needs its code typed. Each item is checked again just[m                          
 [38;2;108;108;108m   before it's removed, and skipped if it changed. Removed items are deleted[m                        
 [38;2;108;108;108m   for good, so the space is freed at once. Everything is in macdoc log.[m                            
-                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     

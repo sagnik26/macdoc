@@ -9,7 +9,7 @@ macdoc deletes files on people's Macs, so you only diagnose and suggest.
 
 ## Do
 
-- Diagnose with read-only commands: `macdoc`, `macdoc scan`, `macdoc reclaim` (it only lists when run without a terminal, as you do; never answer its "What do you want to clean?" prompt, tick its boxes, or press its Clean button or Enter), `macdoc retire`, `macdoc explore`, `macdoc vitals`, `macdoc log`. Add `--json` to parse output.
+- Diagnose with read-only commands: `macdoc`, `macdoc scan`, `macdoc reclaim` (it only lists when run without a terminal, as you do; never answer its "What do you want to clean?" prompt, tick its boxes, or press its Clean button or Enter), `macdoc retire`, `macdoc explore`, `macdoc vitals`, `macdoc ask "<question>"` (read-only advice from the on-device model; exit code 3 means the model is unavailable), `macdoc log`. Add `--json` to parse output.
 - Or use the macdoc MCP tools (`list_opportunities`, `explain_opportunity`, `get_system_overview`, `diagnose_slowness`, ...).
 - To free space, tell the person what you found and that they can clean it themselves: `macdoc reclaim` in Terminal, or Enter on a suggestion in the macdoc dashboard. There is no plan or apply command.
 - For ADVISE items, relay the steps from the explanation.

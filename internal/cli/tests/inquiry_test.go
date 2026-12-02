@@ -1,0 +1,157 @@
+package tests
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/sagnik26/macdoc/internal/ask"
+	"github.com/sagnik26/macdoc/internal/cli"
+	"github.com/sagnik26/macdoc/internal/model"
+)
+
+func askAnswer() ask.Result {
+	return ask.Result{Question: "why is my Mac full", Available: true, ScanAge: "2h ago", DroppedIDs: 1, ToolsUsed: []string{"vitals_memory"},
+		Answer: "Most of it is developer caches. Start with O-abc234.",
+		Suggestions: []ask.Suggestion{{ID: "O-abc234", Title: "Xcode DerivedData", Risk: model.RiskSafe,
+			Bytes: model.Bytes{Value: 8_000_000_000, Source: model.SourceMeasured}}}}
+}
+
+// askModel is a dashboard whose on-device model is a fake.
+func askModel(t *testing.T, fn func(q string) (ask.Result, error)) (cli.TuiModel, *[]string) {
+	t.Helper()
+	var asked []string
+	m := goldenModel(t, cli.PlainLayoutTheme(), 110, 40)
+	m.Deps.Ask = func(_ context.Context, _ *cli.TuiDeps, q string) (ask.Result, error) {
+		asked = append(asked, q)
+		return fn(q)
+	}
+	return m, &asked
+}
+
+// deliverAsk runs the commands a /ask started and feeds back the answer.
+func deliverAsk(t *testing.T, m cli.TuiModel, cmd tea.Cmd) cli.TuiModel {
+	t.Helper()
+	if cmd == nil {
+		return m
+	}
+	msgs := []tea.Msg{}
+	if b, ok := cmd().(tea.BatchMsg); ok {
+		for _, c := range b {
+			if c != nil {
+				msgs = append(msgs, c())
+			}
+		}
+	}
+	for _, msg := range msgs {
+		if am, ok := msg.(cli.AskMsg); ok {
+			m = step(t, m, am)
+		}
+	}
+	return m
+}
+
+func TestTUIAskIsItsOwnPage(t *testing.T) {
+	m, asked := askModel(t, func(string) (ask.Result, error) { return askAnswer(), nil })
+	next, cmd := m.RunCommand("/ask why is my Mac full")
+	m = next.(cli.TuiModel)
+	mustContain(t, m.Screen(), "◆ macdoc", "Ask", "Apple Foundation Model", "why is my Mac full", "Thinking")
+	if strings.Contains(m.Screen(), "1 Overview") {
+		t.Error("the Ask page has no tabs")
+	}
+	m = deliverAsk(t, m, cmd)
+	mustContain(t, m.Screen(), "Most of it is developer caches", "Suggestions it points to", "O-abc234", "Xcode DerivedData", "SAFE", "Looked up: vitals_memory", "Nothing has been changed", "macdoc reclaim", "enter send")
+	if len(*asked) != 1 || (*asked)[0] != "why is my Mac full" {
+		t.Errorf("the model was asked %v", *asked)
+	}
+	m = step(t, m, keys("esc")...)
+	if m.Overlay != cli.OverlayNone {
+		t.Error("esc should close the Ask page")
+	}
+}
+
+// /ask alone opens the chat at once, with its input line and the model's name;
+// nothing is asked until the person types a question and presses enter.
+func TestTUIAskOpensAChat(t *testing.T) {
+	m, asked := askModel(t, func(string) (ask.Result, error) { return askAnswer(), nil })
+	next, cmd := m.RunCommand("/ask")
+	got := next.(cli.TuiModel)
+	if got.Overlay == cli.OverlayNone || len(*asked) > 0 {
+		t.Fatalf("overlay %d, asked %v", got.Overlay, *asked)
+	}
+	mustContain(t, got.Screen(), "Apple Foundation Model", "on-device", "Try:", "why is my Mac full", "Ask about your Mac")
+	_ = cmd
+
+	got = step(t, got, keys("w", "h", "y")...)
+	mustContain(t, got.Screen(), "why")
+	next, cmd = got.Update(keys("enter")[0])
+	got = deliverAsk(t, next.(cli.TuiModel), cmd)
+	if len(*asked) != 1 || (*asked)[0] != "why" {
+		t.Fatalf("the model was asked %v", *asked)
+	}
+	mustContain(t, got.Screen(), "› why", "Most of it is developer caches")
+
+	// A second question joins the first in the same chat.
+	got = step(t, got, keys("a", "g", "a", "i", "n")...)
+	next, cmd = got.Update(keys("enter")[0])
+	got = deliverAsk(t, next.(cli.TuiModel), cmd)
+	mustContain(t, got.Screen(), "› why", "› again")
+}
+
+func TestTUIAskEmptyEnterAsksNothing(t *testing.T) {
+	m, asked := askModel(t, func(string) (ask.Result, error) { return askAnswer(), nil })
+	next, _ := m.RunCommand("/ask")
+	got := step(t, next.(cli.TuiModel), keys("enter")...)
+	if len(*asked) != 0 {
+		t.Errorf("asked %v", *asked)
+	}
+	mustContain(t, got.Screen(), "Type a question first")
+}
+
+func TestTUIAskShowsWhyThereIsNoAnswer(t *testing.T) {
+	for name, tc := range map[string]struct {
+		err  error
+		want string
+	}{
+		"unavailable": {&ask.UnavailableError{Reason: "Apple Intelligence is turned off"}, "can't be used: Apple Intelligence is turned off"},
+		"failed":      {errors.New("no scan yet"), "Couldn't answer: no scan yet"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m, _ := askModel(t, func(string) (ask.Result, error) { return ask.Result{}, tc.err })
+			next, cmd := m.RunCommand("/ask why")
+			m = deliverAsk(t, next.(cli.TuiModel), cmd)
+			mustContain(t, m.Screen(), tc.want, "esc close")
+		})
+	}
+}
+
+// An answer that arrives after the page was closed does not reopen it, and an
+// answer lands on its own question.
+func TestTUIAskLateAndStaleAnswers(t *testing.T) {
+	m, _ := askModel(t, func(string) (ask.Result, error) { return askAnswer(), nil })
+	next, cmd := m.RunCommand("/ask first")
+	m = step(t, next.(cli.TuiModel), keys("esc")...)
+	m = deliverAsk(t, m, cmd)
+	if m.Overlay != cli.OverlayNone {
+		t.Error("a late answer reopened the page")
+	}
+
+	// An answer for a question that is not in the chat is ignored.
+	next, _ = m.RunCommand("/ask second")
+	m = step(t, next.(cli.TuiModel), cli.AskMsg{Seq: 9, Res: askAnswer()})
+	mustContain(t, m.Screen(), "Thinking")
+}
+
+func TestTUIAskIsInThePaletteAndWelcomeMenu(t *testing.T) {
+	found := false
+	for _, c := range cli.SlashCommands {
+		found = found || c.Name == "ask"
+	}
+	if !found {
+		t.Fatal("/ask is missing from the palette")
+	}
+	mustContain(t, step(t, loaded(t, 110, 60), keys("/")...).Screen(), "/ask")
+}

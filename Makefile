@@ -4,10 +4,15 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 # print a stack trace.
 LDFLAGS := -s -w -X github.com/sagnik26/macdoc/internal/cli.version=$(VERSION)
 
-.PHONY: build install uninstall test cover lint importcheck forbidcheck threatcheck vulncheck fuzz check clean demo
+.PHONY: build helper install uninstall test cover lint importcheck forbidcheck threatcheck vulncheck fuzz check clean demo
 
 build:
 	$(GO) build -ldflags "$(LDFLAGS)" -o bin/macdoc ./cmd/macdoc
+
+# The Swift helper behind `macdoc ask` (ADR 0018): bin/macdoc-ask, next to
+# bin/macdoc. Needs swiftc and a macOS 26 SDK; macdoc works without it.
+helper:
+	./scripts/helper.sh bin
 
 # Install into a directory on your PATH (default ~/.local/bin).
 BINDIR ?= $(HOME)/.local/bin
@@ -15,10 +20,11 @@ BINDIR ?= $(HOME)/.local/bin
 install: build
 	mkdir -p $(BINDIR)
 	install -m 0755 bin/macdoc $(BINDIR)/macdoc
+	@if [ -f bin/macdoc-ask ]; then install -m 0755 bin/macdoc-ask $(BINDIR)/macdoc-ask; echo "installed $(BINDIR)/macdoc-ask"; fi
 	@echo "installed $(BINDIR)/macdoc"
 
 uninstall:
-	rm -f $(BINDIR)/macdoc
+	rm -f $(BINDIR)/macdoc $(BINDIR)/macdoc-ask
 
 test:
 	$(GO) test -race ./...

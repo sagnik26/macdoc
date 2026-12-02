@@ -21,6 +21,7 @@
    /retire                installed software and its data folders; delete what you don't need       
    /explore               where the space is, as a folder tree you can open                         
    /vitals                live CPU, memory, disk, network and battery, with a health score          
+   /ask                   type /ask and your question: why your Mac is full (read-only)             
                                                                                                     
  Safety                                                                                             
    /reclaim removes every SAFE and CAUTION item right after its scan, without                       
@@ -30,7 +31,6 @@
    A RISKY item also needs its code typed. Each item is checked again just                          
    before it's removed, and skipped if it changed. Removed items are deleted                        
    for good, so the space is freed at once. Everything is in macdoc log.                            
-                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     

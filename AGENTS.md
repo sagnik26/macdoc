@@ -5,7 +5,7 @@ Rules for AI coding agents working in this repository. People should read [CONTR
 ## Never, on this machine
 
 - Do not run `macdoc quarantine purge` or `restore`, or any native cleanup command (`brew cleanup`, `docker … prune`, `xcrun simctl delete`, `npm cache clean`, and the like), unless the user asks for it in this session.
-- Read-only commands (`macdoc reclaim`, `retire`, `explore`, `vitals`, `scan`, and bare `macdoc`, all without a terminal) are fine to run for real.
+- Read-only commands (`macdoc reclaim`, `retire`, `explore`, `vitals`, `scan`, `ask`, and bare `macdoc`, all without a terminal) are fine to run for real.
 - Executor tests run only under `MACDOC_SANDBOX=<tmpdir>` with fixture trees from `t.TempDir()`. Never point an executor test at a real home directory.
 - Never answer `macdoc reclaim`'s prompts (the "What do you want to clean?" question, ticking its boxes, and the Clean button or Enter that starts the cleanup), and never feed them input or a pseudo-terminal. Agents run `reclaim` without a terminal, where it only lists; the answer and Enter there are the person's approval (ADR 0013).
 - Do not run `macdoc reclaim … --yes` on this machine: it cleans with no prompt. The dashboard's `/reclaim` also starts cleaning SAFE and CAUTION items with no prompt once its scan ends (the owner's decision, 2026-11-24); never launch the dashboard and run it, or feed it keys or a pseudo-terminal. Do not run a system-location removal (a `system.*` recipe other than `system.ds_store`) either.
@@ -28,6 +28,10 @@ The reasoning is in [docs/SAFETY_MODEL.md](docs/SAFETY_MODEL.md), [docs/THREAT_M
 ## The MCP server
 
 `macdoc mcp` lets Claude diagnose and **suggest**. It has no plan or apply tool ([ADR 0015](docs/adr/0015-no-refresh-plan-apply-mcp-plans.md)): the person cleans from `macdoc reclaim` or the dashboard. Do not add a tool that plans, executes, accepts a path, or runs a command. The tool list is pinned by `internal/mcp/tests.TestToolList`.
+
+## `macdoc ask`
+
+`macdoc ask "<question>"` is read-only advice from Apple's on-device model through the `macdoc-ask` helper ([ADR 0018](docs/adr/0018-ask-uses-a-swift-helper.md)). It must never plan, clean, accept a path or reach the executor, and every ID it shows must be checked against macdoc's own suggestions (`ask.Validate`). Its exit code 3 means the model is unavailable. The model may call exactly four read-only tools ([ADR 0019](docs/adr/0019-ask-tools.md)): never add one that changes anything, takes a path or runs a command.
 
 ## Working here
 

@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/sagnik26/macdoc/internal/ask"
 	"github.com/sagnik26/macdoc/internal/cli"
 
 	"github.com/sagnik26/macdoc/internal/engine"
@@ -53,6 +54,7 @@ var jsonCommands = map[string]any{
 	"quarantine list":    engine.QuarantineResult{},
 	"quarantine restore": executor.EntryResult{},
 	"config":             cli.ConfigView{},
+	"ask":                ask.Result{},
 }
 
 func schemaFile(command string) string {
