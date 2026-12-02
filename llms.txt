@@ -11,7 +11,7 @@ Read-only (safe to run any time):
 - Every command supports `--json` (schemas in `schema/`).
 
 Removal (Terminal, person only):
-- There is no `macdoc apply`, `refresh` or plan command (ADR 0015). `macdoc reclaim` and the dashboard are how things get cleaned; `macdoc reclaim --tier safe|caution --yes` and the dashboard's `/reclaim` clean quarantine moves with no prompt, and agents must never run them.
+- There is no `macdoc apply`, `refresh` or plan command (ADR 0015). `macdoc reclaim` and the dashboard are how things get cleaned; `macdoc reclaim --tier safe|caution --yes` cleans quarantine moves with no prompt; the dashboard (including `/reclaim`) asks the person first. Agents must never run the former or drive the latter.
 - `macdoc quarantine restore|purge` also belong to the person.
 
 ## MCP server

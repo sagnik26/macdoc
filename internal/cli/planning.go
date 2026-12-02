@@ -1,10 +1,8 @@
 package cli
 
 import (
-	"fmt"
 	"time"
 
-	"github.com/sagnik26/macdoc/internal/engine"
 	"github.com/sagnik26/macdoc/internal/model"
 	"github.com/sagnik26/macdoc/internal/planner"
 )
@@ -61,22 +59,22 @@ func (m *TuiModel) MarkedSelector() *planner.Selector {
 // markedTotal is the number of marked items and their known bytes.
 func (m TuiModel) markedTotal() (int, int64) {
 	n, sum := 0, int64(0)
-	for _, op := range m.Items() {
-		if m.Marked[op.ID] {
-			n++
-			if op.Bytes.Source != model.SourceUnknown {
-				sum += op.Bytes.Value
-			}
+	for _, op := range m.markedItems() {
+		n++
+		if op.Bytes.Source != model.SourceUnknown {
+			sum += op.Bytes.Value
 		}
 	}
 	return n, sum
 }
 
-// markedNote is the list header's marked summary, "" if nothing is marked.
-func (m TuiModel) markedNote() string {
-	n, sum := m.markedTotal()
-	if n == 0 {
-		return ""
+// markedItems is every marked suggestion, in ranked order.
+func (m TuiModel) markedItems() []model.Opportunity {
+	var out []model.Opportunity
+	for _, op := range m.Items() {
+		if m.Marked[op.ID] {
+			out = append(out, op)
+		}
 	}
-	return m.t.accent.Render(fmt.Sprintf("✓ %d marked · %s", n, engine.DecimalBytes(sum))) + m.t.muted.Render(" · enter remove")
+	return out
 }

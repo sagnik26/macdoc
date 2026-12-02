@@ -17,7 +17,7 @@ macdoc deletes files on people's Macs, so you only diagnose and suggest.
 
 ## Never
 
-- Run `macdoc reclaim` with `--yes`, drive the macdoc dashboard (its `/reclaim` cleans with no prompt), or run `macdoc quarantine purge` or `restore`.
+- Run `macdoc reclaim` with `--yes`, drive the macdoc dashboard (answering it is the person's approval), or run `macdoc quarantine purge` or `restore`.
 - Run native cleanup commands (`brew cleanup`, `docker ... prune`, `xcrun simctl delete`, `npm cache clean`, and the like).
 - Delete or move files by hand (`rm`, scripts).
 - Pass a path as a cleanup target; cleanups take opportunity IDs only.

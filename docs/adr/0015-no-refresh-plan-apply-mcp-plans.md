@@ -4,6 +4,8 @@
 
 ## Context
 
+> **Since 2026-11-30 ([ADR 0018](0018-reclaim-lists-and-asks.md))** the dashboard's `/reclaim` asks before it removes. What this record says about its automatic run and its `d` key is history.
+
 macdoc had three ways to get a cleanup done: `reclaim`, the dashboard's Enter on a suggestion, and a separate plan-then-apply path (`macdoc apply`, `/plan`, `/apply`, the `p` and `a` keys, a plan overlay, and the MCP tools `create_cleanup_plan` and `get_plan`). Next to them sat `refresh`, a page of maintenance steps (flush DNS, free memory, reset Quick Look) that free no space and need a password. People found the extra path and the refresh page confusing. The owner's rule is simple: macdoc either deletes on its own (SAFE and CAUTION, `/reclaim`), asks before it deletes, or only suggests.
 
 ## Decision

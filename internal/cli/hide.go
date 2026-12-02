@@ -12,7 +12,7 @@ import (
 // from view; macdoc config unhide brings them back.
 func (m TuiModel) hideCurrent() (tea.Model, tea.Cmd) {
 	ops := m.Items()
-	if m.Deps == nil || m.Cursor >= len(ops) {
+	if m.Deps == nil || m.onAll || m.Cursor >= len(ops) {
 		return m, nil
 	}
 	op := ops[m.Cursor]
