@@ -26,3 +26,8 @@ coverage.*
 # Agent task scratch + local Claude settings
 .task/
 .claude/settings.local.json
+
+# Brag output
+/brag-*
+/brag-output
+/brag-output-*

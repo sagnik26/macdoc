@@ -35,7 +35,7 @@ golden files in `internal/cli/tests/testdata/golden`.
 
 Rules: a plain style sets no foreground, no background and no attributes (no bold,
 no underline). Anything a person must be able to read without color (risk names,
-`✓`, `▶`, the marked count) carries its own text.
+`✓`, `▶`, a checkbox, the ticked count) carries its own text.
 
 ## 3. Color
 
@@ -96,7 +96,7 @@ backgrounds. Check each palette change in a light and a dark terminal.
   first; sizes are right-aligned and use one unit style (`1.2 GB`, `640 MB`).
 - The selected row is `rowFg` on `rowBg` (pale text on purple, as in the Bubbles README
   table), with no pointer; only without color does it show `▶`, so the selection still
-  shows. A marked row shows `✓` in the first column.
+  shows. In the suggestions table the first column is a checkbox: `[x]` ticked, `[ ]` not, `-` for a row that can't be removed.
 - A table that does not fit shows fewer rows and says "showing N of M", never
   clips a column.
 

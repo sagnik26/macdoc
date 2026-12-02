@@ -138,6 +138,28 @@ func TestTUIRemoveRiskyNeedsCode(t *testing.T) {
 	}
 }
 
+// IDs are base32, so they can contain n and y. Those are the Retire box's
+// cancel and delete keys; in the ID box they are letters like any other.
+func TestTUIRemoveRiskyCodeWithNAndY(t *testing.T) {
+	const id = "O-ny7yn2"
+	m, calls := removeTUI(t, model.PlanItem{OpportunityID: id, Title: "Old app data", ExpectedBytes: 1,
+		BytesSource: model.SourceMeasured, Risk: model.RiskRisky, Method: model.MethodQuarantine, Target: "/Users/me/p/data"})
+	m = press(t, m, "enter")
+
+	for _, r := range id {
+		m = press(t, m, string(r))
+		if len(*calls) != 0 || m.Overlay != cli.OverlayRemove {
+			t.Fatalf("typing %q closed the box or removed something: calls %d overlay %d", r, len(*calls), m.Overlay)
+		}
+	}
+	mustContain(t, m.Screen(), "(1 of 1 RISKY): "+id)
+
+	m = press(t, m, "enter")
+	if len(*calls) != 1 {
+		t.Fatalf("the typed ID should remove: calls %d flash %q", len(*calls), m.Flash)
+	}
+}
+
 // Two RISKY items each need their own typed ID; the second one runs the
 // removal, and neither ID alone is enough.
 func TestTUIRemoveTwoRiskyEachNeedOwnID(t *testing.T) {

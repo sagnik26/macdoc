@@ -52,6 +52,8 @@ As built: the recipe is `system.ds_store` (`catalog/dsstore.yaml`), CAUTION, met
 
 `--yes` needs an explicit `--tier`; a bare `--yes` does nothing. It cleans only SAFE and CAUTION, non-privileged, quarantine-method items. RISKY, root, `.DS_Store`, advice items and plans Claude proposed never run with `--yes`. It is refused while another macdoc operation runs, works only against the sandbox when the sandbox is on, and `macdoc apply` gets no `--yes`. Audit records carry `non_interactive: true`. This amends ADR 0001 for `reclaim` only.
 
+> **Replaced on 2026-11-30 by [ADR 0018](0018-reclaim-lists-and-asks.md):** the dashboard's `/reclaim` now lists what it found and asks before it removes. The next paragraph is history.
+
 **Dashboard `/reclaim` (2026-11-24, the owner's decision).** In the dashboard, `/reclaim` has no checkbox list and no confirmation box. When its own fresh scan finishes it marks every SAFE and CAUTION suggestion (never RISKY, advice or an installed app), seals a plan from those IDs and runs it through the executor at once, with progress by category. `esc` cancels the run's context, so the remaining items are skipped as interrupted. The same limits as `--yes` hold: SAFE and CAUTION only, quarantine-restorable, every item re-validated before it is acted on, audited. The person's approval is typing `/reclaim` (or choosing it) in a real terminal; no agent or script can start it, because it exists only inside the interactive dashboard and the executor still refuses without a real TTY. RISKY items are never part of that run; when it ends the screen counts them and offers `d`, which opens the ordinary removal box with its typed-ID confirmation for every RISKY item.
 
 ## Rules carried over from ADR 0009 (retired by ADR 0015)

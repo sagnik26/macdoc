@@ -44,7 +44,7 @@ func (m TuiModel) introActions() []introAction {
 	}
 	return []introAction{
 		{"scan", scan},
-		{"reclaim", "See what can be cleaned and choose which risk types to clean"},
+		{"reclaim", "See what can be cleaned, pick items and remove them"},
 		{"retire", "Installed software and its data folders; delete what you don't need"},
 		{"explore", "Where the space is, as a folder tree you can open"},
 		{"vitals", "Live CPU, memory, disk, network and battery"},

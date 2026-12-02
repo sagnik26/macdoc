@@ -71,7 +71,8 @@ func (m TuiModel) tick(msg spinner.TickMsg) (tea.Model, tea.Cmd) {
 // paneShown reports whether the suggestion detail pane is on screen: beside
 // the list on a wide screen, or in place of it after e on a narrow one.
 func (m TuiModel) paneShown() bool {
-	return m.Tab == TabSuggestions && m.Overlay == OverlayNone && !m.Loading && !m.Intro && (m.Detail || m.w >= 120)
+	list := m.Overlay == overlayReclaim || (m.Overlay == OverlayNone && m.Tab == TabSuggestions && !m.Intro)
+	return list && !m.Loading && (m.Detail || m.w >= 120)
 }
 
 // spanTarget is the suggestion whose detail pane is on screen, when a range
