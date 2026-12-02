@@ -48,6 +48,7 @@ func (m TuiModel) introActions() []introAction {
 		{"retire", "Installed software and its data folders; delete what you don't need"},
 		{"explore", "Where the space is, as a folder tree you can open"},
 		{"vitals", "Live CPU, memory, disk, network and battery"},
+		{"ask", "Ask in plain English why your Mac is full (on-device, read-only)"},
 	}
 }
 

@@ -1,0 +1,40 @@
+ ◆ macdoc  ›  Ask  ·  Apple Foundation Model · on-device
+────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ › why is my Mac full
+
+ ◆ Apple Foundation Model  on-device
+  Most of it is developer caches. Start with O-abc234.
+
+  Suggestions it points to
+   O-abc234  8.0 GB     Xcode DerivedData  SAFE
+
+  From the scan 2h ago, answered on this Mac. Looked up: vitals_memory. Nothing has been changed. To
+  clean, run macdoc reclaim at a Terminal. 1 ID(s) the model named were not macdoc suggestions and
+  were removed.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ › Ask about your Mac…                                                                            
+ ↑/↓ scroll • enter send • esc close • ctrl+c quit

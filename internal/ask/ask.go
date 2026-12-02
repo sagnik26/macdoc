@@ -1,0 +1,287 @@
+// Package ask answers "why is my Mac full?" in plain English for
+// `macdoc ask`, with an on-device language model (docs/adr/0018).
+//
+// It is advice only. Nothing here plans, deletes, moves or runs a cleanup
+// (ADR 0003); the answer can only point at suggestion IDs that macdoc's own
+// scan produced (ADR 0002), and every ID the model names is checked against
+// them before anyone sees it. Nothing leaves the Mac: the model runs on the
+// device, and this package has no network code.
+package ask
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/sagnik26/macdoc/internal/model"
+	"github.com/sagnik26/macdoc/internal/probe"
+)
+
+// ExitUnavailable is the exit code of `macdoc ask` when the on-device model
+// can't be used: Apple Intelligence is off or not supported, macOS is older
+// than 26, or the macdoc-ask helper is missing. A rule-based answer is a
+// separate piece of work; the Answerer seam is where it will plug in.
+const ExitUnavailable = 3
+
+// MaxQuestion is the longest question, in characters.
+const MaxQuestion = 500
+
+// Request is what an Answerer receives: the person's question and the
+// compact context built from macdoc's own data (a JSON document with sizes,
+// titles and IDs, and no paths).
+type Request struct {
+	Question string
+	Context  string
+	// Tools are the read-only lookups the model may ask for while it answers.
+	// Nil means none: the answer comes from Context alone.
+	Tools []Tool
+}
+
+// Reply is what an Answerer returns before validation: free text and the
+// suggestion IDs it says the text refers to. Neither is trusted.
+type Reply struct {
+	Answer        string
+	SuggestionIDs []string
+	// ToolsUsed names the tools that ran for this answer, each once.
+	ToolsUsed []string
+}
+
+// Answerer turns a question and context into advice. The Foundation Models
+// helper is the one implementation today; a rule-based one can be another.
+type Answerer interface {
+	// Available returns nil when Answer can be used, or an *UnavailableError
+	// that says why not.
+	Available(ctx context.Context) error
+	// Answer returns the model's reply. It must not change anything.
+	Answer(ctx context.Context, req Request) (Reply, error)
+}
+
+// UnavailableError means the model can't be used; Reason is a sentence for
+// the person (what is missing and what to do).
+type UnavailableError struct{ Reason string }
+
+// Error returns the reason.
+func (e *UnavailableError) Error() string { return e.Reason }
+
+// IsUnavailable reports whether err says the model can't be used.
+func IsUnavailable(err error) bool {
+	var u *UnavailableError
+	return errors.As(err, &u)
+}
+
+// Suggestion is a suggestion the answer points to, taken from macdoc's data
+// (never from the model's words).
+type Suggestion struct {
+	ID    string      `json:"id"`
+	Title string      `json:"title"`
+	Risk  model.Risk  `json:"risk"`
+	Bytes model.Bytes `json:"bytes"`
+}
+
+// Result is the data behind `macdoc ask --json`.
+type Result struct {
+	Question    string       `json:"question"`
+	Available   bool         `json:"available"`        // false: the model couldn't be used; Answer is empty
+	Reason      string       `json:"reason,omitempty"` // why it couldn't
+	Answer      string       `json:"answer"`
+	Suggestions []Suggestion `json:"suggestions"`
+	// DroppedIDs counts IDs the model named that macdoc has no suggestion
+	// for. They are removed from the answer and the list.
+	DroppedIDs int    `json:"dropped_ids"`
+	ScanAge    string `json:"scan_age"`
+	// ToolsUsed names the read-only lookups the model made while answering.
+	ToolsUsed []string `json:"tools_used"`
+}
+
+// Source is the macdoc data an answer may draw on.
+type Source struct {
+	Opportunities []model.Opportunity
+	Disk          probe.Disk
+	ScanAge       string
+	// Tools are offered to the model; nil offers none.
+	Tools []Tool
+	// Lookups are results of lookups macdoc already ran for the question,
+	// by tool name, already cleaned. Run fills it.
+	Lookups map[string]string
+}
+
+// CleanQuestion trims the question and refuses an empty or oversized one.
+func CleanQuestion(q string) (string, error) {
+	q = strings.Join(strings.Fields(q), " ")
+	switch {
+	case q == "":
+		return "", errors.New(`ask needs a question, for example: macdoc ask "why is my Mac full"`)
+	case utf8.RuneCountInString(q) > MaxQuestion:
+		return "", fmt.Errorf("the question is longer than %d characters", MaxQuestion)
+	}
+	return q, nil
+}
+
+// Run asks a for advice about q using src and returns the validated result.
+// The caller has already checked a.Available. Only suggestions that exist in
+// src can appear in the result.
+//
+// Before the model runs, the question is routed (Classify): a request to
+// delete or clean for the person, or a question about something else, gets a
+// fixed reply and the model is never asked; the lookups a question calls for
+// (memory, projects, growth, one suggestion) are run here and their results
+// given to the model with the context.
+func Run(ctx context.Context, a Answerer, q string, src Source) (Result, error) {
+	known := map[string]model.Opportunity{}
+	for _, op := range src.Opportunities {
+		known[op.ID] = op
+	}
+	res := Result{Question: q, Available: true, ScanAge: src.ScanAge, Suggestions: []Suggestion{}, ToolsUsed: []string{}}
+	route := Classify(q, func(id string) bool { _, ok := known[id]; return ok })
+	if done := fixedReply(&res, route, src); done {
+		return res, nil
+	}
+
+	tools := src.Tools
+	switch {
+	case len(src.Tools) > 0 && len(route.Calls) > 0:
+		src.Lookups, res.ToolsUsed = runLookups(ctx, src.Tools, route.Calls)
+		tools = nil // the facts are in hand; the model needn't look anything up
+	case route.Cleanup:
+		tools = nil // the summary already holds what a space or cleanup question needs
+	default:
+		tools = withoutExplain(tools, q)
+	}
+	if text, ok := onlyNothing(src.Lookups, res.ToolsUsed); ok {
+		res.Answer = text
+		return res, nil
+	}
+	ctxSrc := src
+	if len(src.Lookups) > 0 && !route.Cleanup {
+		// The lookups answer this question. The list of suggestions would only
+		// invite the model to mix them in, so it is left out.
+		ctxSrc.Opportunities = nil
+	}
+	reply, err := a.Answer(ctx, Request{Question: q, Context: BuildContext(ctxSrc), Tools: tools})
+	if err != nil {
+		// The model can refuse (Apple's safety filter is touchy about some
+		// wording). When macdoc already has the facts, give them as they are.
+		if text := lookupsText(src.Lookups, res.ToolsUsed); text != "" && !IsUnavailable(err) {
+			res.Answer = text
+			return res, nil
+		}
+		return Result{}, err
+	}
+	addReply(&res, reply, known, route)
+	return res, nil
+}
+
+// fixedReply fills res and reports true for a request the model must not
+// handle: one to delete or clean for the person, or one about something else.
+func fixedReply(res *Result, route Route, src Source) bool {
+	switch {
+	case route.Refuse:
+		res.Answer = refuseText
+		res.Suggestions = safest(src.Opportunities, 3)
+	case route.OffTopic:
+		res.Answer = offTopic
+	default:
+		return false
+	}
+	return true
+}
+
+// addReply validates the model's reply against known and adds it to res.
+func addReply(res *Result, reply Reply, known map[string]model.Opportunity, route Route) {
+	text, ids, dropped := Validate(reply, known)
+	res.Answer, res.DroppedIDs = text, dropped
+	for _, t := range reply.ToolsUsed {
+		if !contains(res.ToolsUsed, t) {
+			res.ToolsUsed = append(res.ToolsUsed, t)
+		}
+	}
+	for _, id := range ids {
+		// A question that isn't about space or cleaning only lists the
+		// suggestions its answer names.
+		if !route.Cleanup && !strings.Contains(text, id) {
+			continue
+		}
+		op := known[id]
+		res.Suggestions = append(res.Suggestions, Suggestion{ID: op.ID, Title: op.Title, Risk: op.Risk, Bytes: op.Bytes})
+	}
+}
+
+// runLookups runs the lookups macdoc chose and returns their cleaned results
+// by tool name, and the names of the ones that worked.
+func runLookups(ctx context.Context, tools []Tool, calls []RoutedCall) (map[string]string, []string) {
+	out := map[string]string{}
+	var used []string
+	for _, c := range calls {
+		text, err := callTool(ctx, tools, c.Tool, c.Args)
+		if err != nil {
+			text = "not available: " + err.Error()
+		} else {
+			used = append(used, c.Tool)
+		}
+		out[c.Tool] = text
+	}
+	return out, used
+}
+
+// withoutExplain drops explain_opportunity unless the question asks to
+// explain something: a small model otherwise calls it on every question.
+func withoutExplain(tools []Tool, q string) []Tool {
+	if asksToExplain(q) {
+		return tools
+	}
+	var out []Tool
+	for _, t := range tools {
+		if t.Name != "explain_opportunity" {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// safest returns up to n of the largest SAFE suggestions, from macdoc's data.
+func safest(ops []model.Opportunity, n int) []Suggestion {
+	var safe []model.Opportunity
+	for _, op := range ops {
+		if op.Risk == model.RiskSafe && op.Bytes.Source != model.SourceUnknown {
+			safe = append(safe, op)
+		}
+	}
+	slices.SortStableFunc(safe, func(a, b model.Opportunity) int { return int(b.Bytes.Value - a.Bytes.Value) })
+	out := []Suggestion{}
+	for _, op := range safe[:min(len(safe), n)] {
+		out = append(out, Suggestion{ID: op.ID, Title: op.Title, Risk: op.Risk, Bytes: op.Bytes})
+	}
+	return out
+}
+
+// lookupsText joins the results of the lookups macdoc ran, in order, as a
+// plain answer. It is what a person gets when the model can't word it.
+func lookupsText(lookups map[string]string, order []string) string {
+	var parts []string
+	for _, name := range order {
+		if t := strings.TrimSpace(lookups[name]); t != "" {
+			parts = append(parts, t)
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
+// onlyNothing reports whether every lookup that ran found nothing to report,
+// and gives the answer: their sentences, without the marker.
+func onlyNothing(lookups map[string]string, order []string) (string, bool) {
+	if len(order) == 0 {
+		return "", false
+	}
+	var parts []string
+	for _, name := range order {
+		t, ok := strings.CutPrefix(lookups[name], NothingPrefix)
+		if !ok {
+			return "", false
+		}
+		parts = append(parts, t)
+	}
+	return strings.Join(parts, " "), true
+}

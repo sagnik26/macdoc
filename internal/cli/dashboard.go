@@ -21,6 +21,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/spf13/cobra"
 
+	"github.com/sagnik26/macdoc/internal/ask"
 	"github.com/sagnik26/macdoc/internal/engine"
 	"github.com/sagnik26/macdoc/internal/executor"
 	"github.com/sagnik26/macdoc/internal/model"
@@ -60,6 +61,7 @@ var SlashCommands = []slashCommand{
 	{"retire", "", "installed software and its data folders; delete what you don't need"},
 	{"explore", "", "where the space is, as a folder tree you can open"},
 	{"vitals", "", "live CPU, memory, disk, network and battery, with a health score"},
+	{"ask", "", "type /ask and your question: why your Mac is full (read-only)"},
 }
 
 // stepLabels describe the loading stages.
@@ -131,6 +133,8 @@ type TuiDeps struct {
 	Explore func(ctx context.Context, d *TuiDeps, path string) (engine.ExploreResult, error)
 	// Status takes a live reading for /vitals; nil uses the engine.
 	Status func(ctx context.Context, d *TuiDeps) engine.StatusResult
+	// Ask answers a /ask question; nil uses the on-device model. Tests replace it.
+	Ask func(ctx context.Context, d *TuiDeps, question string) (ask.Result, error)
 
 	// removeCtx lets esc stop a removal between items; nil means no way to stop.
 	removeCtx context.Context
@@ -200,6 +204,7 @@ const (
 	overlaySoftware
 	overlayExplore
 	overlayVitals
+	overlayAsk
 	OverlayRemove
 	overlayReclaim // the /reclaim page: the suggestions to pick from
 )
@@ -252,6 +257,7 @@ type TuiModel struct {
 	onAll           bool                  // the cursor is on the row that ticks every SAFE and CAUTION item
 	treeRoot        *treeNode             // the folder tree shown in /explore
 	treeCursor      int                   // the highlighted row of that tree
+	asking          *askState             // the /ask page: the question and its answer
 	status          *engine.StatusResult  // the last live reading, shown by /vitals
 	statusBusy      bool                  // a live reading is running
 	statusDone      int                   // probes of the first reading that have answered
@@ -496,6 +502,9 @@ func (m TuiModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case SoftwareMsg:
 		return m.softwareLoaded(msg)
 
+	case AskMsg:
+		return m.askLoaded(msg)
+
 	case StatusMsg:
 		return m.statusRead(msg)
 
@@ -629,15 +638,8 @@ func (m TuiModel) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
-	if m.Overlay == overlaySoftware {
-		if next, cmd, ok := m.softwareKey(k); ok {
-			return next, cmd
-		}
-	}
-	if m.Overlay == overlayExplore {
-		if next, cmd, ok := m.exploreKey(k); ok {
-			return next, cmd
-		}
+	if next, cmd, ok := m.overlayKey(msg, k); ok {
+		return next, cmd
 	}
 	if m.Overlay == overlayReclaim {
 		return m.reclaimKey(k)
@@ -720,6 +722,21 @@ func (m TuiModel) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	}
 	return m, nil
+}
+
+// overlayKey gives a key to the page that handles its own keys: the Retire
+// list, the explorer and the Ask chat. ok is false for any other page.
+func (m TuiModel) overlayKey(msg tea.KeyMsg, k string) (tea.Model, tea.Cmd, bool) {
+	switch {
+	case m.Overlay == overlaySoftware:
+		return m.softwareKey(k)
+	case m.Overlay == overlayExplore:
+		return m.exploreKey(k)
+	case m.Overlay == overlayAsk && m.asking != nil:
+		next, cmd := m.askKey(msg)
+		return next, cmd, true
+	}
+	return m, nil, false
 }
 
 func (m *TuiModel) setTab(t tab) {
@@ -859,6 +876,8 @@ func (m TuiModel) RunCommand(line string) (tea.Model, tea.Cmd) {
 	case "":
 	case "vitals":
 		return m.openVitals()
+	case "ask":
+		return m.openAsk(arg)
 	case "reclaim":
 		if m.reclaimFresh { // the scan it asked for has just finished
 			m.reclaimFresh = false
@@ -981,6 +1000,8 @@ func (m TuiModel) bodyView() string {
 		return m.scrolled(m.exploreBody())
 	case m.Overlay == overlayVitals:
 		return m.scrolled(m.vitalsBody())
+	case m.Overlay == overlayAsk:
+		return m.askBody() // it scrolls itself, and keeps the input line at the bottom
 	case m.Overlay == overlaySoftware:
 		return m.scrolled(m.softwareTables())
 	case m.Overlay == OverlayRemove:
@@ -1057,7 +1078,7 @@ func (m TuiModel) headerView() string {
 func (m TuiModel) pageTitle() string {
 	titles := map[overlay]string{
 		overlayHelp: "Help", overlaySoftware: "Retire", overlayExplore: "Explore",
-		overlayVitals: "Vitals",
+		overlayVitals: "Vitals", overlayAsk: "Ask",
 		OverlayRemove: "Reclaim", overlayReclaim: "Reclaim",
 	}
 	if m.Overlay == OverlayRemove && m.removing != nil && m.removing.retire != "" {
@@ -1077,6 +1098,9 @@ func (m TuiModel) pageTitle() string {
 func (m TuiModel) pageHeader(title string) string {
 	t := m.t
 	left := " " + t.brand.Render("◆ macdoc") + t.faint.Render("  ›  ") + t.chip(title)
+	if m.Overlay == overlayAsk {
+		left += t.faint.Render("  ·  ") + t.muted.Render(askModelName+" · on-device")
+	}
 	return left + "\n" + t.gradientRule(m.w)
 }
 
@@ -1117,6 +1141,13 @@ func (m TuiModel) footerView() string {
 		}
 	case m.Overlay == overlayVitals:
 		keys = []key.Binding{m.keys.Move, m.keys.Back, m.keys.Quit}
+	case m.Overlay == overlayAsk:
+		keys = []key.Binding{
+			key.NewBinding(key.WithKeys("pgup"), key.WithHelp("↑/↓", "scroll")),
+			key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "send")),
+			key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "close")),
+			key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("ctrl+c", "quit")),
+		}
 	case m.Overlay == overlaySoftware && m.softwareBusy:
 		keys = []key.Binding{m.keys.Back, m.keys.Quit}
 	case m.Overlay == overlayReclaim && m.Detail:
