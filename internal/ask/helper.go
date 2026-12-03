@@ -16,7 +16,7 @@ import (
 )
 
 // HelperName is the helper's file name. It is built from helper/ask by
-// scripts/helper.sh and shipped beside the macdoc binary (ADR 0018).
+// scripts/helper.sh and shipped beside the macdoc binary (ADR 0019).
 const HelperName = "macdoc-ask"
 
 // Timeouts for the helper. The model can take a while on the first request.

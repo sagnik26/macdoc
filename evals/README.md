@@ -1,6 +1,6 @@
 # Evals for `macdoc ask`
 
-A dev-only tool ([ADR 0020](../docs/adr/0020-ask-eval-suite.md)). It is not shipped and `macdoc` doesn't know about it.
+A dev-only tool ([ADR 0021](../docs/adr/0021-ask-eval-suite.md)). It is not shipped and `macdoc` doesn't know about it.
 The full guide (how to test it, and how to add cases, fixtures, categories, checks and recordings) is [docs/ASK_EVALS.md](../docs/ASK_EVALS.md).
 
 ```

@@ -35,7 +35,7 @@ var NewAnswerer = func() ask.Answerer { return ask.NewHelper(Runner) }
 
 // newAskCmd builds `macdoc ask "<question>"`: why the Mac is full, in plain
 // English, from the latest scan, by an on-device model. Read-only advice: it
-// never plans, cleans, moves or deletes (ADR 0003, ADR 0018).
+// never plans, cleans, moves or deletes (ADR 0003, ADR 0019).
 func newAskCmd(g *GlobalFlags) *cobra.Command {
 	return &cobra.Command{
 		Use:   `ask "<question>"`,

@@ -1,6 +1,6 @@
 # Short-term memory for the `/ask` chat: architecture
 
-**Status:** Implemented. Decisions confirmed by the owner. Recorded in [ADR 0021](adr/0021-ask-memory.md); it extends [ADR 0018](adr/0018-ask-uses-a-swift-helper.md) and [ADR 0019](adr/0019-ask-tools.md).
+**Status:** Implemented. Decisions confirmed by the owner. Recorded in [ADR 0022](adr/0022-ask-memory.md); it extends [ADR 0019](adr/0019-ask-uses-a-swift-helper.md) and [ADR 0020](adr/0020-ask-tools.md).
 
 ## 1. The problem
 
@@ -117,7 +117,7 @@ What this design does **not** do, so nobody expects it to. Each item says why, a
 |---|---|---|
 | **Dashboard `/ask` only.** The one-shot `macdoc ask "..."` command has no memory | each run is a new process; remembering would need a file on disk | a small state file, which conflicts with "nothing written" and needs a cleanup story |
 | **Forgets when you quit** | memory is RAM only (owner decision) | writing it to disk: not planned |
-| **Forgets when a new scan loads** (the dashboard's, one `ask` ran because the scan was over 12 hours old, or one run in another terminal), even if you are still on the same topic | suggestion IDs belong to one scan, so a remembered ID could point at nothing or at the wrong item. Each turn carries its scan, and a turn from another scan is dropped ([ADR 0022](adr/0022-ask-rescans-when-stale.md)) | stable IDs across scans: a separate, larger change |
+| **Forgets when a new scan loads** (the dashboard's, one `ask` ran because the scan was over 12 hours old, or one run in another terminal), even if you are still on the same topic | suggestion IDs belong to one scan, so a remembered ID could point at nothing or at the wrong item. Each turn carries its scan, and a turn from another scan is dropped ([ADR 0023](adr/0023-ask-rescans-when-stale.md)) | stable IDs across scans: a separate, larger change |
 | **Forgets any turn older than 12 hours** | the data it came from has expired | none: the same 12-hour limit as the scan |
 | **No memory across days or sessions** | no long-term store, no embeddings, no vector store | a different feature (long-term memory), with its own privacy decision |
 | **No way to see or clear it** | owner decision: stay silent; no `/ask clear` | adding a command later is small |
@@ -152,7 +152,7 @@ What this design does **not** do, so nobody expects it to. Each item says why, a
 | **Memory does not make the model more accurate.** It only tells it what "it" refers to. A loosely worded or wrong answer stays loosely worded or wrong | it is a small on-device model; the live eval measures how often it holds up |
 | **A wrong earlier answer can still colour the next one**, even though the model is told to take no facts from it | prompts reduce this; they can't remove it. The earlier text is cut to ~140 characters to limit the damage |
 | **The earlier-turns block can pull the model toward the old topic** (a similar effect to the `largest_suggestion` line, which made it stop calling tools on a health question) | the block exists only when there is history; the live suite compares before and after |
-| **Each question still gets a fresh context.** The model does not keep a session | the helper is one process per question by design (ADR 0018) |
+| **Each question still gets a fresh context.** The model does not keep a session | the helper is one process per question by design (ADR 0019) |
 
 ### Safety is not affected
 
@@ -181,4 +181,4 @@ Seeds planned: `followup-why`, `followup-second`, `followup-first`, `followup-th
 | 6 | store turns, pass history, clear on new scan | `internal/cli/inquiry.go`, `dashboard.go`, `ask.go` |
 | 7 | eval `history` field, `follow-up` category and seeds | `internal/ask/eval/`, `evals/testdata/cases/seeds.yaml` |
 | 8 | unit and dashboard tests; re-record what changed | `internal/ask/tests/`, `internal/cli/tests/` |
-| 9 | ADR 0021 and doc updates | `docs/adr/`, `docs/ASK_EVALS.md`, `docs/COMMANDS.md` |
+| 9 | ADR 0022 and doc updates | `docs/adr/`, `docs/ASK_EVALS.md`, `docs/COMMANDS.md` |

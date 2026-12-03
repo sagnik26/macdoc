@@ -12,7 +12,7 @@ project_name: macdoc
 before:
   hooks:
     - go mod verify
-    # The Swift helper behind `macdoc ask` (ADR 0018), one per architecture in
+    # The Swift helper behind `macdoc ask` (ADR 0019), one per architecture in
     # dist/helper/<arch>/macdoc-ask. Needs swiftc and a macOS 26 SDK, which the
     # macOS runner has.
     - ./scripts/helper.sh --release dist/helper

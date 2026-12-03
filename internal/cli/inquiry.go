@@ -22,7 +22,7 @@ import (
 const askModelName = "Apple Foundation Model"
 
 // AskScanMsg reports that macdoc is scanning before it answers a /ask
-// question, because the stored scan is older than 12 hours (docs/adr/0022).
+// question, because the stored scan is older than 12 hours (docs/adr/0023).
 type AskScanMsg struct {
 	Seq    int
 	Age    string // how old the last scan is; empty when there is none

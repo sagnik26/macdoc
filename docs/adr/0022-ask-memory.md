@@ -1,6 +1,6 @@
-# 0021: The `/ask` chat remembers its last few questions, in memory only
+# 0022: The `/ask` chat remembers its last few questions, in memory only
 
-**Status:** Accepted (owner decisions: dashboard only, 3 turns kept and 2 shown, cleared on quit and on a new scan, silent). Implemented. Extends [ADR 0019](0019-ask-tools.md). **Recorded in:** `internal/ask/history.go`, `internal/ask/followup.go`, `internal/ask/ask.go`, `internal/ask/context.go`, `internal/cli/inquiry.go`, `helper/ask/main.swift`. The full design, including its limitations, is in [docs/ASK_MEMORY.md](../ASK_MEMORY.md).
+**Status:** Accepted (owner decisions: dashboard only, 3 turns kept and 2 shown, cleared on quit and on a new scan, silent). Implemented. Extends [ADR 0020](0020-ask-tools.md). **Recorded in:** `internal/ask/history.go`, `internal/ask/followup.go`, `internal/ask/ask.go`, `internal/ask/context.go`, `internal/cli/inquiry.go`, `helper/ask/main.swift`. The full design, including its limitations, is in [docs/ASK_MEMORY.md](../ASK_MEMORY.md).
 
 ## Context
 

@@ -64,7 +64,7 @@ type Report struct {
 
 // Live runs the cases against the real model, each k times, and grades every
 // run with the content checks. It never fails the process: the report says
-// what held (docs/adr/0020).
+// what held (docs/adr/0021).
 func Live(ctx context.Context, a ask.Answerer, cases []Case, fx map[string]ask.Fixture, opt LiveOptions) Report {
 	rep := Report{Started: time.Now(), Limits: map[string]string{}}
 	if err := a.Available(ctx); err != nil {

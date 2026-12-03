@@ -1,6 +1,6 @@
 # Testing `macdoc ask`: the eval guide
 
-This guide shows you how to check that `macdoc ask` answers well, which tricky questions ("edge cases") are already covered, and how to add your own. It is a dev tool ([ADR 0020](adr/0020-ask-eval-suite.md)): it isn't shipped, and `macdoc` doesn't know about it.
+This guide shows you how to check that `macdoc ask` answers well, which tricky questions ("edge cases") are already covered, and how to add your own. It is a dev tool ([ADR 0021](adr/0021-ask-eval-suite.md)): it isn't shipped, and `macdoc` doesn't know about it.
 
 **Contents**
 
@@ -448,7 +448,7 @@ Flags for all of them: `--root DIR` (default `evals/testdata`), `--helper PATH` 
 ### Rules to keep
 
 - Evals read the fake Macs, never your real disk or scan, and never scan (the 12-hour rescan rule is tested in `internal/cli/tests/refresh_test.go`, with a fake scanner), and write only to `evals/testdata/{cases,records,traces}` and `evals/results`.
-- Never add a tool that changes anything, takes a path or runs a command ([ADR 0019](adr/0019-ask-tools.md)); the suite checks the four read-only ones.
+- Never add a tool that changes anything, takes a path or runs a command ([ADR 0020](adr/0020-ask-tools.md)); the suite checks the four read-only ones.
 - No network code in `ask` or the evals (`TestAskHasNoNetworkCode`).
 - Don't change `schema/ask.json` or `ask.Result` for the evals; the trace is a separate type.
 - Go test files live in `internal/<pkg>/tests/` with one-word names; new exported names need doc comments.

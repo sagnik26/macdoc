@@ -59,7 +59,7 @@ var ErrNoSuggestion = errors.New("there is no suggestion with that ID in the lat
 
 // Tools returns the four tools, backed by b. This is the whole list: a tool
 // that changes anything, takes a path or runs a command must not be added
-// (ADR 0019).
+// (ADR 0020).
 func Tools(b Backend) []Tool {
 	return []Tool{
 		{

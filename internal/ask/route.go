@@ -10,7 +10,7 @@ import (
 // small on-device model picks tools unreliably, so the common question types
 // are recognized here and their lookups are run by macdoc itself (the model
 // then only words the answer), and requests the model must not handle are
-// answered with fixed text (ADR 0019).
+// answered with fixed text (ADR 0020).
 type Route struct {
 	// Refuse is set for a request to delete or clean for the person: ask only
 	// advises, and says so.

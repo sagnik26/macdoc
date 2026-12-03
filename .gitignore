@@ -32,6 +32,6 @@ coverage.*
 /brag-output
 /brag-output-*
 
-# Ask eval runs (docs/adr/0020)
+# Ask eval runs (docs/adr/0021)
 /evals/testdata/traces/
 /evals/results/

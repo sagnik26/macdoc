@@ -1,5 +1,5 @@
 // Package ask answers "why is my Mac full?" in plain English for
-// `macdoc ask`, with an on-device language model (docs/adr/0018).
+// `macdoc ask`, with an on-device language model (docs/adr/0019).
 //
 // It is advice only. Nothing here plans, deletes, moves or runs a cleanup
 // (ADR 0003); the answer can only point at suggestion IDs that macdoc's own
@@ -96,7 +96,7 @@ type Result struct {
 	// ToolsUsed names the read-only lookups the model made while answering.
 	ToolsUsed []string `json:"tools_used"`
 	// Rescanned says macdoc scanned again before answering, because the stored
-	// scan was older than engine.ScanTTL (docs/adr/0022).
+	// scan was older than engine.ScanTTL (docs/adr/0023).
 	Rescanned bool `json:"rescanned"`
 	// ScanWarning is set when that scan could not be done: the answer then uses
 	// the older scan, and this says why and how old it is.

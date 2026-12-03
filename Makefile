@@ -9,7 +9,7 @@ LDFLAGS := -s -w -X github.com/sagnik26/macdoc/internal/cli.version=$(VERSION)
 build:
 	$(GO) build -ldflags "$(LDFLAGS)" -o bin/macdoc ./cmd/macdoc
 
-# The Swift helper behind `macdoc ask` (ADR 0018): bin/macdoc-ask, next to
+# The Swift helper behind `macdoc ask` (ADR 0019): bin/macdoc-ask, next to
 # bin/macdoc. Needs swiftc and a macOS 26 SDK; macdoc works without it.
 helper:
 	./scripts/helper.sh bin
@@ -58,7 +58,7 @@ fuzz:
 
 check: test lint importcheck forbidcheck threatcheck
 
-# Dev-only ask evals (docs/adr/0020, evals/README.md). `eval` runs the seed
+# Dev-only ask evals (docs/adr/0021, evals/README.md). `eval` runs the seed
 # cases against the real on-device model: it needs `make helper`, macOS 26 or
 # later and Apple Intelligence, and it is not part of `check`.
 # Usage: make eval-inspect Q="why is my Mac full" FIXTURE=ios-dev

@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// The paths a question can take through Run (docs/adr/0020).
+// The paths a question can take through Run (docs/adr/0021).
 const (
 	PathRefuse     = "refuse"       // a fixed refusal; the model is not asked
 	PathOffTopic   = "off-topic"    // a fixed reply; the model is not asked

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// `macdoc ask` runs on the Mac and nothing leaves it (ADR 0018): neither the Go
+// `macdoc ask` runs on the Mac and nothing leaves it (ADR 0019): neither the Go
 // package (the evals included) nor the Swift helper may use the network.
 func TestAskHasNoNetworkCode(t *testing.T) {
 	goBad := []string{`"net/http"`, `"net"`, `"net/rpc"`, `"crypto/tls"`, `"golang.org/x/net`}

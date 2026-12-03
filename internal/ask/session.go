@@ -10,7 +10,7 @@ import (
 	"github.com/sagnik26/macdoc/internal/platform"
 )
 
-// Messages of the helper protocol, one JSON document per line (ADR 0019).
+// Messages of the helper protocol, one JSON document per line (ADR 0020).
 type (
 	toolSpec struct {
 		Name        string  `json:"name"`

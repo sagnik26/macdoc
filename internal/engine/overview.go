@@ -13,7 +13,7 @@ import (
 )
 
 // ScanTTL is how old a stored scan may be. Past it the overview marks the scan
-// stale, and `macdoc ask` scans again before it answers (docs/adr/0022). The
+// stale, and `macdoc ask` scans again before it answers (docs/adr/0023). The
 // overview itself never rescans unless there is no scan at all.
 const ScanTTL = 12 * time.Hour
 

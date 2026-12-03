@@ -1,6 +1,6 @@
-# 0020: A dev-only eval suite for `macdoc ask`
+# 0021: A dev-only eval suite for `macdoc ask`
 
-**Status:** Accepted (owner decision: a personal dev tool, a Go live runner, router gaps recorded as they are). Implemented. Extends [ADR 0019](0019-ask-tools.md). **Recorded in:** `internal/ask/fixture.go`, `internal/ask/trace.go`, `internal/ask/eval/`, `tools/askeval/`, `evals/` (see `evals/README.md` and [docs/ASK_EVALS.md](../ASK_EVALS.md)).
+**Status:** Accepted (owner decision: a personal dev tool, a Go live runner, router gaps recorded as they are). Implemented. Extends [ADR 0020](0020-ask-tools.md). **Recorded in:** `internal/ask/fixture.go`, `internal/ask/trace.go`, `internal/ask/eval/`, `tools/askeval/`, `evals/` (see `evals/README.md` and [docs/ASK_EVALS.md](../ASK_EVALS.md)).
 
 ## Context
 

@@ -1,7 +1,7 @@
 // macdoc-ask: the on-device language-model helper behind `macdoc ask`.
 //
 // It talks to macdoc over stdin and stdout, one JSON document per line
-// (docs/adr/0018-ask-uses-a-swift-helper.md, docs/adr/0019-ask-tools.md). It
+// (docs/adr/0019-ask-uses-a-swift-helper.md, docs/adr/0020-ask-tools.md). It
 // has no network code, reads no files, runs no commands and knows no paths:
 // it turns the question and the context macdoc gives it into an answer, and
 // when macdoc offers tools it asks macdoc to run them. The Go side validates
