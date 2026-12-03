@@ -87,7 +87,7 @@ func LoadFS(fsys fs.FS, dir string) (*Catalog, error) {
 }
 
 // NativeArgvAllowed is the exact allow-list of native argvs
-// (docs/SAFETY_MODEL.md §5: recipes pin exact argv). "{id}" is literal here
+// (docs/safety/safety-model.md §5: recipes pin exact argv). "{id}" is literal here
 // and stands for Finding.NativeArg. Anything else is rejected, so no recipe
 // can run code through a tool, touch Docker volumes or wipe everything a tool
 // owns.
@@ -252,10 +252,10 @@ func quarantine(p *problems, r Recipe) {
 const trashFolder = "~/.Trash"
 
 // quarantinedTrash is the one carve-out from "irreplaceable data is advice
-// only": items in the Trash, which a person already chose to throw away. They
-// are moved into macdoc's quarantine first, so they stay restorable until it
-// expires. The recipe must be CAUTION, say how to get them back, and allow
-// nothing outside ~/.Trash/.
+// only": items in the Trash, which a person already chose to throw away. Like
+// every folder removal, they pass through macdoc's quarantine and are deleted
+// right after the move (ADR 0004). The recipe must be CAUTION, carry a restore
+// note, and allow nothing outside ~/.Trash/.
 func quarantinedTrash(r Recipe) bool {
 	if r.Risk != model.RiskCaution || strings.TrimSpace(r.Restore.Note) == "" || len(r.Allow) == 0 {
 		return false
@@ -486,7 +486,7 @@ var protectedNameSamples = []string{".git", ".env", ".env.local", "x.sqlite", "x
 const appleContainers = "library/containers/com.apple.*"
 
 // LintAllowProtected rejects an allow pattern that could match a protected
-// path (docs/SAFETY_MODEL.md §5): one whose leading components could match a
+// path (docs/safety/safety-model.md §5): one whose leading components could match a
 // home-relative protected root, or a folder inside or containing one; one
 // whose first two components below "~" are both wildcards; or one whose final
 // component could match a protected name. Matching is case-insensitive. A

@@ -18,7 +18,7 @@ import (
 	"github.com/sagnik26/macdoc/internal/platform"
 )
 
-const usage = `askeval: dev tool for the macdoc ask evals (docs/adr/0021)
+const usage = `askeval: dev tool for the macdoc ask evals (docs/decisions/0021)
 
   askeval inspect "<question>" --fixture NAME [--no-model] [--json]
   askeval save --id ID --category CAT [--force]

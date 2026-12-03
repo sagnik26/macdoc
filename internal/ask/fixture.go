@@ -13,7 +13,7 @@ import (
 	"github.com/sagnik26/macdoc/internal/probe"
 )
 
-// Fixture is a frozen fake Mac for the ask evals (docs/adr/0021): the data a
+// Fixture is a frozen fake Mac for the ask evals (docs/decisions/0021): the data a
 // scan, the memory reading and the growth history would give. It is read from
 // a JSON file, never from the disk, so an eval runs the same everywhere.
 type Fixture struct {

@@ -1,4 +1,4 @@
-# General system locations (docs/RECIPE_CATALOG.md §2). swap.explain and
+# General system locations (docs/safety/recipe-catalog.md §2). swap.explain and
 # crawl.unknown_large are not in this phase.
 
 - id: user.app_caches

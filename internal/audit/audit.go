@@ -1,5 +1,5 @@
 // Package audit is macdoc's append-only history of changes
-// (docs/SAFETY_MODEL.md §4.7): one JSON record per line in audit.jsonl,
+// (docs/safety/safety-model.md §4.7): one JSON record per line in audit.jsonl,
 // synced to disk before Append returns. It never rewrites or truncates the
 // file, and a torn last line (a crash mid-write) is skipped when reading.
 package audit

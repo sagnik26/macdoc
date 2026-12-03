@@ -3,7 +3,7 @@
 //
 // Sizes are allocated blocks (st_blocks * 512), which over-states the space
 // freed by deleting a file that shares blocks with a clone
-// (docs/adr/0005-size-by-allocated-blocks.md). Each kept node also carries a
+// (docs/decisions/0005-size-by-allocated-blocks.md). Each kept node also carries a
 // private size, a lower bound of what deleting it frees: the sum of its
 // files' ATTR_CMNEXT_PRIVATESIZE plus its folders' own blocks. A file with
 // several links adds a known 0, because the kernel reports its full size for

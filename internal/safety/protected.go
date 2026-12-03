@@ -36,7 +36,7 @@ func SystemRoots() []string {
 	return append([]string(nil), systemRoots...)
 }
 
-// homeProtected are protected paths relative to $HOME (docs/SAFETY_MODEL.md §3).
+// homeProtected are protected paths relative to $HOME (docs/safety/safety-model.md §3).
 var homeProtected = []string{
 	"Documents", "Desktop", "Pictures", "Movies", "Music", "Public",
 	"Library/Mobile Documents", "Library/CloudStorage", "Library/Mail",
@@ -48,7 +48,7 @@ var homeProtected = []string{
 }
 
 // HomeProtected returns a copy of the home-relative protected paths
-// (docs/SAFETY_MODEL.md §3), "/"-separated and without a leading "~/". The
+// (docs/safety/safety-model.md §3), "/"-separated and without a leading "~/". The
 // recipe lint uses it to reject allow patterns that could match them.
 func HomeProtected() []string {
 	return append([]string(nil), homeProtected...)

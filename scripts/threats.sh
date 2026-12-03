@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# threatcheck: every test that docs/THREAT_MODEL.md or an ADR in docs/adr names
+# threatcheck: every test that docs/safety/threat-model.md or an ADR in docs/decisions names
 # must still exist.
 #
 # A reference looks like `internal/mcp/tests.TestToolList`: a package path
@@ -10,8 +10,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-doc="docs/THREAT_MODEL.md and docs/adr"
-refs=$(cat docs/THREAT_MODEL.md docs/adr/*.md | grep -oE '[a-z][a-z0-9_/]*/tests\.(Test|Fuzz)[A-Za-z0-9_]+' | sort -u)
+doc="docs/safety/threat-model.md and docs/decisions"
+refs=$(cat docs/safety/threat-model.md docs/decisions/*.md | grep -oE '[a-z][a-z0-9_/]*/tests\.(Test|Fuzz)[A-Za-z0-9_]+' | sort -u)
 if [ -z "$refs" ]; then
 	echo "threatcheck: $doc names no tests; that is itself an error" >&2
 	exit 1

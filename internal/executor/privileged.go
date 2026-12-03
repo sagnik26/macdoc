@@ -16,8 +16,7 @@ import (
 
 // This file is the only place macdoc runs a command with administrator
 // rights, and the only file the forbidden-call guard lets name sudo
-// (docs/adr/0014-reclaim-system-cleanup.md, which took over the rules of the
-// retired docs/adr/0009-privileged-maintenance-steps.md). The bounds, all
+// (docs/decisions/0014-reclaim-system-cleanup.md). The bounds, all
 // enforced here and in the planner:
 //   - the command is exactly what recipes.SystemArgv builds for a named system
 //     location (recipes.SystemArgvOK);

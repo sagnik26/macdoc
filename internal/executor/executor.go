@@ -1,7 +1,7 @@
 // Package executor is the ONLY package allowed to delete, move, or run
-// mutating commands (docs/adr/0003-executor-is-the-only-mutator.md). Only
+// mutating commands (docs/decisions/0003-executor-is-the-only-mutator.md). Only
 // internal/cli and cmd/macdoc may import it (scripts/imports.sh), and it
-// acts only on plans that pass planner.Verify (docs/SAFETY_MODEL.md §4).
+// acts only on plans that pass planner.Verify (docs/safety/safety-model.md §4).
 //
 // Invariants:
 //   - Every item is re-checked immediately before it is acted on: the

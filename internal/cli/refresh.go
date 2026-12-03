@@ -48,7 +48,7 @@ type freshness struct {
 }
 
 // ensureRecentScan scans again when the stored scan is older than
-// engine.ScanTTL, or when there is none (docs/adr/0023). The decision is
+// engine.ScanTTL, or when there is none (docs/decisions/0023). The decision is
 // plain Go on the scan's age; the model never triggers it.
 //
 // When the scan fails or is canceled and an older scan exists, it returns a

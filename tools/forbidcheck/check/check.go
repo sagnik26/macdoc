@@ -69,7 +69,7 @@ var unixPrefixes = map[string]string{
 const unixPath = "golang.org/x/sys/unix"
 
 // SudoFile is the one file that may name sudo as a program
-// (docs/adr/0009-privileged-maintenance-steps.md). Shells are still refused
+// (docs/decisions/0014-reclaim-system-cleanup.md). Shells are still refused
 // there.
 const SudoFile = "internal/executor/privileged.go"
 
