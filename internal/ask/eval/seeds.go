@@ -1,4 +1,4 @@
-// Package eval is the dev-only eval suite for `macdoc ask` (docs/adr/0021).
+// Package eval is the dev-only eval suite for `macdoc ask` (docs/decisions/0021).
 // It holds the seed cases, the graders, record and replay of helper
 // conversations, and the live runner. It reads fixtures, never the real disk,
 // and it only reads: it cannot plan, clean or reach the executor.

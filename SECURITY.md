@@ -17,8 +17,8 @@ Include:
 ## Scope
 
 In scope: anything that lets macdoc touch a protected path, act on a path the
-user didn't approve, run a command outside the recipes, or skip the typed
-confirmation.
+user didn't approve, run a command outside the recipes, or remove anything without the person's
+confirmation at a real terminal.
 
 Out of scope: the external tools macdoc runs (for example `brew` or `docker`)
 and their own bugs; report those to their maintainers.

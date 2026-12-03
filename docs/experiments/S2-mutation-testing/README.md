@@ -28,7 +28,7 @@ New tests: `internal/safety/tests/reasons_test.go`, `internal/precond/tests/bran
 
 ## What the survivors showed
 
-- **A real bug.** With the executor mutation tests, `InstallSchedule` was found to write through a symlink at the launch-agent path. It is fixed and recorded as T17 in `docs/THREAT_MODEL.md`.
+- **A real bug.** With the executor mutation tests, `InstallSchedule` was found to write through a symlink at the launch-agent path. It is fixed and recorded as T17 in `docs/safety/threat-model.md`.
 
 - **`git_clean` was untested.** The precondition that stops cleanup of a project with uncommitted changes (`precond.gitClean`, 0% coverage) could be replaced by a no-op and every test passed. It is now tested for clean, dirty, untracked, git failing, no repository, `ios/` and `android/` build folders, and nested repositories.
 - **Tests asserted "protected" but not why.** `IsProtected` tests checked the boolean and a non-empty reason, so changing which rule fires (`/` reported as an ancestor of home, `/Users` reported as outside home) survived. Tests now pin the exact reason for each branch.

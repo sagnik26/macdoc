@@ -1,4 +1,4 @@
-# Docker (docs/RECIPE_CATALOG.md §2). docker_df parses
+# Docker (docs/safety/recipe-catalog.md §2). docker_df parses
 # `docker system df --format {{json .}}` and picks the row named by
 # params.type. Recipe lint forbids --volumes and system prune.
 

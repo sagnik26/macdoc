@@ -5,7 +5,7 @@
 // small read-only Go functions registered by name.
 //
 // Every action macdoc can take comes from a recipe. An item that no recipe
-// covers is advice-only (docs/adr/0002-ids-not-paths.md).
+// covers is advice-only (docs/decisions/0002-ids-not-paths.md).
 package recipes
 
 import (
@@ -17,7 +17,7 @@ import (
 	"github.com/sagnik26/macdoc/internal/projects"
 )
 
-// Recipe is one entry of the catalog (docs/RECIPE_CATALOG.md §1).
+// Recipe is one entry of the catalog (docs/safety/recipe-catalog.md §1).
 type Recipe struct {
 	ID        string `yaml:"id"`        // dotted, e.g. "xcode.derived_data"
 	Title     string `yaml:"title"`     // short human label

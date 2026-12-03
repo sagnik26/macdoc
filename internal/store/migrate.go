@@ -85,7 +85,7 @@ var Migrations = []string{
 	);
 	CREATE INDEX vitals_at ON vitals (at);`,
 	// v5: bytes that deleting a node frees on APFS, from the file's private
-	// size (docs/adr/0005-size-by-allocated-blocks.md, stage 1). NULL means
+	// size (docs/decisions/0005-size-by-allocated-blocks.md, stage 1). NULL means
 	// unknown, and rows from older scans stay NULL: unknown is never zero.
 	`ALTER TABLE nodes ADD COLUMN private_bytes INTEGER;`,
 	// v6: the last Homebrew dry runs, kept for a few minutes so a repeat
@@ -100,7 +100,7 @@ var Migrations = []string{
 		stderr      BLOB NOT NULL
 	);`,
 	// v7: the software found on this Mac in each scan, which folders belong to
-	// it, and how each discovery source did (docs/adr/0007). Rows go with
+	// it, and how each discovery source did (docs/decisions/0007). Rows go with
 	// their scan. installed is unix nanoseconds, 0 when unknown.
 	`CREATE TABLE software (
 		scan_id   TEXT NOT NULL REFERENCES scans (id) ON DELETE CASCADE,

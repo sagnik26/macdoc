@@ -1,4 +1,4 @@
-// Package quarantine reads macdoc's quarantine (docs/SAFETY_MODEL.md §4.6):
+// Package quarantine reads macdoc's quarantine (docs/safety/safety-model.md §4.6):
 // folders that apply moved aside instead of deleting, restorable until they
 // expire. It only reads; moving, restoring and purging are done by
 // internal/executor.

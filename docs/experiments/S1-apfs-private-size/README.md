@@ -1,6 +1,6 @@
 # S1: does APFS private size predict what a delete frees?
 
-**Question.** The scanner sizes everything as `st_blocks * 512`. On APFS, a clone shares blocks with its original, so that number can be far above what deleting the file frees. `docs/DEVELOPMENT_PLAN.md` says clones "can't be detected cheaply". The macOS SDK (`sys/attr.h`) defines `ATTR_CMNEXT_PRIVATESIZE`, `ATTR_CMNEXT_CLONEID` and `ATTR_CMNEXT_CLONE_REFCNT`. Do they predict the real freed space?
+**Question.** The scanner sizes everything as `st_blocks * 512`. On APFS, a clone shares blocks with its original, so that number can be far above what deleting the file frees. The original development plan said clones "can't be detected cheaply". The macOS SDK (`sys/attr.h`) defines `ATTR_CMNEXT_PRIVATESIZE`, `ATTR_CMNEXT_CLONEID` and `ATTR_CMNEXT_CLONE_REFCNT`. Do they predict the real freed space?
 
 **Oracle.** The kernel. For each scenario the driver reads free space with `statvfs` on a throwaway APFS volume, deletes the files, and reads it again. That difference is ground truth. Nothing in the driver trusts macdoc.
 

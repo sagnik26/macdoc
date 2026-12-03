@@ -1,4 +1,4 @@
-# Python tooling (docs/RECIPE_CATALOG.md §2). pyenv.old_versions is not in
+# Python tooling (docs/safety/recipe-catalog.md §2). pyenv.old_versions is not in
 # this phase.
 
 - id: pip.cache
@@ -76,7 +76,7 @@
   title: Stale Python virtual environment
   category: build-artifacts
   toolchain: python
-  # RISKY (docs/SAFETY_MODEL.md §2): a venv may hold packages edited in
+  # RISKY (docs/safety/safety-model.md §2): a venv may hold packages edited in
   # place, and rebuilding it only matches if the requirements are pinned.
   risk: RISKY
   method: quarantine

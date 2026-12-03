@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        macdoc only acts on things a recipe describes. A request is about *what* to cover; it is not a request to delete a path (macdoc never takes a path as a target). See docs/RECIPE_CATALOG.md.
+        macdoc only acts on things a recipe describes. A request is about *what* to cover; it is not a request to delete a path (macdoc never takes a path as a target). See docs/safety/recipe-catalog.md.
   - type: input
     id: tool
     attributes:
