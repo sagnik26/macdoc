@@ -11,9 +11,9 @@ macdoc is written in Go, but Apple's language model is only reachable from Swift
 | Model | Apple's on-device foundation model, `SystemLanguageModel.default` (the model behind Apple Intelligence) |
 | Where it runs | on the Mac, on Apple silicon; nothing is sent anywhere |
 | Needs | macOS 26 or later, an Apple Intelligence-capable Mac, Apple Intelligence turned on, the model downloaded |
-| Name shown | "Apple Foundation Model" (the framework exposes no version) |
+| Name shown | **Dr. Mac**, `◎(•‿•) Dr. Mac  on-device`, in the dashboard chat; the greeting says the answers come from Apple's on-device model (the framework exposes no version) |
 | Session | a new `LanguageModelSession` for every question: the model keeps nothing between questions |
-| Output | structured, through a `GenerationSchema`: `answer` (text) and `suggestionIDs` (a list) |
+| Output | `answer` mode: structured, through a `GenerationSchema`: `answer` (text) and `suggestionIDs` (a list). `chat` mode: plain text |
 
 ## The helper, `macdoc-ask`
 
@@ -34,8 +34,9 @@ flowchart LR
 
 | Command | Does | Output |
 |---|---|---|
-| `macdoc-ask check` | is the model ready? | `{"available": bool, "reason": "…", "protocol": 2}` |
-| `macdoc-ask answer` | answers one question | see the protocol below |
+| `macdoc-ask check` | is the model ready? | `{"available": bool, "reason": "…", "protocol": 3}` |
+| `macdoc-ask answer` | answers one disk question, with the context and tools | see the protocol below |
+| `macdoc-ask chat` | replies to small talk as Dr. Mac, with **no** context and **no** tools ([ADR 0024](../../decisions/0024-ask-routes-first-and-small-talk.md)) | `{"question"}` in, `{"answer"}` out |
 
 | Exit code | Meaning |
 |---|---|
@@ -46,7 +47,7 @@ flowchart LR
 
 ## The protocol
 
-One JSON document per line. Version 2 adds tool calls; an older helper that reports no protocol gets version 1, a single question and a single answer with no tools.
+One JSON document per line. Version 2 adds tool calls; version 3 adds the `chat` mode. An older helper that reports no protocol gets version 1, a single question and a single answer with no tools; one older than 3 gets no chat, and small talk gets the fixed Dr. Mac greeting instead.
 
 ```mermaid
 sequenceDiagram
@@ -79,12 +80,15 @@ Built in the helper from three parts:
 
 The prompt is the context followed by the question. Adding the tool or memory part only when needed matters: when the memory instruction was always present, the model stopped calling tools.
 
+The `chat` mode has instructions of its own: you are Dr. Mac, macdoc's friendly helper; reply warmly in one or two short sentences; say your name when greeted or asked who you are; offer to help with why the Mac is full, slow, or what is safe to clean; you know nothing about this Mac, so never state sizes, names, IDs or facts about it, never claim to have checked or cleaned anything, and never give commands or paths. The prompt is the message alone.
+
 ## Limits
 
 | Limit | Value | Enforced in |
 |---|---|---|
 | `check` timeout | 15 s | Go |
 | one answer, start to finish | 90 s | Go |
+| one small-talk reply | 30 s | Go |
 | tool calls per question | 4 | both the helper and Go |
 | one tool run | 20 s | Go |
 | a tool result | 2,000 characters | Go |

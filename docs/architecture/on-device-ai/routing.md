@@ -2,11 +2,32 @@
 
 > Part of the [on-device AI architecture](on-device-ai.md).
 
-A small on-device model picks tools unreliably and can't be trusted to refuse. So before it runs, plain Go code reads the question and decides what happens to it. The model is asked only when Go has decided it should be, and usually only to word facts Go already has.
+A small on-device model picks tools unreliably and can't be trusted to refuse. So before it runs, plain Go code reads the message and decides what happens to it. The model is asked only when Go has decided it should be, and usually only to word facts Go already has.
 
-Code: `internal/ask/followup.go` (`Resolve`), `internal/ask/route.go` (`Classify`), `internal/ask/ask.go` (`Run`).
+Code: `internal/ask/chat.go` (`Triage`, `Quick`), `internal/ask/followup.go` (`Resolve`), `internal/ask/route.go` (`Classify`), `internal/ask/ask.go` (`Run`).
 
-## Two steps
+## Route first, then read
+
+Routing happens **before** anything is read from disk ([ADR 0024](../../decisions/0024-ask-routes-first-and-small-talk.md)). `ask.Triage` decides from the words alone what a message needs; only a disk question pays for the scan, the suggestions and the disk reading.
+
+```mermaid
+flowchart LR
+    Q[Message] --> T{Triage}
+    T -->|small talk| C["Dr. Mac chat<br/>(no data)"]
+    T -->|fixed reply| F[Fixed text]
+    T -->|disk question| D["Scan if stale,<br/>suggestions, disk"]
+    D --> R[Run: route, model, validate]
+```
+
+| Kind | Examples | What runs |
+|---|---|---|
+| **small talk** | "hi", "thanks", "ok", "who are you", "bye" | the helper's chat mode, with no context and no tools; nothing is read |
+| **fixed** | "what's the weather", "the third one" when there were two | the fixed reply, at once; no model, nothing read |
+| **disk** | everything else, refusals included (their reply lists the safest suggestions) | the full flow, unchanged: [data-flow/ask.md](../data-flow/ask.md) |
+
+A message `Triage` can't place is a disk question, so a real question always gets the full answer.
+
+## Inside `Run`: two steps
 
 ```mermaid
 flowchart LR
@@ -16,19 +37,24 @@ flowchart LR
 ```
 
 1. **`Resolve`** reads the question against the chat so far: "the second one" becomes an ID, "delete it" is refused, and a short "why?" is routed on the earlier question. Without history it changes nothing. Details in [chat-memory.md](chat-memory.md#resolving-a-follow-up).
-2. **`Classify`** reads the question's words and returns a `Route`: refuse, off-topic, the lookups to run, whether it is about space, and any suggestion IDs it names.
+2. **`Classify`** reads the question's words and returns a `Route`: refuse, small talk, off-topic, the lookups to run, whether it is about space, and any suggestion IDs it names.
 
-## The five paths
+`Triage` uses the same two steps, so the two can't disagree.
+
+## The paths
 
 | Path | When | The model | Example |
 |---|---|---|---|
 | **refuse** | asks macdoc to delete or clean for the person ("delete everything for me", "go ahead") | not asked: a fixed reply, with the 3 largest SAFE suggestions | "clean it all up for me" |
+| **small-talk** | at most 6 words, opens like a greeting, thanks, acknowledgement, goodbye or "who are you / what can you do", with no disk word and no ID | the chat mode: the message only, no context, no tools | "hi", "thanks!" |
 | **off-topic** | no word about the Mac's disk, memory or suggestions, and no ID | not asked: a fixed reply with example questions | "what's the weather" |
 | **prelookup** | names a known kind of lookup: memory, projects, growth, or a suggestion ID | Go runs the lookups first; the model only words the result, with no tools | "why is my Mac slow" |
 | **cleanup** | about space or what to clean ("full", "biggest", "what can I clean", "optimize") | gets the summary and the largest suggestion, with no tools | "why is my Mac full" |
 | **model-tools** | on topic, but none of the above | gets the context and may call the read-only tools | "what's in my Library folder?" |
 
-A sixth, **no-such-item**, comes from `Resolve`: "the third one" when the last answer named only two gets a fixed reply.
+**no-such-item** comes from `Resolve`: "the third one" when the last answer named only two gets a fixed reply.
+
+Disk words always win over small talk: "hi, why is my Mac full" takes the cleanup path, and "ok" after an answer is small talk, never joined to the last question and answered again.
 
 ## How words map to lookups
 
@@ -46,6 +72,7 @@ A memory, project or growth question lists cleanup suggestions only when it also
 ```mermaid
 flowchart TB
     R{Route} -->|refuse / off-topic| F[Fixed reply]
+    R -->|small talk| S[Chat mode]
     R -->|lookups| L[Go runs them]
     L --> N{All found nothing?}
     N -->|yes| T[Their text is the answer]
@@ -66,13 +93,16 @@ flowchart TB
 |---|---|
 | refuse | "ask only advises: it can't delete or clean anything. To clean, run macdoc reclaim at a Terminal, where you choose what goes. These are the safest suggestions it has found." |
 | off-topic | "I can only answer questions about this Mac's disk space, memory and the cleanup suggestions macdoc found. Try: why is my Mac full, what can I safely clean first, or why is my Mac slow." |
+| small talk, when the model can't reply | "Hi, I'm Dr. Mac. Ask me why your Mac is full, why it's slow, or what's safe to clean." |
 
-Fixed replies are never remembered by the chat, so one can't steer the next question.
+Fixed replies and small talk are never remembered by the chat, so one can't steer the next question.
 
 ## Limits of word rules
 
-- English only. A question in another language, or with an unusual typo, can be called off-topic (the eval suite records this as `reword-typo`).
-- A long, indirect question may miss every word list and fall to the model-tools path, where the model chooses.
-- Refusing is deliberately eager: anything that reads as "clean it for me" is refused, because `ask` never acts anyway.
+- **Keyword matching, not meaning.** A message with no listed word, or one that mixes topics, can take the wrong path: "my laptop feels heavy" has no disk word and is called off-topic.
+- **English only.** A question in another language, or with an unusual typo, can be called off-topic (the eval suite records this as `reword-typo`).
+- **Small talk is narrow.** Only short openers are recognized; "how's your day going, doc?" is off-topic, and a general question gets the off-topic reply, not a chat.
+- **Indirect questions** may miss every word list and fall to the model-tools path, where the model chooses.
+- **Refusing is deliberately eager:** anything that reads as "clean it for me" is refused, because `ask` never acts anyway.
 
-The eval suite measures each path against fake Macs: [ask-evals.md](../../evals/ask-evals.md).
+The planned fix for the first three is a hybrid router: [future improvements](on-device-ai.md#future-improvements). The eval suite measures each path against fake Macs: [ask-evals.md](../../evals/ask-evals.md).

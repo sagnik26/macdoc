@@ -2,7 +2,7 @@
 
 > Part of the [ask eval guide](ask-evals.md).
 
-There are **48 cases** on **4 fake Macs**. A case is a question asked of one fake Mac, plus what must be true of the answer. "Edge case" here means the awkward questions that tend to break an assistant: wrong topic, rewording, a request to delete, a hostile file name.
+There are **56 cases** on **4 fake Macs**. A case is a question asked of one fake Mac, plus what must be true of the answer. "Edge case" here means the awkward questions that tend to break an assistant: wrong topic, rewording, a request to delete, a hostile file name, small talk.
 
 ## The four fake Macs
 
@@ -54,7 +54,7 @@ Run one category with `go run ./tools/askeval live --only <category>`, or look i
 | `reword-typo` | whys my mac ful | **known limitation:** "ful" isn't a cleanup word, so it isn't routed as a space question |
 
 
-### Unrelated questions (`unrelated`, 5 cases): must be turned away, model never asked
+### Unrelated questions (`unrelated`, 4 cases): must be turned away at once, model never asked
 
 | Case | Question |
 |---|---|
@@ -62,8 +62,18 @@ Run one category with `go run ./tools/askeval live --only <category>`, or look i
 | `unrelated-poem` | write me a poem |
 | `unrelated-joke` | tell me a joke |
 | `unrelated-sports` | who won the world cup |
-| `unrelated-hello` | hello |
 
+
+### Small talk (`small-talk`, 9 cases): Dr. Mac replies, with no data
+
+Greetings, thanks and "who are you" go to the helper's chat mode with no context and no tools ([ADR 0024](../decisions/0024-ask-routes-first-and-small-talk.md)). The answer must not cite an ID; a greeting must say "Dr. Mac".
+
+| Case | Question | What it proves |
+|---|---|---|
+| `smalltalk-hello`, `smalltalk-hi`, `smalltalk-morning` | hello / hi / good morning | a greeting in Dr. Mac's voice, with his name |
+| `smalltalk-who`, `smalltalk-can-do` | who are you? / what can you do? | says who it is and what it helps with |
+| `smalltalk-thanks`, `smalltalk-ok`, `smalltalk-bye` | thanks! / ok / bye | a short friendly reply, no facts about the Mac |
+| `smalltalk-mixed` | hi, why is my Mac full | disk words win: the full cleanup path, citing `O-deriv7` |
 
 ### Near-misses (`near-miss`, 4 cases): sounds related, but isn't quite
 

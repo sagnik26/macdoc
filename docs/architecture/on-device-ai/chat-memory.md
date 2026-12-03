@@ -30,7 +30,7 @@ The on-device model has no memory of its own: every question is a new session. T
 
 A turn is made from the **validated** result, so it holds no invented ID and no path. About 1 KB in all.
 
-**Not remembered:** a refusal, an off-topic reply, a "there is no third one" reply, an empty answer, or a failed one. None of those can steer the next question.
+**Not remembered:** small talk (Dr. Mac's reply to "hi" or "thanks"), a refusal, an off-topic reply, a "there is no third one" reply, an empty answer, or a failed one. None of those can steer the next question.
 
 ## Lifecycle
 

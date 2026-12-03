@@ -15,7 +15,7 @@ An accepted record is changed only by a new record that supersedes it. `scripts/
 | **Code layout and UI** | [0006](0006-tests-in-a-tests-folder.md) tests in a `tests/` folder · [0016](0016-charm-v2-and-terminal-palette.md) Charm v2 and the palette |
 | **Software and apps** | [0007](0007-discovered-software-is-advisory.md) discovered software is advisory · [0008](0008-app-leftovers-use-the-normal-removal-path.md) app leftovers use the normal path · [0010](0010-slimming-universal-apps.md) slimming is report-only · [0011](0011-app-bundles-and-support-folders.md) app bundles and support folders · [0017](0017-retire-deletes-by-program.md) Retire deletes by program |
 | **Commands and cleaning** | [0012](0012-five-commands.md) five commands · [0013](0013-reclaim-cleans-on-enter.md) reclaim cleans on Enter · [0014](0014-reclaim-system-cleanup.md) system locations, `.DS_Store`, `--yes` · [0015](0015-no-refresh-plan-apply-mcp-plans.md) no `refresh`, `apply` or MCP plans · [0018](0018-reclaim-lists-and-asks.md) `/reclaim` lists and asks |
-| **`macdoc ask`** | [0019](0019-ask-uses-a-swift-helper.md) the Swift helper · [0020](0020-ask-tools.md) four read-only tools · [0021](0021-ask-eval-suite.md) the eval suite · [0022](0022-ask-memory.md) chat memory · [0023](0023-ask-rescans-when-stale.md) rescan after 12 hours |
+| **`macdoc ask`** | [0019](0019-ask-uses-a-swift-helper.md) the Swift helper · [0020](0020-ask-tools.md) four read-only tools · [0021](0021-ask-eval-suite.md) the eval suite · [0022](0022-ask-memory.md) chat memory · [0023](0023-ask-rescans-when-stale.md) rescan after 12 hours · [0024](0024-ask-routes-first-and-small-talk.md) route first, small talk |
 
 ## How records change each other
 
@@ -30,7 +30,8 @@ flowchart LR
     A11[0011] --> A17
     A19[0019] --> A20[0020] --> A21[0021]
     A20 --> A22[0022]
-    A19 --> A23[0023]
+    A19 --> A23[0023] --> A24[0024]
+    A19 --> A24
 ```
 
 ## All records
@@ -60,4 +61,5 @@ Records keep the command names they were written with; [0012](0012-five-commands
 | [0020](0020-ask-tools.md) | `macdoc ask` may use four read-only lookups (a suggestion, projects, memory, growth) while it answers; arguments are checked, results cleaned, calls capped | Accepted; implemented |
 | [0021](0021-ask-eval-suite.md) | A dev-only eval suite for `macdoc ask`: fixture Macs, a trace of each answer, recorded helper conversations, and a live runner with a scorecard by category | Accepted; implemented |
 | [0022](0022-ask-memory.md) | The `/ask` chat remembers its last few answered questions (RAM only, cleared on quit, on a new scan and after 12 hours) so follow-ups like "why?" and "the second one" work | Accepted; implemented |
-| [0023](0023-ask-rescans-when-stale.md) | `macdoc ask` scans again first when the stored scan is over 12 hours old (the scan's time to live), and says so; a failed scan falls back to the old data with a warning | Accepted; implemented |
+| [0023](0023-ask-rescans-when-stale.md) | `macdoc ask` scans again first when the stored scan is over 12 hours old (the scan's time to live), and says so; a failed scan falls back to the old data with a warning | Accepted; implemented; point 2 amended by 0024 |
+| [0024](0024-ask-routes-first-and-small-talk.md) | `macdoc ask` routes a message before it reads anything; small talk goes to a separate chat mode (Dr. Mac, no data, no tools) and skips the scan, suggestions and disk check | Accepted; implemented |

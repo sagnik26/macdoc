@@ -1,6 +1,6 @@
 # 0023: `macdoc ask` scans again first when the stored scan is over 12 hours old
 
-**Status:** Accepted (owner decisions: scan whenever the data is stale, whatever the question; on a failed scan show the old data with a visible warning; no escape hatch; the dashboard's stale threshold is 12 hours too). Implemented. Amends point 1 of [ADR 0019](0019-ask-uses-a-swift-helper.md), which said `ask` never starts a scan. **Recorded in:** `internal/engine/overview.go` (`ScanTTL`, `LastScanAge`), `internal/cli/refresh.go`, `internal/cli/ask.go`, `internal/cli/inquiry.go`, `internal/ask/history.go`.
+**Status:** Accepted; point 2 amended by [ADR 0024](0024-ask-routes-first-and-small-talk.md): an off-topic message and small talk need no data, so they no longer trigger the rescan. (Owner decisions: scan whenever the data is stale, whatever the question; on a failed scan show the old data with a visible warning; no escape hatch; the dashboard's stale threshold is 12 hours too). Implemented. Amends point 1 of [ADR 0019](0019-ask-uses-a-swift-helper.md), which said `ask` never starts a scan. **Recorded in:** `internal/engine/overview.go` (`ScanTTL`, `LastScanAge`), `internal/cli/refresh.go`, `internal/cli/ask.go`, `internal/cli/inquiry.go`, `internal/ask/history.go`.
 
 ## Context
 
