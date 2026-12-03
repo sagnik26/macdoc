@@ -1,6 +1,6 @@
 # 0001: Only a person at a real terminal approves a removal
 
-**Status:** Accepted. **Recorded in:** `docs/SAFETY_MODEL.md` §1 (4) and §4.2.
+**Status:** Accepted. **Recorded in:** `docs/safety/safety-model.md` §1 (4) and §4.2.
 
 ## Context
 

@@ -1,8 +1,9 @@
 # Contributing to macdoc
 
 Thanks for helping. macdoc deletes files on people's Macs, so the rules below
-are strict on purpose. Read `docs/SAFETY_MODEL.md` and the decision records in `docs/adr/`
-before changing anything that removes, moves or runs commands.
+are strict on purpose. Read `docs/safety/safety-model.md` and the decision records in `docs/adr/`
+before changing anything that removes, moves or runs commands. `docs/README.md` indexes every
+doc, and `docs/architecture/` shows how the parts fit together.
 
 ## Ground rules
 
@@ -12,7 +13,7 @@ before changing anything that removes, moves or runs commands.
 - Removal always needs a person at a real terminal. Don't add `--yes` or any
   non-interactive bypass.
 - Output tone is neutral: say what is known, show what restoring costs, and
-  never use scare language (`docs/CLI_UX.md` §3).
+  never use scare language (`docs/product/cli-ux.md` §3).
 
 ## Before you open a pull request
 
@@ -28,7 +29,7 @@ make cover      # coverage across packages
 
 ## Adding a recipe
 
-Each recipe needs three tests (see `docs/RECIPE_CATALOG.md` §3):
+Each recipe needs three tests (see `docs/safety/recipe-catalog.md` §3):
 
 1. a **positive** test: the recipe finds the real target;
 2. a **look-alike negative** test: a similar but different folder is not touched;

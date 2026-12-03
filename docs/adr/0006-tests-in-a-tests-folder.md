@@ -1,6 +1,6 @@
 # 0006: Each package keeps its tests in `internal/<pkg>/tests/`
 
-**Status:** Accepted; the layout is under review. **Recorded in:** `docs/DEVELOPMENT_PLAN.md` §3 ("Test layout"), commit `9a8705b`.
+**Status:** Accepted; the layout is under review. **Recorded in:** `AGENTS.md` ("Working here"), commit `9a8705b`.
 
 ## Context
 
@@ -12,7 +12,7 @@ Tests go in `internal/<pkg>/tests/*_test.go`, `package tests`. Plain `go test -c
 
 ## What it costs (measured)
 
-`docs/experiments/S3-test-only-exports`: 263 of 627 exported identifiers (42%) are referenced from outside their own package only by tests, because black-box tests can reach only exported names. Most are in `cli` (77 of 79), `recipes` (58 of 80) and `probe` (22 of 39). Everything is under `internal/`, so none is a public API; the cost is documentation and lint noise and unclear intent, not an API commitment.
+`docs/development/experiments/S3-test-only-exports`: 263 of 627 exported identifiers (42%) are referenced from outside their own package only by tests, because black-box tests can reach only exported names. Most are in `cli` (77 of 79), `recipes` (58 of 80) and `probe` (22 of 39). Everything is under `internal/`, so none is a public API; the cost is documentation and lint noise and unclear intent, not an API commitment.
 
 A same-directory `package x_test` would not change this, because it is also black-box. Only white-box tests (`package x`, beside the code) let those names become unexported, and that is a larger rewrite of the tests.
 

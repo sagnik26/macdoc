@@ -1,6 +1,6 @@
 # 0005: Sizes come from allocated blocks (`st_blocks`)
 
-**Status:** **Accepted for change, in stages** (owner decision, 2026-11-06). The evidence below shows the current method is wrong for APFS clones. Stage 1 adds a private-size column filled from the bulk read and leaves `bytes` as it is; stage 2 shows reclaimable as private size and costs plans with it (built, see below); stage 3 shows a range for a suggestion whose files share space (built, see below). **Recorded in:** `internal/scanner/scanner.go`; `docs/DEVELOPMENT_PLAN.md` line 155 ("APFS clones: can't be detected cheaply").
+**Status:** **Accepted for change, in stages** (owner decision, 2026-11-06). The evidence below shows the current method is wrong for APFS clones. Stage 1 adds a private-size column filled from the bulk read and leaves `bytes` as it is; stage 2 shows reclaimable as private size and costs plans with it (built, see below); stage 3 shows a range for a suggestion whose files share space (built, see below). **Recorded in:** `internal/scanner/scanner.go`.
 
 ## Context
 
@@ -8,7 +8,7 @@ The scanner measures every file as `st_blocks * 512`, the bytes allocated to it,
 
 ## What was measured
 
-On a throwaway APFS volume (`docs/experiments/S1-apfs-private-size`), comparing predictions with the kernel's own free-space change after deleting:
+On a throwaway APFS volume (`docs/development/experiments/S1-apfs-private-size`), comparing predictions with the kernel's own free-space change after deleting:
 
 - `st_blocks` is right when nothing is shared, and wrong for clones: it reported 64 MB for a clone whose deletion frees 0, 64 MB for a clone with 8 MB of its own data, and 192 MB for three clones that free 64 MB together.
 - The macOS SDK returns `ATTR_CMNEXT_PRIVATESIZE` (bytes freed if this file were deleted), a clone ID and a clone reference count through `getattrlist` and `getattrlistbulk`, so the claim that clones cannot be detected cheaply is false. Private size was exact for every single-file case except hardlinks.

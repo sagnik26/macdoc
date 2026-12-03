@@ -1,6 +1,6 @@
 # 0008: Removing an app's leftover data uses the normal removal path
 
-**Status:** Accepted (owner decision, 2026-11-14) for leftovers going through the normal path. Implemented: the `apps.leftovers` recipe and `no_installed_app` precondition, the `apps.user_bundle` recipe (apps in `~/Applications`, `app_bundle_not_running`), and `apps.launch_agent_unload` / `apps.launch_agent_file` for background items whose program is gone (`launchctl remove <label>`, since a native `{id}` can't hold the `/` that `bootout` needs). Bundles in `/Applications` and Application Support leftovers were decided later in ADR 0011. **Recorded in:** `internal/recipes/catalog/apps.yaml`, `internal/recipes/leftovers.go`, `internal/precond`, `docs/RECIPE_CATALOG.md`.
+**Status:** Accepted (owner decision, 2026-11-14) for leftovers going through the normal path. Implemented: the `apps.leftovers` recipe and `no_installed_app` precondition, the `apps.user_bundle` recipe (apps in `~/Applications`, `app_bundle_not_running`), and `apps.launch_agent_unload` / `apps.launch_agent_file` for background items whose program is gone (`launchctl remove <label>`, since a native `{id}` can't hold the `/` that `bootout` needs). Bundles in `/Applications` and Application Support leftovers were decided later in ADR 0011. **Recorded in:** `internal/recipes/catalog/apps.yaml`, `internal/recipes/leftovers.go`, `internal/precond`, `docs/safety/recipe-catalog.md`.
 
 ## Context
 

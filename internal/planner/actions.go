@@ -57,7 +57,7 @@ type Result struct {
 }
 
 // Perform runs every action in order with p. A failed item doesn't stop the
-// others (docs/SAFETY_MODEL.md §4.3 step 6).
+// others (docs/safety/safety-model.md §4.3 step 6).
 func Perform(plan model.Plan, p Performer) []Result {
 	acts := Actions(plan)
 	out := make([]Result, len(acts))

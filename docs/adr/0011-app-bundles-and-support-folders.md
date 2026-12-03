@@ -1,6 +1,6 @@
 # 0011: App bundles in /Applications and Application Support leftovers
 
-**Status:** Accepted (owner decision, 2026-11-14, both questions answered yes). Supersedes the "`/Applications` stays protected" and "Application Support is left out" parts of ADR 0008 and the matching line in ADR 0009. Implemented. **Recorded in:** `internal/safety/safety.go` (`AppsPattern`, `SetAppsFolder`), `internal/recipes/load.go`, `internal/recipes/leftovers.go`, `internal/recipes/catalog/apps.yaml`, `docs/SAFETY_MODEL.md` §3, `docs/RECIPE_CATALOG.md`.
+**Status:** Accepted (owner decision, 2026-11-14, both questions answered yes). Supersedes the "`/Applications` stays protected" and "Application Support is left out" parts of ADR 0008 and the matching line in ADR 0009. Implemented. **Recorded in:** `internal/safety/safety.go` (`AppsPattern`, `SetAppsFolder`), `internal/recipes/load.go`, `internal/recipes/leftovers.go`, `internal/recipes/catalog/apps.yaml`, `docs/safety/safety-model.md` §3, `docs/safety/recipe-catalog.md`.
 
 ## Context
 
@@ -8,7 +8,7 @@ ADR 0008 let macdoc remove leftovers and apps in `~/Applications` but left two q
 
 ## Decision
 
-1. **One exception to rule 6 and `docs/SAFETY_MODEL.md` §3.** `/Applications/<Name>.app`, exactly one level below `/Applications`, may be a cleanup target. It is allowed by one pattern, `safety.AppsPattern` (`/Applications/*.app`), and only by a RISKY quarantine recipe, `apps.system_bundle`, so each app needs its own typed/y confirmation. The pattern must not be widened.
+1. **One exception to rule 6 and `docs/safety/safety-model.md` §3.** `/Applications/<Name>.app`, exactly one level below `/Applications`, may be a cleanup target. It is allowed by one pattern, `safety.AppsPattern` (`/Applications/*.app`), and only by a RISKY quarantine recipe, `apps.system_bundle`, so each app needs its own typed/y confirmation. The pattern must not be widened.
 2. The detector and `CheckTarget` both refuse: Apple apps (`com.apple.*`), Mac App Store apps (`Contents/_MASReceipt`), symlinks, and bundles the user neither owns nor can write to as a group. The precondition `app_bundle_not_running` is checked right before the move. Restore puts the bundle back through the same check.
 3. A root-owned bundle that the system refuses to move fails cleanly: the item is skipped and audited. There is no privileged path and no `sudo` for this (ADR 0009 is not extended).
 4. Everything else in `/Applications`, anything deeper, and every other protected root stays protected.

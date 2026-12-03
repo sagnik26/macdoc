@@ -87,7 +87,7 @@ func LoadFS(fsys fs.FS, dir string) (*Catalog, error) {
 }
 
 // NativeArgvAllowed is the exact allow-list of native argvs
-// (docs/SAFETY_MODEL.md §5: recipes pin exact argv). "{id}" is literal here
+// (docs/safety/safety-model.md §5: recipes pin exact argv). "{id}" is literal here
 // and stands for Finding.NativeArg. Anything else is rejected, so no recipe
 // can run code through a tool, touch Docker volumes or wipe everything a tool
 // owns.
@@ -486,7 +486,7 @@ var protectedNameSamples = []string{".git", ".env", ".env.local", "x.sqlite", "x
 const appleContainers = "library/containers/com.apple.*"
 
 // LintAllowProtected rejects an allow pattern that could match a protected
-// path (docs/SAFETY_MODEL.md §5): one whose leading components could match a
+// path (docs/safety/safety-model.md §5): one whose leading components could match a
 // home-relative protected root, or a folder inside or containing one; one
 // whose first two components below "~" are both wildcards; or one whose final
 // component could match a protected name. Matching is case-insensitive. A

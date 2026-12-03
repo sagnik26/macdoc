@@ -1,6 +1,6 @@
 # 0010: macdoc reports slimmable universal apps and never removes slices
 
-**Status:** Accepted (decision from experiment S6, 2026-11-14). **Recorded in:** `docs/experiments/slim-universal-apps.md`, `docs/plans/mole-gaps.md` phase 7.
+**Status:** Accepted (decision from experiment S6, 2026-11-14). **Recorded in:** `docs/development/experiments/slim-universal-apps.md`.
 
 ## Context
 

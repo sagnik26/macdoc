@@ -1,4 +1,4 @@
-# Local AI models (docs/RECIPE_CATALOG.md §2). hf.cache_detached_revisions
+# Local AI models (docs/safety/recipe-catalog.md §2). hf.cache_detached_revisions
 # and ai.duplicate_models are not in this phase.
 
 - id: ollama.model

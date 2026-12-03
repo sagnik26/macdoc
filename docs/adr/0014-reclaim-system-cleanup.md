@@ -1,6 +1,6 @@
 # 0014: `reclaim` may clean system locations, sweep `.DS_Store` and run with `--yes`, under named limits
 
-**Status:** Accepted (owner decision, 2026-11-18). **Implemented: all five clauses.** It took over the sudo rules of ADR 0009 (retired by [ADR 0015](0015-no-refresh-plan-apply-mcp-plans.md)) and supersedes `AGENTS.md` rules 3, 4 and 6, and `docs/SAFETY_MODEL.md` §3 only for items `macdoc reclaim` offers; every other command keeps the old rules. Each numbered clause stands alone, so the owner can accept, change or drop any one of them.
+**Status:** Accepted (owner decision, 2026-11-18). **Implemented: all five clauses.** It took over the sudo rules of ADR 0009 (retired by [ADR 0015](0015-no-refresh-plan-apply-mcp-plans.md)) and supersedes `AGENTS.md` rules 3, 4 and 6, and `docs/safety/safety-model.md` §3 only for items `macdoc reclaim` offers; every other command keeps the old rules. Each numbered clause stands alone, so the owner can accept, change or drop any one of them.
 
 ## Context
 

@@ -120,7 +120,7 @@ type Source struct {
 	// out, because it pulls the small model into talking about space.
 	Space bool
 	// History is what this chat remembers of its earlier answered questions
-	// (docs/ASK_MEMORY.md). Nil outside the dashboard's chat.
+	// (docs/architecture/ask-memory.md). Nil outside the dashboard's chat.
 	History History
 	// ScanID is the scan these suggestions come from; a remembered turn from
 	// another scan is dropped. Empty skips that check.

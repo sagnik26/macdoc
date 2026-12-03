@@ -37,7 +37,7 @@ type Theme struct {
 // background. Terminals with fewer colors get the nearest one (see Theme.c).
 type duo struct{ dark, light string }
 
-// The palette is docs/DESIGN_SYSTEM.md section 3. The chrome tokens (brand,
+// The palette is docs/product/design-system.md section 3. The chrome tokens (brand,
 // accent, selection, title chip, gradient) are the macdoc look. The semantic
 // colors (SAFE, CAUTION, RISKY, errors, info) carry meaning and are chosen to go
 // with it: the neon mint, soft yellow and coral of the Bubbles README, deeper on a

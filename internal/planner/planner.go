@@ -1,5 +1,5 @@
 // Package planner turns opportunity IDs (never paths) into a sealed,
-// expiring dry-run plan (docs/SAFETY_MODEL.md §4.1). It is read-only apart
+// expiring dry-run plan (docs/safety/safety-model.md §4.1). It is read-only apart
 // from writing plan files into macdoc's own state directory: it can't
 // delete, move or run anything. internal/executor (Phase 6) acts only on
 // plans that pass Verify.

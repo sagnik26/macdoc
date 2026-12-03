@@ -1,6 +1,6 @@
 # 0007: Discovered software is advisory until a recipe matches it
 
-**Status:** Accepted (owner decision, 2026-11-13). Implemented: discovery and attribution (`internal/inventory`), the store snapshot (migration 7), `macdoc doctor software`, the overview and Space summaries, and the `match:` field (`docs/RECIPE_CATALOG.md`). Discovery also finds programs on `PATH` (`tool:` matches), and a recipe's toolchain is derived from its match through the `familyOf` table (see `docs/RECIPE_CATALOG.md`). **Recorded in:** `internal/inventory`, `docs/RECIPE_CATALOG.md`, `docs/SAFETY_MODEL.md` §4.
+**Status:** Accepted (owner decision, 2026-11-13). Implemented: discovery and attribution (`internal/inventory`), the store snapshot (migration 7), `macdoc doctor software`, the overview and Space summaries, and the `match:` field (`docs/safety/recipe-catalog.md`). Discovery also finds programs on `PATH` (`tool:` matches), and a recipe's toolchain is derived from its match through the `familyOf` table (see `docs/safety/recipe-catalog.md`). **Recorded in:** `internal/inventory`, `docs/safety/recipe-catalog.md`, `docs/safety/safety-model.md` §4.
 
 ## Context
 

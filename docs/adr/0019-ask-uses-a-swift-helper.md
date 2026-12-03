@@ -1,6 +1,6 @@
 # 0019: `macdoc ask` answers with Apple's on-device model through a small Swift helper
 
-**Status:** Accepted (ticket "`macdoc ask`: why the Mac is full"). Implemented; extended by [ADR 0020](0020-ask-tools.md) (read-only lookups). **Recorded in:** `internal/ask`, `internal/cli/ask.go`, `helper/ask/main.swift`, `scripts/helper.sh`, `schema/ask.json`, `docs/COMMANDS.md`.
+**Status:** Accepted (ticket "`macdoc ask`: why the Mac is full"). Implemented; extended by [ADR 0020](0020-ask-tools.md) (read-only lookups). **Recorded in:** `internal/ask`, `internal/cli/ask.go`, `helper/ask/main.swift`, `scripts/helper.sh`, `schema/ask.json`, `docs/product/commands.md`.
 
 ## Context
 

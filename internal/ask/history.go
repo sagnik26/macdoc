@@ -11,7 +11,7 @@ import (
 	"github.com/sagnik26/macdoc/internal/textsafe"
 )
 
-// The limits of the chat's memory (docs/ASK_MEMORY.md). It is about a
+// The limits of the chat's memory (docs/architecture/ask-memory.md). It is about a
 // kilobyte of RAM: the last MaxTurns answered questions, cut short, and never
 // written anywhere.
 const (

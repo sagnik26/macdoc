@@ -1,6 +1,6 @@
 # 0015: No `refresh`, no `apply` or `/plan`, and no MCP plan tools: macdoc cleans, asks, or only suggests
 
-**Status:** Accepted (owner decision, 2026-11-24). Implemented. It supersedes the command set of [ADR 0012](0012-five-commands-and-one-apply.md) and retires [ADR 0009](0009-privileged-maintenance-steps.md) (its general rules now live in [ADR 0014](0014-reclaim-system-cleanup.md)). **Recorded in:** `internal/cli`, `internal/mcp`, `internal/recipes/catalog`, `internal/executor/privileged.go`, `AGENTS.md`, `docs/SAFETY_MODEL.md`.
+**Status:** Accepted (owner decision, 2026-11-24). Implemented. It supersedes the command set of [ADR 0012](0012-five-commands-and-one-apply.md) and retires [ADR 0009](0009-privileged-maintenance-steps.md) (its general rules now live in [ADR 0014](0014-reclaim-system-cleanup.md)). **Recorded in:** `internal/cli`, `internal/mcp`, `internal/recipes/catalog`, `internal/executor/privileged.go`, `AGENTS.md`, `docs/safety/safety-model.md`.
 
 ## Context
 

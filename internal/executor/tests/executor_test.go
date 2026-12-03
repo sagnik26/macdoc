@@ -24,8 +24,8 @@ import (
 	"github.com/sagnik26/macdoc/internal/store"
 )
 
-// Every executor test runs inside MACDOC_SANDBOX (docs/DEVELOPMENT_PLAN.md
-// Phase 6): TestMain creates one if it isn't set, and refuses to run with an
+// Every executor test runs inside MACDOC_SANDBOX (AGENTS.md, "Never, on
+// this machine"): TestMain creates one if it isn't set, and refuses to run with an
 // invalid one. Fixture homes are folders inside it.
 func TestMain(m *testing.M) {
 	if os.Getenv(crashEnv) != "" {

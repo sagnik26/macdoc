@@ -27,7 +27,7 @@ type ctxDoc struct {
 	ByCategory  []ctxCategory     `json:"reclaimable_by_category,omitempty"`
 	Lookups     map[string]string `json:"lookups,omitempty"`
 	Suggestions []ctxSuggestion   `json:"suggestions"`
-	// Earlier is what the chat remembers (docs/ASK_MEMORY.md): background for
+	// Earlier is what the chat remembers (docs/architecture/ask-memory.md): background for
 	// words like "it", never a source of facts.
 	Earlier []ctxTurn `json:"earlier_in_this_chat,omitempty"`
 	Note    string    `json:"note"`

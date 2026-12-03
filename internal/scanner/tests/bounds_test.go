@@ -14,7 +14,7 @@ import (
 )
 
 // These tests cover the range Measure returns for one folder (ADR 0005,
-// stage 3). The scenarios mirror docs/experiments/S1-apfs-private-size/
+// stage 3). The scenarios mirror docs/development/experiments/S1-apfs-private-size/
 // dirtest.py with real APFS clones. The true freed amount comes from how each
 // tree is built (which files hold their own data), and every test requires
 // lower <= truth <= upper. Free-space measurement on the shared Data volume

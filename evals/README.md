@@ -1,7 +1,7 @@
 # Evals for `macdoc ask`
 
 A dev-only tool ([ADR 0021](../docs/adr/0021-ask-eval-suite.md)). It is not shipped and `macdoc` doesn't know about it.
-The full guide (how to test it, and how to add cases, fixtures, categories, checks and recordings) is [docs/ASK_EVALS.md](../docs/ASK_EVALS.md).
+The full guide (how to test it, and how to add cases, fixtures, categories, checks and recordings) is [docs/development/ask-evals.md](../docs/development/ask-evals.md).
 
 ```
 evals/testdata/fixtures/   four fake Macs (JSON); no real disk is read

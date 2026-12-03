@@ -44,7 +44,7 @@ importcheck:
 forbidcheck:
 	./scripts/forbidden.sh
 
-# Every test that docs/THREAT_MODEL.md names must still exist.
+# Every test that docs/safety/threat-model.md names must still exist.
 threatcheck:
 	./scripts/threats.sh
 

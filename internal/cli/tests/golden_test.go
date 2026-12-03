@@ -22,7 +22,7 @@ import (
 )
 
 // Golden snapshots of what the dashboard draws. They are the safety net for the
-// Charm v2 migration (docs/UI_MIGRATION_PLAN.md): the plain-layout files must
+// Charm v2 migration (docs/adr/0016-charm-v2-and-terminal-palette.md): the plain-layout files must
 // stay byte-identical through Phase 1, and the color files change only when a
 // phase says the look changes. Update them on purpose with
 //

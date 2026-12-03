@@ -1,6 +1,6 @@
 // Package sandbox implements MACDOC_SANDBOX: when set, the executor must
 // refuse to touch any path outside the sandbox directory. Used for all
-// executor tests and for development (docs/DEVELOPMENT_PLAN.md Phase 0).
+// executor tests and for development (AGENTS.md, "Never, on this machine").
 //
 // The sandbox fails closed: a sandbox that is set but unusable refuses every
 // path, and never falls back to the real filesystem.

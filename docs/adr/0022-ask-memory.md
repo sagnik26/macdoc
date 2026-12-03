@@ -1,6 +1,6 @@
 # 0022: The `/ask` chat remembers its last few questions, in memory only
 
-**Status:** Accepted (owner decisions: dashboard only, 3 turns kept and 2 shown, cleared on quit and on a new scan, silent). Implemented. Extends [ADR 0020](0020-ask-tools.md). **Recorded in:** `internal/ask/history.go`, `internal/ask/followup.go`, `internal/ask/ask.go`, `internal/ask/context.go`, `internal/cli/inquiry.go`, `helper/ask/main.swift`. The full design, including its limitations, is in [docs/ASK_MEMORY.md](../ASK_MEMORY.md).
+**Status:** Accepted (owner decisions: dashboard only, 3 turns kept and 2 shown, cleared on quit and on a new scan, silent). Implemented. Extends [ADR 0020](0020-ask-tools.md). **Recorded in:** `internal/ask/history.go`, `internal/ask/followup.go`, `internal/ask/ask.go`, `internal/ask/context.go`, `internal/cli/inquiry.go`, `helper/ask/main.swift`. The full design, including its limitations, is in [docs/architecture/ask-memory.md](../architecture/ask-memory.md).
 
 ## Context
 
@@ -19,7 +19,7 @@ Every question was answered alone. "Why?", "what about the second one?" and "is 
 ## Consequences
 
 - A follow-up works in the chat, and nothing about safety loosens: `ask` still only advises, every ID is still checked against macdoc's own suggestions, and a request to delete or clean is still refused with or without history.
-- The follow-up rule is keyword based and English only, like the router. The limits are listed in section 8 of `docs/ASK_MEMORY.md`.
+- The follow-up rule is keyword based and English only, like the router. The limits are listed in section 8 of `docs/architecture/ask-memory.md`.
 - The helper instruction and the context changed, so recordings of conversations that had history would need re-recording; first-question recordings are unchanged.
 
 ## Tests

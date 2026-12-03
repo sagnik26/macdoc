@@ -1,4 +1,4 @@
-# Homebrew (docs/RECIPE_CATALOG.md §2). Both detectors run brew's own
+# Homebrew (docs/safety/recipe-catalog.md §2). Both detectors run brew's own
 # dry-run (the dry_run_argv below) and parse its output.
 
 - id: brew.cleanup

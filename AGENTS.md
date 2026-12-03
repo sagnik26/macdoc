@@ -13,7 +13,7 @@ Rules for AI coding agents working in this repository. People should read [CONTR
 
 ## The rules the code depends on
 
-The reasoning is in [docs/SAFETY_MODEL.md](docs/SAFETY_MODEL.md), [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) and [docs/adr/](docs/adr/README.md). If a task seems to need breaking one, stop and ask.
+The docs are indexed in [docs/README.md](docs/README.md); how the code fits together is in [docs/architecture/overview.md](docs/architecture/overview.md). The reasoning is in [docs/safety/safety-model.md](docs/safety/safety-model.md), [docs/safety/threat-model.md](docs/safety/threat-model.md) and [docs/adr/](docs/adr/README.md). If a task seems to need breaking one, stop and ask.
 
 1. Only `internal/executor` may delete, move or run mutating commands ([ADR 0003](docs/adr/0003-executor-is-the-only-mutator.md)). `internal/mcp`, `internal/engine` and `internal/planner` must never import it. Never loosen the import and forbidden-call guards.
 2. Plans and tools take opportunity IDs, never paths ([ADR 0002](docs/adr/0002-ids-not-paths.md)). No command, flag or MCP tool may accept a path as a cleanup target.
@@ -22,7 +22,7 @@ The reasoning is in [docs/SAFETY_MODEL.md](docs/SAFETY_MODEL.md), [docs/THREAT_M
    The one exception is the dashboard's Retire tab ([ADR 0017](docs/adr/0017-retire-deletes-by-program.md)): Enter on a program, then Delete or Cancel, deletes its app bundle and its attributed data folders through one built-in `retire.program` entry (`planner.RetireRecipe`) that allows exactly those paths. It is dashboard-only at a real terminal, takes no path from the person, never runs from a Claude plan, `reclaim` or `--yes`, and the protected paths and every re-check still apply.
    `reclaim` never lists an installed app's bundle (`apps.user_bundle`, `apps.system_bundle`); those are for `retire` and the scan view. Removing an app's leftover data is a recipe like any other ([ADR 0008](docs/adr/0008-app-leftovers-use-the-normal-removal-path.md)). Only `/Applications/<Name>.app` and Application Support leftovers are added, by RISKY recipes ([ADR 0011](docs/adr/0011-app-bundles-and-support-folders.md)). If the installed-app list can't be read, offer nothing.
 5. Re-validate every item immediately before acting. On a mismatch, skip and audit; never "fix up" a target.
-6. Protected paths are never touched (`docs/SAFETY_MODEL.md` §3). Configured protection can only add to the built-in list. The one exception is `/Applications/<Name>.app` one level down, through `safety.AppsPattern` and a RISKY quarantine recipe ([ADR 0011](docs/adr/0011-app-bundles-and-support-folders.md)); never widen `safety.AppsPattern`. The other exception is the `.DS_Store` sweep (`system.ds_store`, method `sweep`): exact file name only, CAUTION, never in a Claude plan ([ADR 0014](docs/adr/0014-reclaim-system-cleanup.md) §4).
+6. Protected paths are never touched (`docs/safety/safety-model.md` §3). Configured protection can only add to the built-in list. The one exception is `/Applications/<Name>.app` one level down, through `safety.AppsPattern` and a RISKY quarantine recipe ([ADR 0011](docs/adr/0011-app-bundles-and-support-folders.md)); never widen `safety.AppsPattern`. The other exception is the `.DS_Store` sweep (`system.ds_store`, method `sweep`): exact file name only, CAUTION, never in a Claude plan ([ADR 0014](docs/adr/0014-reclaim-system-cleanup.md) §4).
 7. Every number a person sees is measured, tool-reported, estimated or unknown. Never show unknown as zero.
 
 ## The MCP server
@@ -39,7 +39,7 @@ The reasoning is in [docs/SAFETY_MODEL.md](docs/SAFETY_MODEL.md), [docs/THREAT_M
 - Tests live in `internal/<pkg>/tests/` (`package tests`), not beside the code ([ADR 0006](docs/adr/0006-tests-in-a-tests-folder.md)). Plain `go test -cover` reports 0% under this layout; use `make cover`.
 - Name each file with one word that says what it does, with no underscores or joined words (`apply.go`, not `apply_cmd.go` or `applycmd.go`). A test file is the same word plus `_test`. A name with an underscore can be read by Go as a build constraint and silently dropped (`_linux.go`, `_arm64.go`); a single word never is.
 - Every path-dependent function takes a home or root override so tests can use fixtures. External commands go through `platform.Runner`.
-- A new recipe needs a positive test, a look-alike negative test and a precondition-failure test (`docs/RECIPE_CATALOG.md` §3).
+- A new recipe needs a positive test, a look-alike negative test and a precondition-failure test (`docs/safety/recipe-catalog.md` §3).
 - A new exported name needs a doc comment that starts with its name. New code is held to the complexity limits in `.golangci.yml`.
 - If code and a document disagree, stop and ask. Update the document in the same change when a design changes.
 

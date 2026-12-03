@@ -1,6 +1,6 @@
 # 0002: Plans and tools take opportunity IDs, never paths
 
-**Status:** Accepted. **Recorded in:** `docs/SAFETY_MODEL.md` §1 (2), `docs/DEVELOPMENT_PLAN.md` §2 rule 3.
+**Status:** Accepted. **Recorded in:** `docs/safety/safety-model.md` §1 (2), `AGENTS.md` rule 2.
 
 ## Context
 

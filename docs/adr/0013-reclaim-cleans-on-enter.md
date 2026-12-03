@@ -1,10 +1,10 @@
 # 0013: `reclaim` cleans on a single Enter
 
-**Status:** Accepted (owner decision, 2026-11-16; amended 2026-11-16 to add a risk-type chooser). Relaxes, for SAFE items by default, the typed plan code that ADR 0012 kept for `apply`; it changes no other safety rule. **Recorded in:** `internal/cli`, `docs/SAFETY_MODEL.md` §4.2, `docs/CLI_UX.md`, `README.md`.
+**Status:** Accepted (owner decision, 2026-11-16; amended 2026-11-16 to add a risk-type chooser). Relaxes, for SAFE items by default, the typed plan code that ADR 0012 kept for `apply`; it changes no other safety rule. **Recorded in:** `internal/cli`, `docs/safety/safety-model.md` §4.2, `docs/product/cli-ux.md`, `README.md`.
 
 ## Context
 
-`reclaim` only listed suggestions. Getting space back meant a second command (`apply --safe`) and a typed plan code, which is more ceremony than the work deserves for caches that rebuild on demand. The owner wants `reclaim` to feel like a one-step cleaner. The dashboard already has a precedent: since 2026-10-28 SAFE and CAUTION items are removed after a second Enter and only RISKY items need typing (`docs/SAFETY_MODEL.md` §4.2).
+`reclaim` only listed suggestions. Getting space back meant a second command (`apply --safe`) and a typed plan code, which is more ceremony than the work deserves for caches that rebuild on demand. The owner wants `reclaim` to feel like a one-step cleaner. The dashboard already has a precedent: since 2026-10-28 SAFE and CAUTION items are removed after a second Enter and only RISKY items need typing (`docs/safety/safety-model.md` §4.2).
 
 ## Decision
 

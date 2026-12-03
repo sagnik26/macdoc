@@ -61,7 +61,7 @@ type askState struct {
 	turns []askTurn
 	input textinput.Model
 	back  int // lines scrolled up from the newest
-	// history is what the chat remembers for follow-ups (docs/ASK_MEMORY.md):
+	// history is what the chat remembers for follow-ups (docs/architecture/ask-memory.md):
 	// in memory only, emptied when a new scan loads, gone when you quit.
 	history ask.History
 }

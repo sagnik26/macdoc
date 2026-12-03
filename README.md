@@ -78,7 +78,7 @@ macdoc log                       # What macdoc has already changed
 macdoc log --json
 ```
 
-Flags, examples, configuration, and the launchers are in [docs/COMMANDS.md](docs/COMMANDS.md).
+Flags, examples, configuration, and the launchers are in [docs/product/commands.md](docs/product/commands.md).
 
 <details>
 <summary><strong>Other install options</strong></summary>
@@ -124,7 +124,7 @@ macdoc can remove files. It checks the path, refuses protected places, and asks 
 - Administrator steps run only through the system password prompt, from the system-cleanup list, each with its own confirmation, and never from an assistant
 - Every change is in `macdoc log`
 
-The boundaries and the tests that guard them are in [SECURITY.md](SECURITY.md), [docs/SAFETY_MODEL.md](docs/SAFETY_MODEL.md), and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+The boundaries and the tests that guard them are in [SECURITY.md](SECURITY.md), [docs/safety/safety-model.md](docs/safety/safety-model.md), and [docs/safety/threat-model.md](docs/safety/threat-model.md).
 
 ## Configuration
 
@@ -134,7 +134,7 @@ macdoc runs without a config file. Settings can only make it stricter or change 
 - `macdoc config set plan_minutes 60` keeps an internal plan valid longer (default 30)
 - `macdoc config hide <id>` stops listing a kind of suggestion. `macdoc config unhide <recipe id>` brings it back. In the dashboard, `x` on a suggestion does the same
 
-Timeouts and Full Disk Access are in [docs/COMMANDS.md](docs/COMMANDS.md#configuration).
+Timeouts and Full Disk Access are in [docs/product/commands.md](docs/product/commands.md#configuration).
 
 ```bash
 MACDOC_TIMEOUT=30 macdoc scan
@@ -198,7 +198,7 @@ In the dashboard, Enter on the Space tab opens the same scan as a folder tree: `
 <details>
 <summary><strong>JSON</strong></summary>
 
-Every command supports `--json`. The shapes are frozen in [`schema/`](schema/).
+Every command supports `--json`. The shapes are frozen in [`schema/`](schema).
 
 - `macdoc vitals --json` is one status snapshot
 - `macdoc vitals --watch --interval 2s --json` is newline-delimited JSON
@@ -253,7 +253,7 @@ Thanks to everyone who helped: the [contributors](https://github.com/sagnik26/ma
 - If macdoc helped you, give it a star and [share it](https://github.com/sagnik26/macdoc)
 - Open an [issue](https://github.com/sagnik26/macdoc/issues) for anything that looks wrong or unsafe
 - For a security problem, follow [SECURITY.md](SECURITY.md) instead of opening a public issue
-- Design notes, the recipe catalog, and the decision records are under [docs/](docs/ARCHITECTURE.md). The long command write-up is [docs/COMMANDS.md](docs/COMMANDS.md)
+- All documentation is indexed in [docs/README.md](docs/README.md): the product docs, the [architecture](docs/architecture/overview.md) and its data flows, the safety model, the decision records and the release guide. The long command write-up is [docs/product/commands.md](docs/product/commands.md)
 
 ## License
 

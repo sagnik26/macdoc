@@ -15,7 +15,7 @@ import (
 )
 
 // These tests cover the private size a scan carries per node (ADR 0005,
-// stage 1). They mirror docs/experiments/S1-apfs-private-size/dirtest.py
+// stage 1). They mirror docs/development/experiments/S1-apfs-private-size/dirtest.py
 // with real APFS clones made by cp -c, and skip where the filesystem cannot
 // clone. They never claim more than the lower bound the experiment proved.
 

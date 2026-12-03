@@ -11,7 +11,7 @@ import (
 	"github.com/sagnik26/macdoc/internal/model"
 )
 
-// Text charts (docs/DESIGN_SYSTEM.md 4.10): a terminal draws in blocks, so a chart is a
+// Text charts (docs/product/design-system.md 4.10): a terminal draws in blocks, so a chart is a
 // row of colored cells with a legend. They use only sizes macdoc has measured.
 
 // Segment is one part of a stacked bar.

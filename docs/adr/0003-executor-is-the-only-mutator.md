@@ -1,6 +1,6 @@
 # 0003: Only `internal/executor` may change files or run mutating commands
 
-**Status:** Accepted. **Recorded in:** `docs/DEVELOPMENT_PLAN.md` §2 rule 2, `docs/SAFETY_MODEL.md` §4.4.
+**Status:** Accepted. **Recorded in:** `AGENTS.md` rule 1, `docs/safety/safety-model.md` §4.4.
 
 ## Context
 

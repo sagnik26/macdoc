@@ -1,6 +1,6 @@
 # 0004: A quarantine move is deleted right away so the space is freed
 
-**Status:** Accepted. Owner decision of 2026-10-28; originally items were held in quarantine for 7 days. **Recorded in:** `README.md` ("Decisions locked"), `docs/SAFETY_MODEL.md` §1 (6) and §4.6.
+**Status:** Accepted. Owner decision of 2026-10-28; originally items were held in quarantine for 7 days. **Recorded in:** `README.md` ("Decisions locked"), `docs/safety/safety-model.md` §1 (6) and §4.6.
 
 ## Context
 
