@@ -58,10 +58,10 @@ type askTurn struct {
 	err      error
 	// scanning is set while macdoc scans before it answers; cancel stops it
 	// (the question is then answered from the older scan, with a warning).
-	scanning bool
-	scanAge  string
-	files    int64
-	cancel   context.CancelFunc
+	scanning  bool
+	scanAge   string
+	files     int64
+	cancel    context.CancelFunc
 	scanStart time.Time
 	skipped   bool // esc stopped the scan
 	// steps are what macdoc has done for this answer so far, in order.
@@ -156,6 +156,10 @@ func (m TuiModel) askStepped(msg AskStepMsg) (tea.Model, tea.Cmd) {
 	now := time.Now()
 	j := slices.IndexFunc(t.steps, func(s turnStep) bool { return s.Key == msg.Step.Key })
 	switch {
+	case msg.Step.Done && msg.Step.Transient:
+		if j >= 0 { // shown only while it ran: it goes away now
+			t.steps = slices.Delete(t.steps, j, j+1)
+		}
 	case j < 0:
 		ts := turnStep{Step: msg.Step, start: now}
 		if msg.Step.Done {

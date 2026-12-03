@@ -2,6 +2,7 @@ package ask
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -31,6 +32,10 @@ type Route struct {
 	IDs []string
 }
 
+// consentOpener is the optional "ok", "yes", "sure" or "please" (any of them,
+// in any order) a consent may start with: "ok do it", "yes, please go ahead".
+const consentOpener = `(?:(?:ok|okay|yes|yeah|yep|yup|sure|alright|fine|please|just|now)[ ,!.]+)*`
+
 // RoutedCall is one lookup macdoc runs for the model.
 type RoutedCall struct {
 	Tool string
@@ -38,7 +43,13 @@ type RoutedCall struct {
 }
 
 var (
-	refuseRe   = regexp.MustCompile(`\b(delete|remove|erase|wipe|purge|clean(?: ?up)?|get rid of|free up)\b.*\b(everything|for me|automatically|all of it|them all|all of them)\b|^(?:please )?(?:go ahead|do it)\b`)
+	// refuseRe finds a request to act: "delete everything for me", or a short
+	// consent such as "ok do it", "yes go ahead", "sure, clean it" or "go for
+	// it", with or without an opening "ok", "yes" or "sure". It runs before the
+	// small-talk rule, so a consent never reaches the chat mode.
+	refuseRe = regexp.MustCompile(`\b(delete|remove|erase|wipe|purge|clean(?: ?up)?|get rid of|free up)\b.*\b(everything|for me|automatically|all of it|them all|all of them)\b|` +
+		`^` + consentOpener + `(?:go ahead|do it|go for it|proceed)\b|` +
+		`^` + consentOpener + `(?:clean|delete|remove|erase|wipe|trash|get rid of) (?:it|them|that|those|this|these)(?: up)?(?: (?:now|please|for me|all))*[ !.]*$`)
 	durationRe = regexp.MustCompile(`(\d+)\s*(day|week|month|year)s?`)
 
 	memoryWords  = []string{"slow", "sluggish", "lag", "freez", "frozen", "hang", "memory", "ram", "swap", "performance", "fan ", "beachball"}
@@ -49,8 +60,39 @@ var (
 	// both: they get the memory reading and the suggestions together.
 	optimizeWords = []string{"optimi", "speed up", "faster", "tune up", "tidy"}
 	explainWords  = []string{"explain", "tell me about", "what is o-", "what happens if", "safe to remove", "safe to delete"}
-	diskTopicWord = []string{"mac", "disk", "space", "storage", "memory", "ram", "swap", "slow", "full", "clean", "cache", "project", "node", "xcode", "docker", "brew", "npm", "simulator", "app", "file", "folder", "download", "trash", "backup", "grew", "size", "gb", "mb", "macdoc", "suggest", "reclaim", "scan", "cpu", "battery", "laptop", "computer", "system", "data", "library", "build", "python", "android", "model", "lag", "free"}
+	diskTopicWord = []string{"mac", "disk", "space", "storage", "memory", "ram", "swap", "slow", "full", "clean", "cache", "project", "node", "xcode", "docker", "brew", "npm", "simulator", "app", "file", "folder", "download", "trash", "backup", "grew", "size", "gb", "mb", "macdoc", "suggest", "reclaim", "scan", "cpu", "battery", "laptop", "computer", "system", "data", "library", "build", "python", "android", "model", "lag", "free", "macos", "macbook", "imac", "applications", "time machine", "deriveddata", "derived data"}
 )
+
+// wholeTopicWords are the topic words short enough to hide inside unrelated
+// words ("app" in "happy" and "appreciate", "ram" in "program", "mac" in
+// "macro", "data" in "database"). They count only as whole words, with a
+// plural or an -ing/-ed ending; every other topic word matches anywhere.
+var wholeTopicWords = map[string]bool{"app": true, "ram": true, "mac": true, "lag": true, "data": true, "size": true,
+	"scan": true, "model": true, "file": true, "build": true, "free": true, "gb": true, "mb": true, "cpu": true}
+
+// wholeTopicRe matches one of wholeTopicWords as a word of its own.
+var wholeTopicRe = func() *regexp.Regexp {
+	var ws []string
+	for w := range wholeTopicWords {
+		ws = append(ws, regexp.QuoteMeta(w))
+	}
+	slices.Sort(ws)
+	return regexp.MustCompile(`\b(?:` + strings.Join(ws, "|") + `)(?:s|es|ing|ed|ned|ning)?\b`)
+}()
+
+// hasTopic reports whether s names the Mac's disk, memory or macdoc: a topic
+// word, the short ones only as whole words.
+func hasTopic(s string) bool {
+	if wholeTopicRe.MatchString(s) {
+		return true
+	}
+	for _, w := range diskTopicWord {
+		if !wholeTopicWords[w] && strings.Contains(s, w) {
+			return true
+		}
+	}
+	return false
+}
 
 func hasAny(s string, words []string) bool {
 	for _, w := range words {
@@ -79,7 +121,7 @@ func Classify(question string, known func(id string) bool) Route {
 	case isSmallTalk(question):
 		r.SmallTalk = true
 		return r
-	case len(r.IDs) == 0 && !optimize && !hasAny(q, diskTopicWord) && !hasAny(q, cleanupWords):
+	case len(r.IDs) == 0 && !optimize && !hasTopic(q) && !hasAny(q, cleanupWords):
 		r.OffTopic = true
 		return r
 	}
@@ -96,6 +138,35 @@ func Classify(question string, known func(id string) bool) Route {
 // smallTalkRe matches the start of a greeting, thanks, acknowledgement,
 // goodbye, or a question about who answers.
 var smallTalkRe = regexp.MustCompile(`^(hi+|hey+|hello+|helo|hiya|yo|howdy|greetings|good (morning|afternoon|evening|night|day)|morning|evening|thanks?|thank you|thx|ty|cheers|ok(ay)?|k+|cool|nice|great|awesome|got it|gotcha|sounds good|perfect|alright|all right|sure|yes|yeah|yep|no|nope|bye|goodbye|see (you|ya)|later|cya|how are you|how's it going|hows it going|what's up|whats up|sup|who are you|what are you|what can you do|what do you do|are you there)\b`)
+
+// smallTalkKinds name the kind of small talk, for the helper's chat mode:
+// only a greeting or "who are you" gets an introduction. First match wins.
+var smallTalkKinds = []struct {
+	kind string
+	re   *regexp.Regexp
+}{
+	{"who", regexp.MustCompile(`^(who are you|what are you|what can you do|what do you do)\b`)},
+	{"thanks", regexp.MustCompile(`^(thanks?|thank you|thx|ty|cheers)\b`)},
+	{"bye", regexp.MustCompile(`^(bye|goodbye|see (you|ya)|later|cya|good night)\b`)},
+	{"greeting", regexp.MustCompile(`^(hi+|hey+|hello+|helo|hiya|yo|howdy|greetings|good (morning|afternoon|evening|day)|morning|evening|how are you|how's it going|hows it going|what's up|whats up|sup|are you there)\b`)},
+}
+
+// smallTalkKind says what kind of small talk q is: greeting, who, thanks, bye,
+// or ack (an acknowledgement such as "ok", and anything else).
+func smallTalkKind(q string) string {
+	q = strings.Join(strings.Fields(strings.ToLower(strings.Map(func(r rune) rune {
+		if strings.ContainsRune("!?.,;:…'\"()", r) {
+			return ' '
+		}
+		return r
+	}, q))), " ")
+	for _, k := range smallTalkKinds {
+		if k.re.MatchString(q) {
+			return k.kind
+		}
+	}
+	return "ack"
+}
 
 // smallTalkMax is the most words a message has to be small talk; a longer
 // one is a question.
@@ -117,7 +188,7 @@ func isSmallTalk(q string) bool {
 	}
 	q = strings.Join(words, " ")
 	padded := " " + q + " "
-	return smallTalkRe.MatchString(q) && !hasAny(padded, diskTopicWord) && !hasAny(padded, cleanupWords) && !hasAny(padded, optimizeWords)
+	return smallTalkRe.MatchString(q) && !hasTopic(padded) && !hasAny(padded, cleanupWords) && !hasAny(padded, optimizeWords)
 }
 
 // routedCalls lists the lookups a question calls for, in a fixed order.

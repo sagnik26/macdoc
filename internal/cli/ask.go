@@ -102,6 +102,9 @@ func answerQuestion(ctx context.Context, a ask.Answerer, home string, cat *recip
 	if res, ok := ask.Quick(ctx, a, q, hist, hooks.Step); ok {
 		return res, nil, nil
 	}
+	if ask.Triage(q, hist) == ask.KindRefuse {
+		return refuseFromStoredScan(ctx, a, home, cat, q, hist)
+	}
 	if err := a.Available(ctx); err != nil {
 		return ask.Result{}, nil, err // no scan for a model that can't answer
 	}
@@ -128,6 +131,24 @@ func answerQuestion(ctx context.Context, a ask.Answerer, home string, cat *recip
 	res, err := ask.Run(ctx, a, q, ask.Source{Opportunities: opp.Opportunities, Disk: health.Report.Disk, ScanAge: opp.ScanAge, Tools: ask.Tools(backend), History: hist, ScanID: scan.ID, OnStep: hooks.Step})
 	res.Rescanned, res.ScanWarning = fresh.Rescanned, fresh.Warning
 	return res, opp.Warnings, err
+}
+
+// refuseFromStoredScan answers a request to clean or delete ("ok do it",
+// "delete everything for me") with the fixed refusal and the safest
+// suggestions of the stored scan. It needs no model and no fresh scan, so it
+// is instant (ADR 0024); with no scan at all, the refusal lists nothing.
+func refuseFromStoredScan(ctx context.Context, a ask.Answerer, home string, cat *recipes.Catalog, q string, hist ask.History) (ask.Result, []string, error) {
+	var src ask.Source
+	var warnings []string
+	if opp, err := engine.Opportunities(ctx, engine.OpportunityOptions{Home: home, Runner: Runner, Catalog: cat}); err == nil {
+		opp = forReclaim(opp)
+		scan, _, _ := engine.LastScanAge(home, AskNow())
+		src = ask.Source{Opportunities: opp.Opportunities, ScanAge: opp.ScanAge, ScanID: scan.ID}
+		warnings = opp.Warnings
+	}
+	src.History = hist
+	res, err := ask.Run(ctx, a, q, src)
+	return res, warnings, err
 }
 
 // cliScanHooks tells the person, on stderr, that macdoc is scanning first, so
@@ -175,6 +196,10 @@ func cliSteps(errOut io.Writer) ask.StepFunc {
 		if !s.Done {
 			started[s.Key] = time.Now()
 			_, _ = fmt.Fprintf(w, "\r\033[K%s %s…", t.muted.Render("·"), display(s.Label))
+			return
+		}
+		if s.Transient {
+			_, _ = fmt.Fprint(w, "\r\033[K") // shown only while it ran: clear it
 			return
 		}
 		mark := t.Ok.Render("✓")

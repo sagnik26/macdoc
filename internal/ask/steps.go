@@ -14,6 +14,9 @@ type Step struct {
 	Note string
 	// Done is set when the step ended; Failed when it ended without a result.
 	Done, Failed bool
+	// Transient marks a step that is shown only while it runs and disappears
+	// when it ends, such as Dr. Mac's "Scrubbing in" before a small-talk reply.
+	Transient bool
 }
 
 // StepFunc receives steps as they happen. A nil StepFunc ignores them.

@@ -41,7 +41,7 @@ Each step shows as it happens (`ask.Step`), in the chat and, at a terminal, on s
 
 | Message | Steps |
 |---|---|
-| small talk | "Dr. Mac is replying…" |
+| small talk | "Scrubbing in…" while Dr. Mac replies; the line disappears when the reply comes (a transient step) |
 | disk question | the scan, when the stored one is over 12 hours old (esc skips it in the chat), "Finding cleanup suggestions", "Checking the disk", each lookup macdoc or the model makes ("Checking memory use", "Reading about O-abc234"…), "Asking the on-device model" |
 | fixed reply | none: it is instant |
 

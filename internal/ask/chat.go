@@ -14,8 +14,12 @@ type Kind int
 
 const (
 	// KindDisk needs macdoc's data: the scan, the suggestions and the disk
-	// reading. A refusal is one too, because it lists the safest suggestions.
+	// reading.
 	KindDisk Kind = iota
+	// KindRefuse asks macdoc to clean or delete: the fixed refusal, with the
+	// safest suggestions from the stored scan. It needs no model and no fresh
+	// scan.
+	KindRefuse
 	// KindSmallTalk is a greeting, thanks or the like: Dr. Mac replies with
 	// none of macdoc's data.
 	KindSmallTalk
@@ -33,14 +37,14 @@ func Triage(q string, h History) Kind {
 	case rs.Reply != "":
 		return KindFixed
 	case rs.Refuse:
-		return KindDisk
+		return KindRefuse
 	}
 	// Any ID-shaped word counts here: whether it exists is checked later,
 	// against the scan, on the disk path.
 	r := Classify(rs.Routing, func(string) bool { return true })
 	switch {
 	case r.Refuse:
-		return KindDisk
+		return KindRefuse
 	case r.SmallTalk:
 		return KindSmallTalk
 	case r.OffTopic:
@@ -69,8 +73,9 @@ type Chatter interface {
 	Chat(ctx context.Context, message string) (string, error)
 }
 
-// chatStep is the step label while Dr. Mac replies to small talk.
-const chatStep = "Dr. Mac is replying"
+// chatStep is the step label while Dr. Mac replies to small talk. It is
+// transient: the line goes away when the reply comes.
+const chatStep = "Scrubbing in"
 
 // greeting is the reply to small talk when the model can't give one.
 const greeting = "Hi, I'm Dr. Mac. Ask me why your Mac is full, why it's slow, or what's safe to clean."
@@ -84,17 +89,20 @@ func smallTalk(ctx context.Context, a Answerer, q string, onStep StepFunc) Resul
 	if !ok || a.Available(ctx) != nil {
 		return res
 	}
-	onStep.Start("chat", chatStep)
+	if onStep != nil {
+		onStep(Step{Key: "chat", Label: chatStep, Transient: true})
+	}
 	text, err := c.Chat(ctx, q)
 	if err == nil {
 		text, _, _ = Validate(Reply{Answer: text}, nil)
 	}
-	if err != nil || strings.TrimSpace(text) == "" {
-		onStep.End("chat", chatStep, "used the standard greeting", true)
-		return res
+	failed := err != nil || strings.TrimSpace(text) == ""
+	if onStep != nil {
+		onStep(Step{Key: "chat", Label: chatStep, Done: true, Failed: failed, Transient: true})
 	}
-	onStep.End("chat", chatStep, "", false)
-	res.Answer = text
+	if !failed {
+		res.Answer = text
+	}
 	return res
 }
 
@@ -108,7 +116,9 @@ func (h *Helper) Chat(ctx context.Context, message string) (string, error) {
 	if h.protocol < 3 {
 		return "", errors.New("this " + HelperName + " helper has no chat mode")
 	}
-	body, err := json.Marshal(map[string]string{"question": message})
+	// The kind tells the model whether to introduce itself: only for a
+	// greeting or "who are you", never for "ok" or "thanks".
+	body, err := json.Marshal(map[string]string{"question": message, "kind": smallTalkKind(message)})
 	if err != nil {
 		return "", err
 	}

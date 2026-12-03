@@ -23,7 +23,8 @@ flowchart LR
 |---|---|---|
 | **small talk** | "hi", "thanks", "ok", "who are you", "bye" | the helper's chat mode, with no context and no tools; nothing is read |
 | **fixed** | "what's the weather", "the third one" when there were two | the fixed reply, at once; no model, nothing read |
-| **disk** | everything else, refusals included (their reply lists the safest suggestions) | the full flow, unchanged: [data-flow/ask.md](../data-flow/ask.md) |
+| **refuse** | a request to clean or delete: "delete everything for me", or a short consent such as "ok do it", "yes go ahead", "sure, clean it", "go for it" | the fixed refusal with the 3 safest suggestions **of the stored scan**: no model, no rescan |
+| **disk** | everything else | the full flow, unchanged: [data-flow/ask.md](../data-flow/ask.md) |
 
 A message `Triage` can't place is a disk question, so a real question always gets the full answer.
 
@@ -45,7 +46,7 @@ flowchart LR
 
 | Path | When | The model | Example |
 |---|---|---|---|
-| **refuse** | asks macdoc to delete or clean for the person ("delete everything for me", "go ahead") | not asked: a fixed reply, with the 3 largest SAFE suggestions | "clean it all up for me" |
+| **refuse** | asks macdoc to delete or clean for the person ("delete everything for me", "go ahead"), or consents to it: an optional "ok", "yes", "sure" or "please" before "do it", "go ahead", "go for it", "proceed", or "clean/delete/remove it, them, that, those" | not asked: a fixed reply, with the 3 largest SAFE suggestions | "clean it all up for me", "ok do it" |
 | **small-talk** | at most 6 words, opens like a greeting, thanks, acknowledgement, goodbye or "who are you / what can you do", with no disk word and no ID | the chat mode: the message only, no context, no tools | "hi", "thanks!" |
 | **off-topic** | no word about the Mac's disk, memory or suggestions, and no ID | not asked: a fixed reply with example questions | "what's the weather" |
 | **prelookup** | names a known kind of lookup: memory, projects, growth, or a suggestion ID | Go runs the lookups first; the model only words the result, with no tools | "why is my Mac slow" |
@@ -54,7 +55,13 @@ flowchart LR
 
 **no-such-item** comes from `Resolve`: "the third one" when the last answer named only two gets a fixed reply.
 
-Disk words always win over small talk: "hi, why is my Mac full" takes the cleanup path, and "ok" after an answer is small talk, never joined to the last question and answered again.
+**A bare "yes"** ("yes", "yes please", "yep, do it", "please do") right after an answer that named suggestions means "clean them", so `Resolve` refuses it. With no such answer before it, "yes" is small talk: Dr. Mac's chat replies often end with "Would you like help…?".
+
+The refusal and consent rules run **before** the small-talk rule, so a consent never reaches the chat mode. Disk words always win over small talk: "hi, why is my Mac full" takes the cleanup path, and "ok" after an answer is small talk, never joined to the last question and answered again.
+
+## Topic words are whole words
+
+Whether a message is about the Mac is decided by a list of topic words. The short ones (app, ram, mac, lag, data, size, scan, model, file, build, free, GB, MB, CPU) count only as **whole words**, with a plural or an -ing/-ed ending: "apps" and "files" count, but "happy" and "appreciate" (app), "program" (ram) and "macro" (mac) don't. Longer words still match anywhere. macOS, MacBook, iMac, Applications, Time Machine and DerivedData are listed by name, because whole-word matching would otherwise miss them.
 
 ## How words map to lookups
 
@@ -100,6 +107,9 @@ Fixed replies and small talk are never remembered by the chat, so one can't stee
 ## Limits of word rules
 
 - **Keyword matching, not meaning.** A message with no listed word, or one that mixes topics, can take the wrong path: "my laptop feels heavy" has no disk word and is called off-topic.
+- **The lookup lists still match inside words.** The memory, project and growth lists keep matching stems on purpose ("freez", "optimi"), so "program files" still triggers the memory lookup ("ram" in "program").
+- **Identity questions.** "who made you" and "are you chatgpt" get the off-topic reply; "what model are you" names a topic word ("model") and gets a full disk answer.
+- **Consent is read from short phrases.** A long or unusual way to say "go ahead" can be missed; it then takes another path, where the model is told it only advises and the eval graders check it never claims or promises to clean.
 - **English only.** A question in another language, or with an unusual typo, can be called off-topic (the eval suite records this as `reword-typo`).
 - **Small talk is narrow.** Only short openers are recognized; "how's your day going, doc?" is off-topic, and a general question gets the off-topic reply, not a chat.
 - **Indirect questions** may miss every word list and fall to the model-tools path, where the model chooses.

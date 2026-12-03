@@ -80,7 +80,7 @@ Built in the helper from three parts:
 
 The prompt is the context followed by the question. Adding the tool or memory part only when needed matters: when the memory instruction was always present, the model stopped calling tools.
 
-The `chat` mode has instructions of its own: you are Dr. Mac, macdoc's friendly helper; reply warmly in one or two short sentences; say your name when greeted or asked who you are; offer to help with why the Mac is full, slow, or what is safe to clean; you know nothing about this Mac, so never state sizes, names, IDs or facts about it, never claim to have checked or cleaned anything, and never give commands or paths. The prompt is the message alone.
+The `chat` mode has instructions of its own: you are Dr. Mac, macdoc's friendly helper; reply warmly in one or two short sentences; follow the note about the kind of message; offer to help with why the Mac is full, slow, or what is safe to clean; you know nothing about this Mac, so never state sizes, names, IDs or facts about it, never claim to have checked or cleaned anything, and never give commands or paths. macdoc sends the kind with the message (`greeting`, `who`, `thanks`, `ack`, `bye`, from `smallTalkKind` in Go), and the prompt is that kind's note and the message: only a greeting or "who are you" gets "Hi, I'm Dr. Mac"; "ok", "thanks" or "bye" mid-chat get a few words with no introduction.
 
 ## Limits
 

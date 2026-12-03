@@ -198,6 +198,8 @@ A terminal draws in blocks, so a chart is a row of colored cells with a legend. 
   | asleep | `(-_-)z` in yellow | the on-device model can't be used |
 - Every frame is padded to one width and uses only one-column characters (no emoji), so the label never
   shifts. Without color the face never animates: each mood shows its first frame.
+- **Small talk** ("hi", "thanks") shows one line, `⠋ Scrubbing in…`, while Dr. Mac replies; it disappears
+  when the reply comes. Real questions keep their plain step names, and those stay on screen.
 
 ## 5. Layout
 

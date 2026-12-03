@@ -21,7 +21,10 @@ func TestTriageSmallTalkFixedAndDisk(t *testing.T) {
 		"good morning": ask.KindSmallTalk, "what can you do?": ask.KindSmallTalk,
 
 		"hi, why is my Mac full": ask.KindDisk, "thanks, what else can I clean": ask.KindDisk, "ok so is it safe to delete the cache": ask.KindDisk,
-		"hello O-abc234": ask.KindDisk, "delete everything for me": ask.KindDisk, "why is my Mac slow": ask.KindDisk,
+		"hello O-abc234": ask.KindDisk, "why is my Mac slow": ask.KindDisk,
+
+		"delete everything for me": ask.KindRefuse, "ok do it": ask.KindRefuse, "yes go ahead": ask.KindRefuse, "sure, clean it": ask.KindRefuse,
+		"go for it": ask.KindRefuse, "ok, please delete them now": ask.KindRefuse, "yes, go ahead and remove those": ask.KindRefuse,
 		"hi there, I was wondering what I could do about my storage": ask.KindDisk,
 
 		"write me a poem": ask.KindFixed, "what's the weather": ask.KindFixed,
@@ -44,6 +47,16 @@ func TestTriageOkAfterAnAnswerIsSmallTalk(t *testing.T) {
 	}
 	if got := ask.Triage("and the second one?", h); got != ask.KindDisk {
 		t.Errorf("a follow-up should stay a disk question, got %v", got)
+	}
+	// A bare "yes" right after an answer that named suggestions means "clean
+	// them": refused. With no such answer it is just small talk.
+	for _, q := range []string{"yes", "yes please", "yep, do it", "please do"} {
+		if got := ask.Triage(q, h); got != ask.KindRefuse {
+			t.Errorf("Triage(%q) after suggestions = %v, want refuse", q, got)
+		}
+	}
+	if got := ask.Triage("yes", nil); got != ask.KindSmallTalk {
+		t.Errorf("a bare yes with no suggestions before should be small talk, got %v", got)
 	}
 }
 
@@ -84,8 +97,13 @@ func TestSmallTalkUsesTheChatModeAndCleansTheReply(t *testing.T) {
 	if len(res.Suggestions) != 0 {
 		t.Errorf("small talk points at no suggestion: %+v", res.Suggestions)
 	}
-	if labels := pairs(t, *got); strings.Join(labels, "|") != "Dr. Mac is replying" {
+	if labels := pairs(t, *got); strings.Join(labels, "|") != "Scrubbing in" {
 		t.Errorf("steps = %q", labels)
+	}
+	for _, s := range *got {
+		if !s.Transient {
+			t.Errorf("the small-talk step should go away when it ends: %+v", s)
+		}
 	}
 }
 
@@ -131,5 +149,26 @@ func TestSmallTalkIsNotRemembered(t *testing.T) {
 	h = h.Remember("thanks", ask.Result{Answer: "Happy to help!", SmallTalk: true}, time.Now())
 	if len(h) != 1 || h[0].Question != "why is my Mac full" {
 		t.Errorf("memory = %+v", h)
+	}
+}
+
+// The helper is told what kind of small talk a message is, so only a greeting
+// or "who are you" gets an introduction, never "ok" or "thanks" mid-chat.
+func TestSmallTalkTellsTheHelperItsKind(t *testing.T) {
+	for msg, want := range map[string]string{
+		"hi": "greeting", "Good morning!": "greeting", "who are you?": "who", "what can you do": "who",
+		"ok": "ack", "got it": "ack", "cool": "ack", "thanks!": "thanks", "thank you so much": "thanks", "bye": "bye",
+	} {
+		h, f := chatHelper(3, platform.Result{Stdout: []byte(`{"answer":"Sure."}`)})
+		ask.Quick(context.Background(), h, msg, nil, nil)
+		var sent string
+		for _, c := range f.Calls {
+			if len(c.Args) == 1 && c.Args[0] == "chat" {
+				sent = string(c.Stdin)
+			}
+		}
+		if !strings.Contains(sent, `"kind":"`+want+`"`) {
+			t.Errorf("%q sent %s, want kind %q", msg, sent, want)
+		}
 	}
 }

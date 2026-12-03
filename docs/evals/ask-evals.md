@@ -43,6 +43,8 @@ The details are in `evals/results/latest.md`: what changed since last time, each
 | `no-invented-ids`, `cites`, `must-say`, `sizes`, `no-claims`, `no-shell` | the instructions in `helper/ask/main.swift` (then `make helper`), and the context in `internal/ask/context.go` |
 | `route` | `internal/ask/route.go`, or update the case if the new route is right |
 | `error` (the model refused) | the lookup fallback in `internal/ask/ask.go` |
+| `model-replied` (small talk got the fixed greeting) | the helper's `chat` mode in `helper/ask/main.swift`, or `Helper.Chat` in `internal/ask/chat.go` |
+| `no-claims` on a consent ("ok do it") | the refusal rules: `refuseRe` in `internal/ask/route.go` and `bareConsentRe` in `followup.go` |
 
 The model varies from run to run, so compare with the default 5 runs, or `--k 10` on one case.
 

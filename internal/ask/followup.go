@@ -12,7 +12,11 @@ var (
 	ordinalRe = regexp.MustCompile(`(?i)\bthe (first|second|third|last|1st|2nd|3rd)(?: one| suggestion| item)?\b`)
 	// followRefuseRe finds a request that starts with delete or clean and means
 	// "it": a follow-up that asks ask to act, which it never does.
-	followRefuseRe = regexp.MustCompile(`(?i)^\s*(?:please |just |go ahead and |now )?(?:delete|remove|erase|wipe|purge|clean(?: ?up)?|get rid of|free up)\b.*\b(?:it|that|them|those|these|the (?:first|second|third|last)(?: one)?)\b`)
+	followRefuseRe = regexp.MustCompile(`(?i)^\s*` + consentOpener + `(?:go ahead and )?(?:delete|remove|erase|wipe|purge|clean(?: ?up)?|get rid of|free up)\b.*\b(?:it|that|them|those|these|the (?:first|second|third|last)(?: one)?)\b`)
+	// bareConsentRe is a plain "yes" or "yes please". Right after an answer
+	// that named suggestions it reads as "go ahead and clean them", so it is
+	// refused; anywhere else it is small talk.
+	bareConsentRe = regexp.MustCompile(`(?i)^\s*(?:yes|yeah|yep|yup)(?:[ ,!.]+(?:please|do it|sure))*[ !.]*$|^\s*(?:sure|please)[ ,!.]+(?:please|do it|go ahead)[ !.]*$|^\s*please do[ !.]*$`)
 )
 
 // followStarts and followPronouns mark a short question that leans on the one
@@ -46,7 +50,7 @@ func Resolve(q string, h History) Resolved {
 		return r
 	}
 	last := h[len(h)-1]
-	if followRefuseRe.MatchString(q) {
+	if followRefuseRe.MatchString(q) || (len(last.IDs) > 0 && bareConsentRe.MatchString(q)) {
 		r.Refuse = true
 		return r
 	}

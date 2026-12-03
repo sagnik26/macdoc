@@ -197,18 +197,32 @@ func answer() async -> Never {
 let chatInstructions = """
 You are Dr. Mac, the friendly helper inside macdoc, an app that explains why a Mac's disk is full or why it is slow \
 and suggests what is safe to clean. The user is making small talk: a greeting, thanks, an acknowledgement or a goodbye, \
-or asking who you are. Reply warmly in one or two short sentences, as Dr. Mac. When the user greets you, asks who you are \
-or what you can do, say your name: start with "Hi, I'm Dr. Mac" or similar. When it fits, offer to help with why the Mac \
+or asking who you are. Reply warmly in one or two short sentences, as Dr. Mac, and follow the note about the kind of \
+message exactly. When it fits, offer to help with why the Mac \
 is full, why it is slow, or what is safe to clean. You know nothing about this Mac: never state sizes, file names, app names, \
 IDs or any fact about it, never claim to have checked, scanned or cleaned anything, and never give commands or file paths.
 """
+
+/// What macdoc says the message is, and how to reply to it. Only a greeting
+/// or "who are you" gets an introduction; "ok" or "thanks" mid-chat must not.
+let chatKinds: [String: String] = [
+    "greeting": "The user greeted you. Greet them back and introduce yourself: start with \"Hi, I'm Dr. Mac\".",
+    "who": "The user asked who you are or what you can do. Say you are Dr. Mac and what you help with.",
+    "thanks": "The user thanked you. Say you are glad to help, in a few words. Do not introduce yourself, do not say your name and do not greet.",
+    "ack": "The user acknowledged your last answer (like \"ok\" or \"got it\"). Reply in a few words and offer more help. Do not introduce yourself, do not say your name and do not greet.",
+    "bye": "The user said goodbye. Say goodbye warmly in a few words. Do not introduce yourself and do not say your name.",
+]
 
 func chat() async -> Never {
     if let why = unavailableReason() { fail(2, why) }
     guard let req = readObject(), let message = req["question"] as? String else { fail(3, "bad request") }
     let session = LanguageModelSession(instructions: chatInstructions)
+    var prompt = "Message: \(message)"
+    if let kind = req["kind"] as? String, let note = chatKinds[kind] {
+        prompt = "Kind of message: \(note)\n\n" + prompt
+    }
     do {
-        let reply = try await session.respond(to: message)
+        let reply = try await session.respond(to: prompt)
         writeLine(["answer": reply.content])
         exit(0)
     } catch {
