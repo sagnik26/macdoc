@@ -32,6 +32,7 @@ flowchart LR
 | Triage and routing | decides first, from the words alone, whether a message is small talk, a fixed reply or a disk question; then, for a disk question, whether it is refused, off-topic or answered, and which facts to look up | [routing.md](routing.md) |
 | Context and tools | the compact JSON the model reads, and the four read-only lookups it may call | [context-and-tools.md](context-and-tools.md) |
 | Chat memory | the `/ask` chat remembers its last few questions, in RAM only, so "why?" and "the second one" work | [chat-memory.md](chat-memory.md) |
+| Improvement plan | what comes next, in three phases | [improvement-plan.md](improvement-plan.md) |
 | Validation | checks every answer before it is shown: IDs must exist, paths and escapes are removed | [below](#validation-and-trust) |
 | Live steps and the chat page | each step of an answer shows as it happens (`ask.Step`); the dashboard chat shows your question in a bubble on the right and Dr. Mac's answer in one on the left | [data-flow/ask.md](../data-flow/ask.md#what-the-person-sees), [design-system.md](../../product/design-system.md) |
 
@@ -115,7 +116,7 @@ When the model is available but refuses (Apple's safety filter is sensitive to s
 |---|---|
 | Unit tests (`internal/ask/tests`) | triage and small talk, routing, follow-ups, memory, context limits, tool arguments and caps, validation, live steps, the protocol and the chat mode against a scripted fake helper, no network |
 | CLI tests (`internal/cli/tests`) | `ask --json` against the schema, the 12-hour rescan with a fake scanner and clock, small talk and off-topic skipping the scan, the dashboard chat (steps, bubbles, Dr. Mac's moods) |
-| Eval suite (dev-only) | four fake Macs, 56 cases in 9 categories (small talk included), code graders, recorded conversations replayed in CI, and a live run against the real model: [ask-evals.md](../../evals/ask-evals.md) |
+| Eval suite (dev-only) | four fake Macs, 92 cases in 9 categories (small talk, consent and mid-chat cases included), code graders, recorded conversations replayed in CI, and a live run against the real model: [ask-evals.md](../../evals/ask-evals.md) |
 
 ## Limitations
 
@@ -123,7 +124,7 @@ What `ask` can't do today, and why:
 
 | Limitation | What it means | Why |
 |---|---|---|
-| **Keyword routing** | `Triage` and `Classify` match words, not meaning. A message with no listed word ("my laptop feels heavy") or one mixing topics can take the wrong path; a misrouted disk question gets the off-topic reply | rules are instant, predictable and fully testable; a meaning-based router needs the model or an embedding, and its own evals |
+| **Keyword routing** | `Triage` and `Classify` match words, not meaning (short topic words as whole words). Consent ("ok do it") is recognized only in short phrases. A message with no listed word ("my laptop feels heavy") or one mixing topics can take the wrong path; a misrouted disk question gets the off-topic reply | rules are instant, predictable and fully testable; a meaning-based router needs the model or an embedding, and its own evals |
 | **English only** | another language, or an unusual typo, is usually called off-topic | the word lists are English |
 | **Small talk is narrow** | only short greetings, thanks, acknowledgements, goodbyes and "who are you"; any other general question gets the fixed off-topic reply, not a chat | the small model answers general questions confidently and sometimes wrongly; macdoc keeps it to what it can do well |
 | **A small model** | answers are short (about four sentences), can be clumsy, vary between runs, and Apple's safety filter sometimes refuses harmless wording | it is the model on the Mac; Go supplies the facts and checks every ID |
@@ -136,15 +137,11 @@ What `ask` can't do today, and why:
 
 ## Future improvements
 
-In order. Each needs its own evals before it changes what a person sees.
+The full plan, with the problem, change, check and risk of each item, is in [improvement-plan.md](improvement-plan.md). In short:
 
-1. **A hybrid router.** Rules keep deciding the clear cases instantly; a message the rules can't place is classified by the on-device model into a fixed set of labels (small talk, off-topic, disk question) with Apple's structured output, so it can only answer with a label. When it is unsure, the message is a disk question. *Fixes:* keyword misroutes, mixed messages, some non-English questions. *Cost:* about a second, only for those messages. *Check:* a router-accuracy score per category and a growing set of borderline messages in the evals.
-2. **Questions about macdoc itself.** "What does reclaim do?" or "is quarantine safe?" answered in the chat mode from a short built-in help text, still with no data about the Mac.
-3. **Streamed answer text.** A protocol 4 where the helper sends partial text; suggestion IDs stay hidden until `Validate` has checked them.
-4. **Router accuracy in the eval report.** A route-accuracy line next to the pass rates, so a router change shows its effect on every category.
-5. **Better follow-ups.** Resolve "it" and "that" against the last answer's suggestions for more phrasings, not only "the second one" and short "why?" questions.
-6. **A rule-based answer for Macs without Apple Intelligence.** The `Answerer` seam already allows it: a plain summary built from the same facts.
-7. **A reduce-motion setting** for Dr. Mac's animation.
+1. **Safety and stability:** a runtime output guard for claims and promises, greedy decoding for answers, prewarming the model, and `macdoc ask --trace`.
+2. **Routing and facts:** a hybrid router (rules first, then on-device sentence embeddings, then a model label only for what is still unsure), route accuracy in the eval report, Go filling in sizes and names, and a narrower model-tools path.
+3. **Reach and polish:** nightly live evals, questions about macdoc itself, better follow-ups, streamed text, a rule-based answer without Apple Intelligence, and a reduce-motion setting.
 
 ## Decisions
 

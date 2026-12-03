@@ -28,7 +28,7 @@ flowchart LR
 Start at **[architecture/architecture.md](architecture/architecture.md)**: the architecture of the whole project in one place. It links to:
 
 - [architecture/data-flow/](architecture/data-flow/): one doc per flow: [scan](architecture/data-flow/scan.md), [suggestions](architecture/data-flow/suggestions.md), [reclaim](architecture/data-flow/reclaim.md), [retire](architecture/data-flow/retire.md), [diagnosis](architecture/data-flow/diagnosis.md), [ask](architecture/data-flow/ask.md), [dashboard](architecture/data-flow/dashboard.md), [storage](architecture/data-flow/storage.md)
-- [architecture/on-device-ai/](architecture/on-device-ai/on-device-ai.md): the on-device AI behind `macdoc ask`: the model and helper, routing, context and tools, chat memory
+- [architecture/on-device-ai/](architecture/on-device-ai/on-device-ai.md): the on-device AI behind `macdoc ask`: the model and helper, routing, context and tools, chat memory, and the improvement plan
 - [architecture/mcp.md](architecture/mcp.md): the MCP server for Claude
 
 ## safety/: what it must never do
