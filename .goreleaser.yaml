@@ -12,6 +12,10 @@ project_name: macdoc
 before:
   hooks:
     - go mod verify
+    # The Swift helper behind `macdoc ask` (ADR 0019), one per architecture in
+    # dist/helper/<arch>/macdoc-ask. Needs swiftc and a macOS 26 SDK, which the
+    # macOS runner has.
+    - ./scripts/helper.sh --release dist/helper
 
 builds:
   - id: macdoc
@@ -44,6 +48,9 @@ archives:
       - README.md
       - PRIVACY.md
       - SECURITY.md
+      # `macdoc ask` finds the helper next to the macdoc binary.
+      - src: "dist/helper/{{ .Arch }}/macdoc-ask"
+        dst: macdoc-ask
 
 checksum:
   name_template: checksums.txt

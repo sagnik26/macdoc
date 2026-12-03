@@ -1,0 +1,136 @@
+{
+  "$defs": {
+    "ask.Result": {
+      "properties": {
+        "answer": {
+          "type": "string"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "dropped_ids": {
+          "type": "integer"
+        },
+        "question": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "rescanned": {
+          "type": "boolean"
+        },
+        "scan_age": {
+          "type": "string"
+        },
+        "scan_warning": {
+          "type": "string"
+        },
+        "suggestions": {
+          "items": {
+            "$ref": "#/$defs/ask.Suggestion"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "tools_used": {
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "answer",
+        "available",
+        "dropped_ids",
+        "question",
+        "rescanned",
+        "scan_age",
+        "suggestions",
+        "tools_used"
+      ],
+      "type": "object"
+    },
+    "ask.Suggestion": {
+      "properties": {
+        "bytes": {
+          "$ref": "#/$defs/model.Bytes"
+        },
+        "id": {
+          "type": "string"
+        },
+        "risk": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "bytes",
+        "id",
+        "risk",
+        "title"
+      ],
+      "type": "object"
+    },
+    "model.Bytes": {
+      "properties": {
+        "reason": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "value": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "source",
+        "value"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://macdoc.local/schema/ask.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "command": {
+      "const": "ask"
+    },
+    "data": {
+      "$ref": "#/$defs/ask.Result"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "3"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "command",
+    "generated_at",
+    "data"
+  ],
+  "title": "macdoc ask --json",
+  "type": "object"
+}

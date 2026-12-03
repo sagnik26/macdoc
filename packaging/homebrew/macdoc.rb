@@ -19,6 +19,7 @@ class Macdoc < Formula
 
   def install
     bin.install "macdoc"
+    bin.install "macdoc-ask" if File.exist?("macdoc-ask") # the helper behind `macdoc ask`; releases before it have none
   end
 
   test do

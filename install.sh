@@ -48,6 +48,12 @@ mkdir -p "$PREFIX/bin" || die "cannot create $PREFIX/bin"
 cp "$tmp/x/macdoc" "$PREFIX/bin/macdoc.new" && chmod 755 "$PREFIX/bin/macdoc.new" \
   && mv -f "$PREFIX/bin/macdoc.new" "$PREFIX/bin/macdoc" || die "cannot write to $PREFIX/bin"
 
+# The helper behind `macdoc ask` (macOS 26 or later); releases before it have none.
+if tar -xzf "$tmp/$archive" -C "$tmp/x" macdoc-ask 2>/dev/null; then
+  cp "$tmp/x/macdoc-ask" "$PREFIX/bin/macdoc-ask.new" && chmod 755 "$PREFIX/bin/macdoc-ask.new" \
+    && mv -f "$PREFIX/bin/macdoc-ask.new" "$PREFIX/bin/macdoc-ask" || die "cannot write to $PREFIX/bin"
+fi
+
 printf 'Installed %s/bin/macdoc\n' "$PREFIX"
 case ":$PATH:" in
   *":$PREFIX/bin:"*) ;;
