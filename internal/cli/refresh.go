@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sagnik26/macdoc/internal/ask"
 	"github.com/sagnik26/macdoc/internal/engine"
 	"github.com/sagnik26/macdoc/internal/scanner"
 	"github.com/sagnik26/macdoc/internal/store"
@@ -36,6 +37,9 @@ type scanHooks struct {
 	Progress func(scanner.Progress)
 	// Finished is called when the scan ends, however it ends.
 	Finished func()
+	// Step hears every other step of the answer as it happens: finding the
+	// suggestions, each lookup, the model's turn.
+	Step ask.StepFunc
 }
 
 // freshness is what the refresh step did.

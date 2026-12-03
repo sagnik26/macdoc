@@ -219,9 +219,46 @@ func TestTUIAskShowsAScanBeforeTheAnswerAndEscSkipsIt(t *testing.T) {
 	m = step(t, m, cli.AskMsg{Seq: 1, Res: res})
 	mustContain(t, m.Screen(), "Couldn't refresh the scan (canceled)", "Most of it is developer caches")
 
+	mustContain(t, m.Screen(), "Skipped the scan")
+
 	// With nothing to skip, esc closes the page as before.
 	m = step(t, m, keys("esc")...)
 	if m.Overlay != cli.OverlayNone {
 		t.Error("esc should close the page when no scan is running")
+	}
+}
+
+// TestTUIAskShowsEachStepAsItHappens: the turn lists what macdoc is doing
+// while the person waits: a running step with the spinner, finished ones with a
+// tick and their note, and the steps stay above the answer.
+func TestTUIAskShowsEachStepAsItHappens(t *testing.T) {
+	m, _ := askModel(t, func(string) (ask.Result, error) { return askAnswer(), nil })
+	next, _ := m.RunCommand("/ask why is my Mac slow")
+	m = next.(cli.TuiModel)
+	mustContain(t, m.Screen(), "Thinking")
+
+	m = step(t, m, cli.AskScanMsg{Seq: 1, Age: "14h ago", Cancel: func() {}}, cli.AskScanMsg{Seq: 1, Files: 4200}, cli.AskScanMsg{Seq: 1, Done: true})
+	m = step(t, m, cli.AskStepMsg{Seq: 1, Step: ask.Step{Key: "suggestions", Label: "Finding cleanup suggestions"}})
+	mustContain(t, m.Screen(), "Scanned your Mac", "4,200 files", "Finding cleanup suggestions…")
+	if strings.Contains(m.Screen(), "Thinking") {
+		t.Error("Thinking shows while a step is running")
+	}
+
+	m = step(t, m,
+		cli.AskStepMsg{Seq: 1, Step: ask.Step{Key: "suggestions", Label: "Finding cleanup suggestions", Note: "38 found", Done: true}},
+		cli.AskStepMsg{Seq: 1, Step: ask.Step{Key: "call1", Label: "Checking memory use"}},
+		cli.AskStepMsg{Seq: 9, Step: ask.Step{Key: "x", Label: "another question's step"}})
+	mustContain(t, m.Screen(), "✓", "38 found", "Checking memory use…")
+	if strings.Contains(m.Screen(), "another question") {
+		t.Error("a step of another question shows in this turn")
+	}
+
+	m = step(t, m, cli.AskStepMsg{Seq: 1, Step: ask.Step{Key: "call1", Label: "Checking memory use", Done: true, Failed: true, Note: "not available"}})
+	mustContain(t, m.Screen(), "✗", "not available")
+
+	m = step(t, m, cli.AskMsg{Seq: 1, Res: askAnswer()})
+	mustContain(t, m.Screen(), "Finding cleanup suggestions", "Most of it is developer caches")
+	if strings.Contains(m.Screen(), "Checking memory use…") {
+		t.Error("a step still shows as running after the answer")
 	}
 }

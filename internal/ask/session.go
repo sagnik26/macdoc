@@ -77,7 +77,9 @@ func (h *Helper) answerWithTools(ctx context.Context, req Request) (Reply, error
 			res := toolResult{Type: "tool_result", ID: in.ID}
 			if calls > MaxToolCalls {
 				res.Error = "no more lookups are available"
-			} else if text, err := callTool(ctx, req.Tools, in.Name, in.Args); err != nil {
+			} else if text, err := runStep(req.OnStep, lookupKey("call", calls), in.Name, in.Args, func() (string, error) {
+				return callTool(ctx, req.Tools, in.Name, in.Args)
+			}); err != nil {
 				res.Error = err.Error()
 			} else {
 				res.OK, res.Content = true, text

@@ -30,6 +30,9 @@ const ExitUnavailable = 3
 // MaxQuestion is the longest question, in characters.
 const MaxQuestion = 500
 
+// modelStep is the step label while the on-device model writes the answer.
+const modelStep = "Asking the on-device model"
+
 // Request is what an Answerer receives: the person's question and the
 // compact context built from macdoc's own data (a JSON document with sizes,
 // titles and IDs, and no paths).
@@ -39,6 +42,8 @@ type Request struct {
 	// Tools are the read-only lookups the model may ask for while it answers.
 	// Nil means none: the answer comes from Context alone.
 	Tools []Tool
+	// OnStep hears each lookup the model makes, as it happens. Nil ignores them.
+	OnStep StepFunc
 }
 
 // Reply is what an Answerer returns before validation: free text and the
@@ -127,6 +132,9 @@ type Source struct {
 	ScanID string
 	// Now is the time for the memory's expiry (zero: the real time).
 	Now time.Time
+	// OnStep hears what Run does as it happens: each lookup, and the model's
+	// turn. Nil ignores them.
+	OnStep StepFunc
 }
 
 func (s Source) now() time.Time {
@@ -176,7 +184,7 @@ func Run(ctx context.Context, a Answerer, q string, src Source) (Result, error) 
 	tools := src.Tools
 	switch {
 	case len(src.Tools) > 0 && len(route.Calls) > 0:
-		src.Lookups, res.ToolsUsed = runLookups(ctx, src.Tools, route.Calls)
+		src.Lookups, res.ToolsUsed = runLookups(ctx, src.Tools, route.Calls, src.OnStep)
 		tools = nil // the facts are in hand; the model needn't look anything up
 	case route.Cleanup:
 		tools = nil // the summary already holds what a space or cleanup question needs
@@ -194,7 +202,13 @@ func Run(ctx context.Context, a Answerer, q string, src Source) (Result, error) 
 		// invite the model to mix them in, so it is left out.
 		ctxSrc.Opportunities = nil
 	}
-	reply, err := a.Answer(ctx, Request{Question: rs.Question, Context: BuildContext(ctxSrc), Tools: tools})
+	src.OnStep.Start("model", modelStep)
+	reply, err := a.Answer(ctx, Request{Question: rs.Question, Context: BuildContext(ctxSrc), Tools: tools, OnStep: src.OnStep})
+	if err != nil {
+		src.OnStep.End("model", modelStep, "no answer", true)
+	} else {
+		src.OnStep.End("model", modelStep, "", false)
+	}
 	if err != nil {
 		// The model can refuse (Apple's safety filter is touchy about some
 		// wording). When macdoc already has the facts, give them as they are.
@@ -263,11 +277,13 @@ func addReply(res *Result, reply Reply, known map[string]model.Opportunity, rout
 
 // runLookups runs the lookups macdoc chose and returns their cleaned results
 // by tool name, and the names of the ones that worked.
-func runLookups(ctx context.Context, tools []Tool, calls []RoutedCall) (map[string]string, []string) {
+func runLookups(ctx context.Context, tools []Tool, calls []RoutedCall, onStep StepFunc) (map[string]string, []string) {
 	out := map[string]string{}
 	var used []string
-	for _, c := range calls {
-		text, err := callTool(ctx, tools, c.Tool, c.Args)
+	for i, c := range calls {
+		text, err := runStep(onStep, lookupKey("lookup", i+1), c.Tool, c.Args, func() (string, error) {
+			return callTool(ctx, tools, c.Tool, c.Args)
+		})
 		if err != nil {
 			text = "not available: " + err.Error()
 		} else {

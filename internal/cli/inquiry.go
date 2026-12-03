@@ -31,6 +31,19 @@ type AskScanMsg struct {
 	Done   bool // the scan has ended
 }
 
+// AskStepMsg reports one step of a /ask answer as it happens: finding the
+// suggestions, a lookup, the model's turn.
+type AskStepMsg struct {
+	Seq  int
+	Step ask.Step
+}
+
+// turnStep is a step shown in a turn, with when it started and ended.
+type turnStep struct {
+	ask.Step
+	start, end time.Time
+}
+
 // AskMsg carries the answer to a /ask question, or why there is none.
 type AskMsg struct {
 	Seq int // which question this answers (1 is the first of the chat)
@@ -52,6 +65,10 @@ type askTurn struct {
 	scanAge  string
 	files    int64
 	cancel   context.CancelFunc
+	scanStart time.Time
+	skipped   bool // esc stopped the scan
+	// steps are what macdoc has done for this answer so far, in order.
+	steps []turnStep
 }
 
 // askState is the /ask page: a chat, with the questions asked so far and the
@@ -117,7 +134,42 @@ func (d *TuiDeps) scanHooks(seq int) scanHooks {
 			}
 		},
 		Finished: func() { send(AskScanMsg{Seq: seq, Done: true}) },
+		Step: func(s ask.Step) {
+			if d.send != nil {
+				d.send(AskStepMsg{Seq: seq, Step: s})
+			}
+		},
 	}
+}
+
+// askStepped records a step of an answer in its turn: a new one is added, an
+// ended one is marked done where it started.
+func (m TuiModel) askStepped(msg AskStepMsg) (tea.Model, tea.Cmd) {
+	if m.asking == nil {
+		return m, nil
+	}
+	st := *m.asking
+	i := slices.IndexFunc(st.turns, func(t askTurn) bool { return t.seq == msg.Seq })
+	if i < 0 || st.turns[i].done {
+		return m, nil
+	}
+	st.turns = slices.Clone(st.turns)
+	t := &st.turns[i]
+	t.steps = slices.Clone(t.steps)
+	now := time.Now()
+	j := slices.IndexFunc(t.steps, func(s turnStep) bool { return s.Key == msg.Step.Key })
+	switch {
+	case j < 0:
+		ts := turnStep{Step: msg.Step, start: now}
+		if msg.Step.Done {
+			ts.end = now
+		}
+		t.steps = append(t.steps, ts)
+	default:
+		t.steps[j].Step, t.steps[j].end = msg.Step, now
+	}
+	m.asking = &st
+	return m, nil
 }
 
 // askScanning records a scan's progress in its turn.
@@ -134,9 +186,16 @@ func (m TuiModel) askScanning(msg AskScanMsg) (tea.Model, tea.Cmd) {
 	t := &st.turns[i]
 	switch {
 	case msg.Done:
+		if t.scanning {
+			label, note := "Scanned your Mac", fmt.Sprintf("%s files", groupDigits(t.files))
+			if t.skipped {
+				label, note = "Skipped the scan", "using the older one"
+			}
+			t.steps = append(slices.Clone(t.steps), turnStep{Step: ask.Step{Key: "scan", Label: label, Note: note, Done: true}, start: t.scanStart, end: time.Now()})
+		}
 		t.scanning, t.cancel = false, nil
 	case msg.Cancel != nil:
-		t.scanning, t.scanAge, t.cancel = true, msg.Age, msg.Cancel
+		t.scanning, t.scanAge, t.cancel, t.scanStart = true, msg.Age, msg.Cancel, time.Now()
 	default:
 		t.files = msg.Files
 	}
@@ -146,9 +205,11 @@ func (m TuiModel) askScanning(msg AskScanMsg) (tea.Model, tea.Cmd) {
 
 // cancelScan stops the scan a turn is waiting on, and reports whether there was one.
 func (s *askState) cancelScan() bool {
-	for _, t := range s.turns {
+	for i, t := range s.turns {
 		if !t.done && t.scanning && t.cancel != nil {
 			t.cancel()
+			s.turns = slices.Clone(s.turns)
+			s.turns[i].skipped = true
 			return true
 		}
 	}
@@ -234,6 +295,7 @@ func (m TuiModel) askKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "esc":
 		if st.cancelScan() {
+			m.asking = &st
 			return m, nil // a first esc stops the scan; the answer comes from the older one
 		}
 		m.Overlay = OverlayNone
@@ -290,12 +352,17 @@ func (m TuiModel) askTurnView(b *strings.Builder, turn askTurn) {
 	t := m.t
 	b.WriteString("\n " + t.brand.Render("›") + " " + t.text.Render(display(turn.question)) + "\n\n")
 	b.WriteString(m.askLabel() + "\n")
+	running := m.askSteps(b, turn)
+	if turn.done && len(turn.steps) > 0 {
+		b.WriteString("\n")
+	}
 	switch {
 	case !turn.done && turn.scanning:
-		fmt.Fprintf(b, "  %s %s %s\n", m.spin.View(), t.Title.Render("Scanning your Mac first…"), t.faint.Render(fmtDur(time.Since(turn.started))))
+		fmt.Fprintf(b, "  %s %s %s\n", m.spin.View(), t.Title.Render("Scanning your Mac first…"), t.faint.Render(fmtDur(time.Since(turn.scanStart))))
 		b.WriteString("  " + t.muted.Render(scanNote(turn)) + "\n")
-	case !turn.done:
+	case !turn.done && !running:
 		fmt.Fprintf(b, "  %s %s %s\n", m.spin.View(), t.Title.Render("Thinking…"), t.faint.Render(fmtDur(time.Since(turn.started))))
+	case !turn.done:
 	case turn.err != nil:
 		var u *ask.UnavailableError
 		if errors.As(turn.err, &u) {
@@ -317,6 +384,35 @@ func (m TuiModel) askTurnView(b *strings.Builder, turn askTurn) {
 		}
 		b.WriteString("\n  " + t.muted.Render(t.Wrap(footerAsk(res), 2)) + "\n")
 	}
+}
+
+// askSteps writes the steps of a turn, one line each: a finished step with a
+// tick, how long it took and its note; a running one with the spinner. It
+// reports whether a step is still running.
+func (m TuiModel) askSteps(b *strings.Builder, turn askTurn) bool {
+	t := m.t
+	running := false
+	for _, s := range turn.steps {
+		label := display(s.Label)
+		switch {
+		case !s.Done && turn.done:
+			continue // an answer came while it was still marked running
+		case !s.Done:
+			running = true
+			fmt.Fprintf(b, "  %s %s %s\n", m.spin.View(), t.Title.Render(label+"…"), t.faint.Render(fmtDur(time.Since(s.start))))
+		default:
+			mark := t.Ok.Render("✓")
+			if s.Failed {
+				mark = t.warn.Render("✗")
+			}
+			note := fmtDur(s.end.Sub(s.start))
+			if s.Note != "" {
+				note = display(s.Note) + " · " + note
+			}
+			fmt.Fprintf(b, "  %s %s %s\n", mark, t.muted.Render(label), t.faint.Render(note))
+		}
+	}
+	return running
 }
 
 // askBody is the Ask page: the newest part of the chat, then the input line.

@@ -508,6 +508,9 @@ func (m TuiModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case AskScanMsg:
 		return m.askScanning(msg)
 
+	case AskStepMsg:
+		return m.askStepped(msg)
+
 	case StatusMsg:
 		return m.statusRead(msg)
 

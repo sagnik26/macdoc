@@ -162,7 +162,7 @@ A section that couldn't be read (CPU, power, and so on) is left out with a note,
 
 ## Ask
 
-`macdoc ask "<question>"` answers a question about your disk in plain English, for example `macdoc ask "why is my Mac full"`. It is read-only advice: it reads the latest scan, and scans again first when that scan is more than 12 hours old (progress goes to stderr; with `--json` the result has `rescanned`, and `scan_warning` if the scan could not be done and the older one was used), then gives the facts to Apple's on-device language model, and prints the answer with the suggestions it points to. It never plans, cleans, moves or deletes; to act on a suggestion, run `macdoc reclaim` at a Terminal ([ADR 0019](../decisions/0019-ask-uses-a-swift-helper.md)).
+`macdoc ask "<question>"` answers a question about your disk in plain English, for example `macdoc ask "why is my Mac full"`. It is read-only advice: it reads the latest scan, and scans again first when that scan is more than 12 hours old (progress goes to stderr; at a terminal, each step after it also shows there as it happens: finding suggestions, each lookup, the model's turn; with `--json` the result has `rescanned`, and `scan_warning` if the scan could not be done and the older one was used), then gives the facts to Apple's on-device language model, and prints the answer with the suggestions it points to. It never plans, cleans, moves or deletes; to act on a suggestion, run `macdoc reclaim` at a Terminal ([ADR 0019](../decisions/0019-ask-uses-a-swift-helper.md)).
 
 ```text
 $ macdoc ask "why is my Mac full"

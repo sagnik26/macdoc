@@ -106,14 +106,21 @@ func answerQuestion(ctx context.Context, a ask.Answerer, home string, cat *recip
 		return ask.Result{}, nil, err
 	}
 	scan, _, _ := engine.LastScanAge(home, now)
+	const findLabel = "Finding cleanup suggestions"
+	hooks.Step.Start("suggestions", findLabel)
 	opp, err := engine.Opportunities(ctx, engine.OpportunityOptions{Home: home, Runner: Runner, Catalog: cat})
 	if err != nil {
+		hooks.Step.End("suggestions", findLabel, "failed", true)
 		return ask.Result{}, nil, err
 	}
 	opp = forReclaim(opp) // the same list `macdoc reclaim` shows: installed apps are left to retire
+	hooks.Step.End("suggestions", findLabel, fmt.Sprintf("%d found", len(opp.Opportunities)), false)
+	const diskLabel = "Checking the disk"
+	hooks.Step.Start("disk", diskLabel)
 	health := engine.Doctor(ctx, Runner)
+	hooks.Step.End("disk", diskLabel, "", false)
 	backend := ask.EngineBackend{Home: home, Runner: Runner, Catalog: cat, Now: time.Now(), Ops: opp.Opportunities}
-	res, err := ask.Run(ctx, a, q, ask.Source{Opportunities: opp.Opportunities, Disk: health.Report.Disk, ScanAge: opp.ScanAge, Tools: ask.Tools(backend), History: hist, ScanID: scan.ID})
+	res, err := ask.Run(ctx, a, q, ask.Source{Opportunities: opp.Opportunities, Disk: health.Report.Disk, ScanAge: opp.ScanAge, Tools: ask.Tools(backend), History: hist, ScanID: scan.ID, OnStep: hooks.Step})
 	res.Rescanned, res.ScanWarning = fresh.Rescanned, fresh.Warning
 	return res, opp.Warnings, err
 }
@@ -122,8 +129,18 @@ func answerQuestion(ctx context.Context, a ask.Answerer, home string, cat *recip
 // stdout and --json stay clean.
 func cliScanHooks(errOut io.Writer, home string) scanHooks {
 	expected := ExpectedScanBytes(home)
+	tty := IsTerminal(errOut)
+	var scanStart time.Time
 	return scanHooks{
+		Step: cliSteps(errOut),
+		Finished: func() {
+			if tty {
+				t := themeFor(errOut)
+				_, _ = fmt.Fprintf(statusOut(errOut), "\r\033[K%s %s %s\n", t.Ok.Render("✓"), "Scanned your Mac", t.muted.Render(fmtDur(time.Since(scanStart))))
+			}
+		},
 		Started: func(age string, _ context.CancelFunc) {
+			scanStart = time.Now()
 			if age == "" {
 				_, _ = fmt.Fprintln(errOut, "There is no scan yet; scanning your Mac first…")
 			} else {
@@ -136,6 +153,34 @@ func cliScanHooks(errOut io.Writer, home string) scanHooks {
 				_, _ = fmt.Fprintf(statusOut(errOut), "\r\033[K%s", ScanStatusLine(p, expected, p.CurrentDir))
 			}
 		},
+	}
+}
+
+// cliSteps shows each step of an answer on stderr as it happens, at a
+// terminal only: the running step on a status line, each finished one on a
+// line of its own. Piped stderr and stdout stay as they were.
+func cliSteps(errOut io.Writer) ask.StepFunc {
+	if !IsTerminal(errOut) {
+		return nil
+	}
+	t := themeFor(errOut)
+	started := map[string]time.Time{}
+	return func(s ask.Step) {
+		w := statusOut(errOut)
+		if !s.Done {
+			started[s.Key] = time.Now()
+			_, _ = fmt.Fprintf(w, "\r\033[K%s %s…", t.muted.Render("·"), display(s.Label))
+			return
+		}
+		mark := t.Ok.Render("✓")
+		if s.Failed {
+			mark = t.warn.Render("✗")
+		}
+		note := fmtDur(time.Since(started[s.Key]))
+		if s.Note != "" {
+			note = display(s.Note) + " · " + note
+		}
+		_, _ = fmt.Fprintf(w, "\r\033[K%s %s %s\n", mark, display(s.Label), t.muted.Render(note))
 	}
 }
 
