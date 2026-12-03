@@ -1106,7 +1106,7 @@ func (m TuiModel) pageHeader(title string) string {
 	t := m.t
 	left := " " + t.brand.Render("◆ macdoc") + t.faint.Render("  ›  ") + t.chip(title)
 	if m.Overlay == overlayAsk {
-		left += t.faint.Render("  ·  ") + t.muted.Render(askModelName+" · on-device")
+		left += t.faint.Render("  ·  ") + t.muted.Render(askName+" · on-device")
 	}
 	return left + "\n" + t.gradientRule(m.w)
 }

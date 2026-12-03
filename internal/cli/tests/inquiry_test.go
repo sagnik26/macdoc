@@ -58,12 +58,15 @@ func TestTUIAskIsItsOwnPage(t *testing.T) {
 	m, asked := askModel(t, func(string) (ask.Result, error) { return askAnswer(), nil })
 	next, cmd := m.RunCommand("/ask why is my Mac full")
 	m = next.(cli.TuiModel)
-	mustContain(t, m.Screen(), "◆ macdoc", "Ask", "Apple Foundation Model", "why is my Mac full", "Thinking")
+	mustContain(t, m.Screen(), "◆ macdoc", "Ask", "Dr. Mac", "why is my Mac full", "Thinking")
 	if strings.Contains(m.Screen(), "1 Overview") {
 		t.Error("the Ask page has no tabs")
 	}
 	m = deliverAsk(t, m, cmd)
-	mustContain(t, m.Screen(), "Most of it is developer caches", "Suggestions it points to", "O-abc234", "Xcode DerivedData", "SAFE", "Looked up: vitals_memory", "Nothing has been changed", "macdoc reclaim", "enter send")
+	mustContain(t, m.Screen(), "Most of it is developer caches", "Suggestions it points to", "O-abc234", "Xcode DerivedData", "SAFE", "enter send")
+	if strings.Contains(m.Screen(), "From the scan") || strings.Contains(m.Screen(), "Nothing has been changed") {
+		t.Error("the chat shows no closing line under an answer")
+	}
 	if len(*asked) != 1 || (*asked)[0] != "why is my Mac full" {
 		t.Errorf("the model was asked %v", *asked)
 	}
@@ -82,7 +85,7 @@ func TestTUIAskOpensAChat(t *testing.T) {
 	if got.Overlay == cli.OverlayNone || len(*asked) > 0 {
 		t.Fatalf("overlay %d, asked %v", got.Overlay, *asked)
 	}
-	mustContain(t, got.Screen(), "Apple Foundation Model", "on-device", "Try:", "why is my Mac full", "Ask about your Mac")
+	mustContain(t, got.Screen(), "Dr. Mac", "on-device", "Try:", "why is my Mac full", "Ask about your Mac")
 	_ = cmd
 
 	got = step(t, got, keys("w", "h", "y")...)
@@ -92,13 +95,13 @@ func TestTUIAskOpensAChat(t *testing.T) {
 	if len(*asked) != 1 || (*asked)[0] != "why" {
 		t.Fatalf("the model was asked %v", *asked)
 	}
-	mustContain(t, got.Screen(), "› why", "Most of it is developer caches")
+	mustContain(t, got.Screen(), "│ why │", "Most of it is developer caches")
 
 	// A second question joins the first in the same chat.
 	got = step(t, got, keys("a", "g", "a", "i", "n")...)
 	next, cmd = got.Update(keys("enter")[0])
 	got = deliverAsk(t, next.(cli.TuiModel), cmd)
-	mustContain(t, got.Screen(), "› why", "› again")
+	mustContain(t, got.Screen(), "│ why │", "│ again │")
 }
 
 func TestTUIAskEmptyEnterAsksNothing(t *testing.T) {

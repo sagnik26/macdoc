@@ -53,6 +53,7 @@ Each color has a dark-background and a light-background value, and degrades to
 | `titleChip` | ANSI 62 on ANSI 230 | ANSI 62 on ANSI 230 | The page title chip |
 | `selectBg` | `#2F3340` | `#E3E7F2` | A quiet row tint (kept from today) |
 | `rowBg` / `rowFg` | ANSI 57 / 229 | ANSI 57 / 229 | The selected table row, as in the Bubbles README table |
+| `mirror` | `#EE6FF8` | `#D70087` | Dr. Mac's head mirror `◎` on the `/ask` page (§4.11) |
 
 ### 3.2 Text neutrals (kept as they are)
 
@@ -176,6 +177,28 @@ A terminal draws in blocks, so a chart is a row of colored cells with a legend. 
 - **Share bar** (the Space tab's "Reclaimable, by category"): a 12-cell bar per row, scaled to the
   biggest category, drawn like the metric bars (the blend over a dim `░` track).
 
+### 4.11 The `/ask` chat and Dr. Mac
+- **Your question** sits on the right in a rounded box, at most six tenths of the page wide, its lines
+  left-aligned inside. Its border is in the `text` color (near-white on dark, near-black on light). Below 60 columns the
+  question stays on the left as `› question`. Above each question, right-aligned with it, is your own
+  label: a small bear `ʕ•ᴥ•ʔ` in `info` blue and "you". It never animates and never looks like Dr. Mac.
+- **Dr. Mac's answer** is in the same box with a `brand` (violet) border, on the left, at most eight tenths of the page wide, once it
+  has arrived (the live steps stay outside, above it). A scan warning and an error go inside it in
+  yellow; the suggestions it points to are listed below it. Below 60 columns there is no box.
+- **Dr. Mac** answers: `◎(•‿•) Dr. Mac  on-device`. The mirror is `mirror`, the face `brand`, and the
+  faint "on-device" tag stays, because it is the privacy promise. The face follows the turn:
+  | Mood | Face | When |
+  |---|---|---|
+  | idle | `(•‿•)` | the answer is in; the empty chat |
+  | scanning | `(•_• )` / `( •_•)` | the scan before the answer |
+  | looking | `(•-•)`, a blink `(-_-)` | a step other than the model is running |
+  | thinking | `(•_•)` / `(-_-)` | the model is writing |
+  | happy | `(^‿^)` in green | for a moment after a step ends ✓ |
+  | worried | `(•~•)` in yellow | a step failed, or the answer is an error |
+  | asleep | `(-_-)z` in yellow | the on-device model can't be used |
+- Every frame is padded to one width and uses only one-column characters (no emoji), so the label never
+  shifts. Without color the face never animates: each mood shows its first frame.
+
 ## 5. Layout
 
 - Designed for 80 columns and up; the dashboard side-by-side detail needs 120.
@@ -185,7 +208,7 @@ A terminal draws in blocks, so a chart is a row of colored cells with a legend. 
 
 ## 6. Motion
 
-Only the spinner and the progress bar move. Nothing blinks, scrolls by itself or
+Only the spinner, the progress bar and Dr. Mac's face (§4.11, while an answer is on its way) move. Nothing blinks, scrolls by itself or
 redraws when idle (the live vitals page is the one place that redraws, once every
 three seconds).
 

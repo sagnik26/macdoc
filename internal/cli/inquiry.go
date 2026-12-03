@@ -10,16 +10,13 @@ import (
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/sagnik26/macdoc/internal/ask"
 	"github.com/sagnik26/macdoc/internal/engine"
 	"github.com/sagnik26/macdoc/internal/model"
 	"github.com/sagnik26/macdoc/internal/scanner"
 )
-
-// askModelName is the model /ask talks to: the one Apple ships with Apple
-// Intelligence, reached through the macdoc-ask helper.
-const askModelName = "Apple Foundation Model"
 
 // AskScanMsg reports that macdoc is scanning before it answers a /ask
 // question, because the stored scan is older than 12 hours (docs/decisions/0023).
@@ -324,18 +321,75 @@ func (m TuiModel) askKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 // rule and the input line.
 func (m TuiModel) askVisible() int { return max(1, m.bodyHeight()-2) }
 
-// askLabel is the name above each answer.
-func (m TuiModel) askLabel() string {
-	return " " + m.t.brand.Render("◆ "+askModelName) + m.t.faint.Render("  on-device")
+// askLabel is the name above each answer: Dr. Mac, in the mood of turn (nil
+// for the empty chat), and that the model runs on this Mac.
+func (m TuiModel) askLabel(turn *askTurn) string {
+	return " " + m.drMac(turn) + " " + m.t.brand.Render(askName) + m.t.faint.Render("  on-device")
 }
+
+// askBubbleMin is the narrowest page that shows questions in a bubble on the
+// right; a narrower one keeps them on the left.
+const askBubbleMin = 60
+
+// askBubble draws the person's question: a rounded box on the right of the
+// page, at most six tenths of its width, with the lines left-aligned inside.
+// Its border is in the text color, so it reads as the person's own.
+func (m TuiModel) askBubble(q string) string {
+	t := m.t
+	q = display(q)
+	label := t.info.Render(youAvatar) + " " + t.text.Bold(t.color).Render("you")
+	if m.w < askBubbleMin {
+		return " " + label + "\n " + t.brand.Render("›") + " " + t.text.Render(q)
+	}
+	inner := min(lipgloss.Width(q), m.w*6/10-4)
+	box := m.chatBox(t.text.Render(wrapANSI(q, inner)), colText)
+	return lipgloss.PlaceHorizontal(m.w-1, lipgloss.Right, label) + "\n" + lipgloss.PlaceHorizontal(m.w-1, lipgloss.Right, box)
+}
+
+// chatBox is the rounded box both sides of the chat use: one space of padding
+// and a border in color d (the text color for the person, violet for Dr.
+// Mac). body is already wrapped to fit.
+func (m TuiModel) chatBox(body string, d duo) string {
+	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(m.t.fg(d).GetForeground()).
+		Padding(0, 1).Render(body)
+}
+
+// answerBubble draws Dr. Mac's words on the left of the page in the same box
+// as the person's question, at most eight tenths of the page wide. Each part
+// (a warning, the answer) is wrapped on its own and they are a blank line
+// apart. A narrow page gets the parts unboxed, as before.
+func (m TuiModel) answerBubble(parts []string) string {
+	if m.w < askBubbleMin {
+		var out []string
+		for _, p := range parts {
+			out = append(out, "  "+m.t.Wrap(p, 2))
+		}
+		return strings.Join(out, "\n\n")
+	}
+	inner := 0
+	for _, p := range parts {
+		inner = max(inner, lipgloss.Width(p))
+	}
+	inner = min(inner, m.w*8/10-4)
+	wrapped := make([]string, len(parts))
+	for i, p := range parts {
+		wrapped[i] = wrapANSI(p, inner)
+	}
+	box := m.chatBox(strings.Join(wrapped, "\n\n"), colBrand)
+	return " " + strings.ReplaceAll(box, "\n", "\n ")
+}
+
+// youAvatar marks the person's own questions: a small bear, so it is never
+// mistaken for Dr. Mac. One-column characters only, like Dr. Mac's frames.
+const youAvatar = "ʕ•ᴥ•ʔ"
 
 // askLines is the whole chat, one string per line.
 func (m TuiModel) askLines() []string {
 	t, st := m.t, m.asking
 	var b strings.Builder
 	if len(st.turns) == 0 {
-		b.WriteString("\n" + m.askLabel() + "\n")
-		b.WriteString("  " + t.Wrap("Ask about your disk, your memory or what is safe to clean. I answer from your latest scan, on this Mac. Nothing leaves it and nothing is changed.", 2) + "\n\n")
+		b.WriteString("\n" + m.askLabel(nil) + "\n\n")
+		b.WriteString("  " + t.Wrap("Dr. Mac here. Ask about your disk, your memory or what is safe to clean. I look, you decide: I answer from your latest scan with Apple's on-device model, nothing leaves this Mac and nothing is changed.", 2) + "\n\n")
 		b.WriteString("  " + t.muted.Render("Try:") + "\n")
 		for _, q := range []string{"why is my Mac full", "what can I safely clean", "why is my Mac slow"} {
 			b.WriteString("   " + t.brand.Render("›") + " " + t.text.Render(q) + "\n")
@@ -350,8 +404,9 @@ func (m TuiModel) askLines() []string {
 // askTurnView writes one question and its answer.
 func (m TuiModel) askTurnView(b *strings.Builder, turn askTurn) {
 	t := m.t
-	b.WriteString("\n " + t.brand.Render("›") + " " + t.text.Render(display(turn.question)) + "\n\n")
-	b.WriteString(m.askLabel() + "\n")
+	b.WriteString("\n" + m.askBubble(turn.question) + "\n\n")
+	// The steps, or the answer bubble, start right under the label.
+	b.WriteString(m.askLabel(&turn) + "\n")
 	running := m.askSteps(b, turn)
 	if turn.done && len(turn.steps) > 0 {
 		b.WriteString("\n")
@@ -365,24 +420,25 @@ func (m TuiModel) askTurnView(b *strings.Builder, turn askTurn) {
 	case !turn.done:
 	case turn.err != nil:
 		var u *ask.UnavailableError
+		msg := "Couldn't answer: " + display(turn.err.Error())
 		if errors.As(turn.err, &u) {
-			b.WriteString("  " + t.warn.Render("The on-device model can't be used: "+display(u.Reason)) + "\n")
-		} else {
-			b.WriteString("  " + t.warn.Render("Couldn't answer: "+display(turn.err.Error())) + "\n")
+			msg = "The on-device model can't be used: " + display(u.Reason)
 		}
+		b.WriteString(m.answerBubble([]string{t.warn.Render(msg)}) + "\n")
 	case turn.res != nil:
 		res := display(*turn.res)
+		var parts []string
 		if res.ScanWarning != "" {
-			b.WriteString("  " + t.warn.Render(t.Wrap(res.ScanWarning, 2)) + "\n\n")
+			parts = append(parts, t.warn.Render(res.ScanWarning))
 		}
-		b.WriteString("  " + t.Wrap(res.Answer, 2) + "\n")
+		parts = append(parts, t.text.Render(res.Answer))
+		b.WriteString(m.answerBubble(parts) + "\n")
 		if len(res.Suggestions) > 0 {
 			b.WriteString("\n  " + t.heading("Suggestions it points to") + "\n")
 			for _, s := range res.Suggestions {
 				fmt.Fprintf(b, "   %s  %-9s  %s  %s\n", t.ID.Render(s.ID), askSize(s.Bytes), s.Title, t.riskStyle(s.Risk).Render(string(s.Risk)))
 			}
 		}
-		b.WriteString("\n  " + t.muted.Render(t.Wrap(footerAsk(res), 2)) + "\n")
 	}
 }
 
