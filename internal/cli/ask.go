@@ -225,7 +225,10 @@ func RenderAsk(w io.Writer, res ask.Result, quiet bool) error {
 
 // footerAsk is the closing line: what to do next, and that nothing changed.
 func footerAsk(res ask.Result) string {
-	s := "From the scan " + res.ScanAge + ", answered on this Mac."
+	s := "Answered on this Mac." // small talk and fixed replies read no scan
+	if res.ScanAge != "" {
+		s = "From the scan " + res.ScanAge + ", answered on this Mac."
+	}
 	if len(res.ToolsUsed) > 0 {
 		s += " Looked up: " + strings.Join(res.ToolsUsed, ", ") + "."
 	}

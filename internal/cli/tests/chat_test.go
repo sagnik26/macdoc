@@ -42,6 +42,14 @@ func TestAskSmallTalkSkipsTheScanAndTheData(t *testing.T) {
 		t.Errorf("hi: %+v", res)
 	}
 
+	text, _, err := runSplit(t, "ask", "hi")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, "Answered on this Mac.") || strings.Contains(text, "From the scan ,") {
+		t.Errorf("small talk names no scan in its closing line:\n%s", text)
+	}
+
 	if _, _, err := runSplit(t, "ask", "--json", "why is my Mac full"); err != nil {
 		t.Fatal(err)
 	}
