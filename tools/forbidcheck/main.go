@@ -1,5 +1,5 @@
 // Command forbidcheck fails if any non-test Go file outside internal/executor
-// deletes, renames, truncates or runs commands (docs/adr/0003-executor-is-the-only-mutator.md).
+// deletes, renames, truncates or runs commands (docs/decisions/0003-executor-is-the-only-mutator.md).
 // The logic lives in tools/forbidcheck/check; this file only wires the command.
 //
 // Usage: go run ./tools/forbidcheck [-allow file] [./...|./dir/...|./dir]

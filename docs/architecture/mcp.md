@@ -1,6 +1,8 @@
 # The MCP server (`macdoc mcp`)
 
-`macdoc mcp` lets Claude Code or Claude Desktop **diagnose and suggest**. It is the same binary in another mode: a stdio MCP server over the same engine as the CLI, built on the official Go SDK (`github.com/modelcontextprotocol/go-sdk`). It has no tool that plans, cleans, takes a path or runs a command ([ADR 0015](../adr/0015-no-refresh-plan-apply-mcp-plans.md)); to free space, Claude tells the person what it found and the person cleans with `macdoc reclaim` or the dashboard.
+> Part of [macdoc architecture](architecture.md).
+
+`macdoc mcp` lets Claude Code or Claude Desktop **diagnose and suggest**. It is the same binary in another mode: a stdio MCP server over the same engine as the CLI, built on the official Go SDK (`github.com/modelcontextprotocol/go-sdk`). It has no tool that plans, cleans, takes a path or runs a command ([ADR 0015](../decisions/0015-no-refresh-plan-apply-mcp-plans.md)); to free space, Claude tells the person what it found and the person cleans with `macdoc reclaim` or the dashboard.
 
 Code: `internal/mcp` (`server.go`, `tools.go`). The tool list is pinned by `internal/mcp/tests.TestToolList`.
 
@@ -46,24 +48,13 @@ claude mcp add macdoc -- macdoc mcp           # Claude Code
 
 ```mermaid
 sequenceDiagram
-    autonumber
     actor U as Person
     participant C as Claude
     participant S as macdoc mcp
-    participant E as engine
-
-    U->>C: "My Mac is crawling and nearly full"
-    C->>S: get_system_overview
-    S->>E: Overview (no rescan)
-    E-->>S: report
-    S-->>C: {data, note: "untrusted data", warnings}
-    C->>S: list_opportunities {risk: [SAFE]}
-    S->>E: Opportunities (newest scan)
-    E-->>S: suggestions
-    S-->>C: IDs, sizes, tiers (names cleaned)
-    C->>S: explain_opportunity {id: "O-…"}
-    S-->>C: why, cost to get back
-    C-->>U: what it found, and "run macdoc reclaim<br/>in Terminal to clean it"
+    U->>C: My Mac is nearly full
+    C->>S: get_system_overview, list_opportunities
+    S-->>C: data (names marked untrusted)
+    C-->>U: findings, and "run macdoc reclaim"
 ```
 
 ## Hardening

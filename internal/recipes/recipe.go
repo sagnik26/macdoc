@@ -5,7 +5,7 @@
 // small read-only Go functions registered by name.
 //
 // Every action macdoc can take comes from a recipe. An item that no recipe
-// covers is advice-only (docs/adr/0002-ids-not-paths.md).
+// covers is advice-only (docs/decisions/0002-ids-not-paths.md).
 package recipes
 
 import (

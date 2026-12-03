@@ -2,12 +2,12 @@
 
 > A safe, local-first macOS CLI that explains why a developer Mac is full and slow, and gets space back without surprises.
 
-macdoc scans your Mac, shows where space and memory go, and suggests cleanups from a fixed recipe catalog. It deletes nothing by itself: a person approves each removal at a real terminal.
+macdoc scans your Mac, shows where space and memory go, and suggests cleanups from a fixed recipe catalog. It deletes nothing by itself: a person approves each removal at a real terminal (the one exception, `reclaim --tier safe|caution --yes`, is also run by a person).
 
 ## Commands
 
 Read-only (safe to run any time):
-- `macdoc` (overview when piped), `macdoc scan`, `macdoc reclaim [toolchain] [--toolchains] [--categories]` (read-only without a terminal; at a real terminal it asks which risk types to clean (tick the boxes, then Enter on the Clean button; a typed answer of Enter alone is SAFE only; each RISKY item needs its ID typed), which agents must never answer; it never offers an installed app, that is `retire`), `macdoc retire`, `macdoc explore [path] [--growth] [--projects]`, `macdoc vitals [--memory]`, `macdoc ask "<question>"` (plain-English answer from the on-device model; advice only; it may look up one suggestion, projects, memory or growth with read-only tools; exit code 3 when the model is unavailable), `macdoc log`
+- `macdoc` (overview when piped), `macdoc scan`, `macdoc reclaim [toolchain] [--toolchains] [--categories]` (read-only without a terminal; at a real terminal it asks which risk types to clean (tick the boxes, then Enter on the Clean button; a typed answer of Enter alone is SAFE only; each RISKY item asks y/N and then the plan's code is typed), which agents must never answer; it never offers an installed app, that is `retire`), `macdoc retire`, `macdoc explore [path] [--growth] [--projects]`, `macdoc vitals [--memory]`, `macdoc ask "<question>"` (plain-English answer from the on-device model; advice only; it may look up one suggestion, projects, memory or growth with read-only tools; exit code 3 when the model is unavailable), `macdoc log`
 - Every command supports `--json` (schemas in `schema/`).
 
 Removal (Terminal, person only):
@@ -27,5 +27,5 @@ Removal (Terminal, person only):
 - [Threat model](docs/safety/threat-model.md)
 - [MCP design](docs/architecture/mcp.md)
 - [Recipe catalog](docs/safety/recipe-catalog.md)
-- [Releasing](docs/development/releasing.md)
+- [Releasing](docs/release/releasing.md)
 - [Agent skill](skills/macdoc/SKILL.md)

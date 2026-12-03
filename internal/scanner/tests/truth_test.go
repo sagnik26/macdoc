@@ -14,7 +14,7 @@ import (
 // This test checks Measure against the kernel: it builds each tree on a
 // throwaway APFS volume, reads the free space, deletes the tree and reads it
 // again. It is skipped unless MACDOC_ORACLE_VOLUME names the mount point of
-// that volume, made as in docs/development/experiments/S1-apfs-private-size/README.md:
+// that volume, made as in docs/experiments/S1-apfs-private-size/README.md:
 //
 //	hdiutil create -size 1g -type SPARSE -fs APFS -volname macdocoracle oracle
 //	hdiutil attach -nobrowse -mountpoint "$PWD/mnt" oracle.sparseimage

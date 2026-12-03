@@ -2,20 +2,20 @@
 
 ## 1. Commands
 
-> **Command set (2026-11-14, ADR 0012):** bare `macdoc` is the overview (the dashboard in a terminal, the summary when piped), plus five commands that answer one question each: `reclaim` (what can I get back), `retire` (what software and leftovers can I remove), `explore` (where did the space go, with `--growth` and `--projects`) and `vitals` (how is the Mac doing now, with `--memory` for the slowness verdict). `scan` rescans. `ask` answers questions with the on-device model ([ADR 0019](../adr/0019-ask-uses-a-swift-helper.md)). There is no `apply`, `plan` or `refresh` command ([ADR 0015](../adr/0015-no-refresh-plan-apply-mcp-plans.md)): cleaning is `reclaim` or the dashboard. `quarantine`, `log`, `config`, `schedule`, `mcp`, `completion` and `version` are unchanged. The "What grew" block is on Space, reached with `tab`.
+> **Command set (2026-11-14, ADR 0012):** bare `macdoc` is the overview (the dashboard in a terminal, the summary when piped), plus five commands that answer one question each: `reclaim` (what can I get back), `retire` (what software and leftovers can I remove), `explore` (where did the space go, with `--growth` and `--projects`) and `vitals` (how is the Mac doing now, with `--memory` for the slowness verdict). `scan` rescans. `ask` answers questions with the on-device model ([ADR 0019](../decisions/0019-ask-uses-a-swift-helper.md)). There is no `apply`, `plan` or `refresh` command ([ADR 0015](../decisions/0015-no-refresh-plan-apply-mcp-plans.md)): cleaning is `reclaim` or the dashboard. `quarantine`, `log`, `config`, `schedule`, `mcp`, `completion` and `version` are unchanged. The "What grew" block is on Space, reached with `tab`.
 
 | Command | Mode | Purpose |
 |---|---|---|
 | `macdoc` | read | One-screen health summary and top findings (dashboard in a terminal, summary when piped or with `--json`/`--quiet`) |
-| `macdoc scan [--workers N] [--foreground]` | read | The full report. It always scans the disk afresh, with no question; other commands reuse a scan < 6 h old. In the dashboard, `/scan` does the same |
-| `macdoc reclaim [toolchain] [--all] [--small] [--tier safe\|caution\|risky] [--toolchains] [--categories]` | read; cleans the chosen risk types at a real terminal (ADR 0013) | Top space wins, tiered. At a terminal (not `--json`, `--quiet`, piped or `--dry-run`) it lists everything by risk, then "What do you want to clean?" with a row each for SAFE, CAUTION and RISKY (count, size, note; RISKY only when something is in it). Type `safe`, `caution`, `risky` or `all` and press Enter to seal and apply through the executor; Enter alone is SAFE only, `n` or an unrecognised answer cancels. CAUTION only when named; RISKY only when named, and then each item asks y/N and the plan's code is typed; advice-only items have no row (they are in the list above) and can never be chosen. `--tier X` skips the question and cleans only that tier on Enter. `--tier safe|caution --yes` cleans that tier with no prompt and no terminal (quarantine moves only; audit `non_interactive`); a bare `--yes` is refused. Administrator steps and Claude plans never. `--toolchains` and `--categories` stay read-only. a toolchain name (xcode, android, node, homebrew, docker, python, ai, system) shows that toolchain and `--toolchains` all of them; `--categories` gives the category breakdown with "System Data" decoded and unknown big items |
+| `macdoc scan [--workers N] [--foreground]` | read | The full report. It always scans the disk afresh, with no question. `reclaim` cleaning and `/reclaim` scan afresh too, `ask` scans when the scan is over 12 h old, and the other commands use the latest scan and warn when it is over 6 h old. In the dashboard, `/scan` does the same |
+| `macdoc reclaim [toolchain] [--all] [--small] [--tier safe\|caution\|risky] [--toolchains] [--categories]` | read; cleans the chosen risk types at a real terminal (ADR 0013) | Top space wins, tiered. At a terminal (not `--json`, `--quiet`, piped or `--dry-run`) it lists everything by risk, then "What do you want to clean?" with a row each for SAFE, CAUTION and RISKY (count, size, note; RISKY only when something is in it). The person ticks risk types in a checkbox list and presses Enter on Clean (where there is no raw terminal, a typed `safe`, `caution`, `risky` or `all`; Enter alone is SAFE only, `n` or an unrecognised answer cancels); a plan is sealed and run through the executor. CAUTION only when named; RISKY only when named, and then each item asks y/N and the plan's code is typed; advice-only items have no row (they are in the list above) and can never be chosen. `--tier X` skips the question and cleans only that tier on Enter. `--tier safe|caution --yes` cleans that tier with no prompt and no terminal (quarantine moves only; audit `non_interactive`); a bare `--yes` is refused. Administrator steps each ask their own y/N (ADR 0014). `--toolchains` and `--categories` stay read-only. a toolchain name (xcode, android, node, homebrew, docker, python, ai, system) shows that toolchain and `--toolchains` all of them; `--categories` gives the category breakdown with "System Data" decoded and unknown big items |
 | `macdoc explore --projects [--idle 90]` | read | Projects with idle days and artifact weight (§1b) |
 | `macdoc explore [path]` | read | Folder explorer from the last scan (ExploreResult: entries, share, largest files, `complete`/`partial`/`unavailable`). Dashboard: `enter` on the Space tab |
 | `macdoc retire` | read (stores a software snapshot with the scan) | Installed software, its data folders, the largest unowned folders under home (three levels deep, anywhere), and what is new since the previous scan (ADR 0007). A folder holding owned software is not listed whole; its unowned parts are listed instead |
 | `macdoc vitals [--watch --interval D]` | read | Live status (StatusResult): health score and reasons, CPU, memory, disk and traffic, network, battery, top processes, process alerts (zombie parents, busy processes). `--watch` streams NDJSON (interval of at least 1s). the `/vitals` page shows the live block every 3s while open |
 | `macdoc vitals --memory [--days 7] [--tips]` | read (stores a vitals sample) | Verdict, biggest users against RAM, what each known group is, swap now and over the window |
 | `macdoc explore --growth [--days 30]` | read | Growth per area (Xcode, Gradle, Docker, …) and the folders that grew most, between the latest scan and one about N days old. Sizes of folders a scan didn't store are bounds ("<105 MB", "or more") |
-| `macdoc quarantine list\|restore <Q-id>\|purge [--expired]` | restore/purge mutating, TTY | Manage quarantine |
+| `macdoc quarantine list\|restore <Q-id>\|purge (--expired \| <Q-id>…)` | restore/purge mutating, TTY | Manage quarantine |
 | `macdoc log [--json]` | read | Audit history |
 | `macdoc config [set\|protect\|unprotect\|hide\|unhide\|path]` | writes macdoc's settings file | `hide <id>` takes an `O-…` ID from the list or a recipe ID and adds it to `excluded_recipes` (it only subtracts); `unhide` removes it; the list's notes count hidden items; in the dashboard `x` on a suggestion hides its kind and reads the list again. `plan_minutes`, `native_timeout_minutes`, extra protected folders (add-only on top of the built-in list), and `excluded_recipes` (recipe IDs or `prefix.*` to turn off; only subtracts, shown in `config` and its JSON). No `edit`: opening an editor would run a program outside the executor; `config path` prints the file |
 | `macdoc mcp` | read | MCP stdio server for Claude Code / Claude Desktop ([MCP](../architecture/mcp.md)). Prints a hint to stderr if started by hand |
@@ -32,10 +32,9 @@ Global flags: `--json`, `--quiet`. (`--no-color` and `--verbose` were dropped as
     - A gradient ANSI-Shadow logo, or `◆ macdoc` when the window is under 34 rows.
     - The tagline.
     - The last scan, from `engine.LastScan`, which only reads macdoc's own store.
-    - A box listing every command (`scan`, `reclaim`, `retire`, `explore`, `vitals`) with a one-line explanation; `↑↓` choose and `enter` runs the highlighted one.
+    - A box listing every command (`scan`, `reclaim`, `retire`, `explore`, `vitals`, `ask`) with a one-line explanation; `↑↓` choose and `enter` runs the highlighted one.
     - The promises. ("How it works" and "From the shell" were removed on 2026-11-16.)
   - Under 104 columns, the menu drops its descriptions and shows only the selected one's.
-  - `/slow` starts the dashboard on that view.
 - **Layout:**
   - Header: brand, machine, free space and scan age.
   - Tab row (the scan view only): Overview, Suggestions, Projects, Space (`1`–`4`). Every other command opens a page of its own with the brand, its title and no tabs, and works without the scan view.
@@ -45,7 +44,7 @@ Global flags: `--json`, `--quiet`. (`--no-color` and `--verbose` were dropped as
   - Tier totals, then a selectable table (marker, ID, size, risk, suggestion, restore).
   - At ≥ 120 columns, the selected item's detail view sits beside the list. Narrower, `e` swaps the list for it.
 - **Charts (design system 4.10):** the Overview draws "Where your space is" as one stacked bar of the biggest folders (colors, or different glyphs without color) with a legend, and the Space tab draws a share bar per reclaimable category.
-- **`/` palette:** `/scan /reclaim /retire /explore /vitals /ask`, with prefix completion. `/reclaim` scans afresh, then shows its own page with the suggestions table (never an installed app) and removes nothing by itself (ADR 0018). Each removable row has a checkbox (`[ ]`, `[x]`; advice rows `-`): `space` ticks it, and the top row, All SAFE and CAUTION (or `a`), ticks or unticks every such item, showing `[-]` when only some are. `Enter` removes the ticked items, or the highlighted one when nothing is ticked; a line under the table says which, and that an unticked highlighted row is left out. The confirmation box follows, where each RISKY item's ID must be typed. A summary of the ticks sits above the highlighted item's details. `esc` closes details, unticks, then leaves. A running removal shows progress by category and `esc` stops it after the current item; removed items are deleted for good. The checkboxes work the same on the Suggestions tab. `/help` and `/quit` are not menu entries: the footer shows `? help` and `q quit` (and `/help`, `/quit` while typing), and typing them still works. `/vitals` is the live page (CPU, memory, disk, network, battery, biggest memory users; no Health section, which only the printed `macdoc vitals` has). A "● Live · updated Ns ago" line shows it is current (the clock ticks every second, a reading is taken every 3), each number has an arrow for the way it moved since the last reading; a red alert appears only when memory pressure is warn or critical, or the disk is low (under 10 GB free) with high swap (2 GiB or more). Three gauges are always shown under it, with no title line: memory pressure (Normal / Warn / Critical), swap in use (Low / Rising / High) and free disk (Plenty / Getting low / Low), each marked "▲" under the current stop, with the value and its alert limit; `/explore` opens the folder tree (read-only, from the last scan; `→`/`enter` opens a folder in place, `←` closes it). `/retire` shows the `retire` list, read in the background; `enter` on a program asks "Delete <Name>?" with its app and data folders, and Enter deletes them ([ADR 0017](../adr/0017-retire-deletes-by-program.md)). `/ask` opens the chat page ([ask data flow](../architecture/data-flow/ask.md)). View-only tabs have no command; reach them with `tab` or `1`–`5`.
+- **`/` palette:** `/scan /reclaim /retire /explore /vitals /ask`, with prefix completion. `/reclaim` scans afresh, then shows its own page with the suggestions table (never an installed app) and removes nothing by itself (ADR 0018). Each removable row has a checkbox (`[ ]`, `[x]`; advice rows `-`): `space` ticks it, and the top row, All SAFE and CAUTION (or `a`), ticks or unticks every such item, showing `[-]` when only some are. `Enter` removes the ticked items, or the highlighted one when nothing is ticked; a line under the table says which, and that an unticked highlighted row is left out. The confirmation box follows, where each RISKY item's ID must be typed. A summary of the ticks sits above the highlighted item's details. `esc` closes details, unticks, then leaves. A running removal shows progress by category and `esc` stops it after the current item; removed items are deleted for good. The checkboxes work the same on the Suggestions tab. `/help` and `/quit` are not menu entries: the footer shows `? help` and `q quit` (and `/help`, `/quit` while typing), and typing them still works. `/vitals` is the live page (CPU, memory, disk, network, battery, biggest memory users; no Health section, which only the printed `macdoc vitals` has). A "● Live · updated Ns ago" line shows it is current (the clock ticks every second, a reading is taken every 3), each number has an arrow for the way it moved since the last reading; a red alert appears only when memory pressure is warn or critical, or the disk is low (under 10 GB free) with high swap (2 GiB or more). Three gauges are always shown under it, with no title line: memory pressure (Normal / Warn / Critical), swap in use (Low / Rising / High) and free disk (Plenty / Getting low / Low), each marked "▲" under the current stop, with the value and its alert limit; `/explore` opens the folder tree (read-only, from the last scan; `→`/`enter` opens a folder in place, `←` closes it). `/retire` shows the `retire` list, read in the background; `enter` on a program asks "Delete <Name>?" with its app and data folders, and Enter deletes them ([ADR 0017](../decisions/0017-retire-deletes-by-program.md)). `/ask` opens the chat page ([ask data flow](../architecture/data-flow/ask.md)). View-only tabs have no command; reach them with `tab` or `1`–`4`.
 - **`/retire` (ADR 0017):** a list of installed programs (filter `f`: deletable, new, all; the Data column is what their folders hold). `enter` on a program asks "Delete <name>?" with the app bundle and data folders that go, their sizes and the total; `enter` deletes them for good, `esc` cancels. It shows no recipe, no advice and no risk label, and asks for no code. A program with no app and no data folder says there is nothing to delete.
 - **No `@` mentions.** A toolchain filter was tried and removed as unnecessary. `macdoc reclaim --toolchains` and `macdoc reclaim <toolchain>` cover it. Nothing in the dashboard accepts a path (safety invariant 4).
 - **Accessible tables** (`internal/cli/tables.go`). Every list in every view is a table:
@@ -103,67 +102,27 @@ How a removal works end to end is in [the reclaim data flow](../architecture/dat
 
 - **Progress** is one line per item: `[i/n] O-id Title … done | skipped: <reason> | failed: <reason>`. The summary has the counts, the measured free-space change, what native commands were expected to free, why the measured number may be lower (snapshots, purgeable accounting, other writes), and a pointer to `macdoc log`. Ctrl-C stops before the next item.
 - **Delete at once:** each moved item is deleted right away (the quarantine is only a crash-safe staging step), so a folder's line reads `→ deletes <path>` with "Not undoable by macdoc: …". An item whose purge is refused stays in quarantine and progress says `moved aside, not deleted: Q-XXXX`.
-- **Dashboard remove:** on Suggestions and on `/reclaim`, `enter` removes the items ticked with `space`, or the highlighted one: it seals a plan and opens a confirmation box with each item's risk, size and path, the total, and "Enter remove · esc cancel". A second `enter` removes SAFE and CAUTION items; each RISKY item needs its ID typed first ([ADR 0018](../adr/0018-reclaim-lists-and-asks.md)). While it runs, the box shows each item as it finishes. Afterwards the removed items leave the list and a flash gives "Removed n of m · freed X" (measured). `enter` on an advice-only item opens its explanation instead; `e` opens the explanation for any item.
+- **Dashboard remove:** on Suggestions and on `/reclaim`, `enter` removes the items ticked with `space`, or the highlighted one: it seals a plan and opens a confirmation box with each item's risk, size and path, the total, and "Enter remove · esc cancel". A second `enter` removes SAFE and CAUTION items; each RISKY item needs its ID typed first ([ADR 0018](../decisions/0018-reclaim-lists-and-asks.md)). While it runs, the box shows each item as it finishes. Afterwards the removed items leave the list and a flash gives "Removed n of m · freed X" (measured). `enter` on an advice-only item opens its explanation instead; `e` opens the explanation for any item.
 - **Dashboard range (ADR 0005, stage 3):** when the detail pane shows a measured folder whose files may share space with copies, the dashboard measures the range in the background and then shows "Removing this frees at least X and at most Y. The difference is space shared with copies of its files." If the walk fails, is skipped or finds nothing shared, the usual note stays. The keys never wait for it, and the walked path is the suggestion's own, never typed.
 - `macdoc quarantine [list]`: each entry with its state (held, interrupted, not-moved, missing, damaged), size, original path, plan and recipe. Folders without macdoc's record are listed as "Not macdoc's (never touched)". `--json`: `engine.QuarantineResult`.
 - `macdoc quarantine restore <Q-id>` never overwrites. `macdoc quarantine purge <Q-id…>` lists what will go and asks for the word `purge` at a real terminal.
 - `macdoc log [-n N]`: one line per audit record (apply started, done / skipped / failed with reason, apply finished with the measured change, restored, purged). `--json` returns the raw records. Each record has a `run` ID (`R-xxxxxxxx`) shared by everything one command wrote, plus the `plan` and `item` IDs.
 - **Timeouts:** read-only external commands stop after 10 s by default. `MACDOC_TIMEOUT=<seconds>` changes that for all of them, and `MACDOC_TIMEOUT_<COMMAND>=<seconds>` for one (command name upper-cased, other characters `_`, such as `MACDOC_TIMEOUT_SYSTEM_PROFILER`). Only whole seconds from 1 to 600 are accepted. Cleanup commands keep the `config` setting.
 - The `macdoc` overview adds a Quarantine line when anything is held. It only reports.
-
-## 2. Report mockups
-
-These are design mockups; the README shows real output.
-
-### `macdoc` (overview)
-```
-macdoc · MacBook Air (M1, 8 GB) · macOS 15.x                     scan: 2h ago
-
-Disk   ▕██████████████████████████▌▏ 236 / 245 GB used   9.1 GB free  (+3.2 GB purgeable)
-RAM    8 GB · pressure HIGH · swap 6.2 GB (on disk)      Snapshots: 2 local
-
-What matters most
-  1. Free space is under 10 GB while swap is 6 GB. macOS may hang under load.
-  2. 31.4 GB is safely reclaimable (caches and build artifacts).
-  3. Docker Desktop VM is using 3.1 GB of RAM while idle.
-
-Next:  macdoc reclaim     macdoc vitals --memory
-Nothing has been changed. macdoc is read-only unless you clean something with `reclaim`.
-```
-
-### `macdoc reclaim`
-```
- Free & safe ──────────────────────────────────────────────── 31.4 GB
-  O-ab12cd  14.2 GB  Xcode DerivedData · 9 projects idle 60d+       rebuilds on next build
-  O-k3m9pq  11.0 GB  Docker build cache                              rebuilds layers
-  O-x7v2rt   6.2 GB  npm · pnpm · Homebrew caches                    re-downloads on demand
-
- Worth considering ─────────────────────────────────────────── 27.8 GB
-  O-p0q8ws  12.6 GB  node_modules in 23 projects idle 90d+           `npm i` to restore
-  O-z4n1ty   8.4 GB  Android system images API 29, 30 (no AVD uses)   re-download ~1.2 GB each
-  O-c6h5ju   6.8 GB  Ollama llama3:8b · unused 41 days               re-download 4.7 GB
-
- Do it yourself (macdoc can't clean these) ───────────────────────────────────── 18.0 GB
-            18.0 GB  iPhone backup (Mar 2025)        Finder › iPhone › Manage Backups
-
- macdoc reclaim   (asks before anything is removed)
-```
-
 - Homebrew suggestions (`brew cleanup -n`, `brew autoremove -n`) may be up to 10 minutes old: a repeat command reuses brew's last dry run (kept in macdoc's own database) while Homebrew's folders are unchanged. A removal always asks brew itself again.
 
-
-## 3. Tone rules
+## 2. Tone rules
 - Use neutral words: "regenerable", "idle", "duplicate", "held". Never use "junk", "threat", "danger" or "clean your Mac now".
 - Show **restore cost** on every line.
 - Put a footer on every read-only screen saying "Nothing has been changed."
 - Use color sparingly: green for SAFE, amber for CAUTION, plain for advice. Never use flashing or red alarm banners.
-- Never show a fake "health score". Show real numbers with their source.
+- Never show a health score without its reasons: `vitals` shows a 0 to 100 score only with the fixed rules and points that lowered it. Show real numbers with their source.
 - Unknowns are explicit: `—  unmeasured (no permission)`.
 - A measured suggestion size is explained once, in the Suggestions detail pane (`e`): "This is the space removing it is certain to free. It can be less than the folder's total when its files share space with copies." A suggestion that would free under 1 MB is hidden with the note "N item(s) that would free under 1 MB not shown", a fully shared folder (a known 0) included; with the threshold off it is listed last, as 0 B. When a folder's files look shared with copies (allocated bytes exceed the size by more than 1% and 1 MB), the dashboard measures it in the background and replaces that sentence with "Removing this frees at least 1.2 GB and at most 1.9 GB. The difference is space shared with copies of its files."; if the most could not be worked out it says "Removing this frees at least 1.2 GB. The most it could free could not be worked out." Lists, totals and plans keep the lower figure. The cleaning report says when the measured gain is above the expected size (the expected size is a floor), and names files that share space with copies among the reasons for a gain below it.
 - Names from the disk are shown cleaned: terminal escapes and invisible characters are dropped and newlines become spaces (`display` in `theme.go`, built on `internal/textsafe`). Renderers start from that copy and never plan from it. `--json` shows the data as found.
 - Keep the overview to 80 columns and 20 lines at most.
 
-## 4. JSON contract
+## 3. JSON contract
 - Every command supports `--json` (cleaning itself needs a person at a terminal) and outputs `{"schema_version": "3", "command": "...", "generated_at": "...", "data": {...}, "warnings": [...]}`. Scan details, where relevant, are inside `data`.
 - Byte values are integers. Every measurement has a `source`: `measured | tool | estimated | unknown`.
 - An opportunity's `bytes` (and so a plan item's `expected_bytes`) is the space removing it is certain to free: for a size measured from the scan, the node's private size when the volume reports it, else its allocated bytes (ADR 0005, stage 2). the suggestion's detail (`e`) carries optional `bytes_lower` and `bytes_upper` when a range was measured (`bytes_upper` is absent when the most is unknown). `explore --projects` keeps `bytes` as allocated and adds `reclaimable_bytes` (omitted when unknown) on artifacts and DerivedData, and `reclaimable_bytes` on each project.

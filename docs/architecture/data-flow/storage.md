@@ -1,5 +1,7 @@
 # Data flow: what macdoc stores
 
+> Part of [macdoc architecture](../architecture.md).
+
 Everything macdoc keeps is in one private folder, `~/Library/Application Support/macdoc/`, created with owner-only permissions. The only file outside it is the optional launchd agent. Nothing is ever sent anywhere.
 
 Code: `internal/store` (SQLite, pure Go), `internal/planner/seal.go`, `internal/executor` (quarantine, audit, the launchd file), `internal/audit`, `internal/quarantine`, `internal/config`.
@@ -7,117 +9,28 @@ Code: `internal/store` (SQLite, pure Go), `internal/planner/seal.go`, `internal/
 ## The state folder
 
 ```mermaid
-flowchart TB
-    subgraph SF["~/Library/Application Support/macdoc/"]
-        DB[("state.db<br/>SQLite")]
-        PL["plans/<br/>P-XXXX.json"]
-        QU["quarantine/<br/>Q-XXXX/ (manifest + payload)"]
-        AU["audit.jsonl"]
-        CF["config.json"]
-        LK["plans.lock, quarantine.lock"]
-    end
-    LA["~/Library/LaunchAgents/<br/>com.macdoc.scan.plist"]
-
-    SCAN[engine.Scan] -->|scans, nodes, unmeasured| DB
-    OV[engine.Overview, Status] -->|vitals samples| DB
-    DET[recipe detectors] -->|cached dry runs| DB
-    SW[engine.Software] -->|software tables| DB
-    PLN[planner] -->|plan record| DB
-    PLN -->|sealed plan| PL
-    EXE[executor] -->|mark applied, quarantine record| DB
-    EXE --> QU
-    EXE -->|append + fsync| AU
-    EXE -->|schedule enable / disable| LA
-    CFG[macdoc config] --> CF
-
-    DB --> READ["Every read-only command,<br/>ask, MCP"]
-    AU --> LOG["macdoc log, MCP get_audit_log"]
-    QU --> QL["macdoc quarantine"]
+flowchart LR
+    ENG[Engine] --> DB[(state.db)]
+    PL[Planner] --> P[(plans/)]
+    EX[Executor] --> Q[(quarantine/)]
+    EX --> A[(audit.jsonl)]
+    CFG[macdoc config] --> C[(config.json)]
 ```
 
 ## `state.db` tables
 
-```mermaid
-erDiagram
-    scans ||--o{ nodes : "has"
-    scans ||--o{ unmeasured : "has"
-    scans ||--o{ software : "has"
-    scans ||--o{ software_owner : "has"
-    scans ||--o{ software_source : "has"
-    scans ||--o{ plans : "made from"
-    plans ||--o{ quarantine : "moved by"
+| Table | Holds |
+|---|---|
+| `scans` | one row per scan: ID, status (running, complete, incomplete), totals, macdoc version |
+| `nodes` | folder sizes of a scan: path, folded path, allocated bytes, files, newest change |
+| `unmeasured` | places a scan couldn't read, with the reason |
+| `plans` | sealed plans: ID, scan, origin, expiry, hash, status (pending, applied) |
+| `quarantine` | removals staged in quarantine: plan, item, recipe, original path, bytes, status |
+| `vitals` | memory, swap and free-space samples for the swap history |
+| `dryruns` | cached output of tools' own dry runs |
+| `software`, `software_owner`, `software_source` | the installed-software inventory and which folders belong to what |
 
-    scans {
-        text id PK "S-..."
-        text status "running, complete, incomplete"
-        int total_bytes
-        int total_files
-        int unmeasured_count
-        text macdoc_version
-    }
-    nodes {
-        text scan_id FK
-        text path
-        text path_fold "case and Unicode folded"
-        text kind
-        int bytes "allocated"
-        int files
-        int mtime_max
-    }
-    unmeasured {
-        text scan_id FK
-        text path
-        text reason
-    }
-    plans {
-        text id PK "P-XXXX"
-        text scan_id
-        text origin "cli or claude"
-        int expires_at
-        text sha256
-        text status "pending, applied"
-    }
-    quarantine {
-        text id PK "Q-XXXX"
-        text plan_id
-        text item_id
-        text recipe_id
-        text original
-        int bytes
-        text status
-    }
-    vitals {
-        int at
-        int swap_used
-        int free_percent
-        text pressure
-        int disk_free
-    }
-    dryruns {
-        text key PK
-        text fingerprint
-        blob stdout
-    }
-    software {
-        text scan_id FK
-        text id
-        text name
-        text kind
-        text source
-    }
-    software_owner {
-        text scan_id FK
-        text path
-        text software_id
-        int bytes
-        real confidence
-    }
-    software_source {
-        text scan_id FK
-        text source
-        text state
-    }
-```
+Rows of `nodes`, `unmeasured` and the software tables belong to a scan and go when it is pruned.
 
 `schema_migrations` records which migrations ran; the store migrates forward on open.
 
@@ -138,7 +51,7 @@ erDiagram
 |---|---|---|
 | free space, memory, swap, CPU | probes run at that moment | live |
 | suggestions, projects, growth, explore | the newest complete scan | as old as that scan; commands warn after 6 hours |
-| `ask` answers | the newest scan | never older than 12 hours: `ask` scans again first ([ADR 0023](../../adr/0023-ask-rescans-when-stale.md)) |
+| `ask` answers | the newest scan | never older than 12 hours: `ask` scans again first ([ADR 0023](../../decisions/0023-ask-rescans-when-stale.md)) |
 | the scan view's "stale" mark | the newest scan | stale after 12 hours (`engine.ScanTTL`) |
 
 ## Privacy

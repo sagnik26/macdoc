@@ -163,7 +163,7 @@ The exact list is in `internal/recipes/catalog/devcaches.yaml`.
 
 ## 2b. What `reclaim` does beyond a person's own files (ADR 0014)
 
-`mo clean` also cleans system locations, sweeps `.DS_Store` files and runs without a prompt. `reclaim` does each under named limits, recorded in [ADR 0014](../adr/0014-reclaim-system-cleanup.md); the rules elsewhere are unchanged:
+`mo clean` also cleans system locations, sweeps `.DS_Store` files and runs without a prompt. `reclaim` does each under named limits, recorded in [ADR 0014](../decisions/0014-reclaim-system-cleanup.md); the rules elsewhere are unchanged:
 
 | What | Recipe | How it is bounded |
 |---|---|---|

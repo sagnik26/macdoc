@@ -27,4 +27,4 @@
 # The rules themselves
 /docs/SAFETY_MODEL.md  @sagnik26
 /docs/THREAT_MODEL.md  @sagnik26
-/docs/adr/             @sagnik26
+/docs/decisions/             @sagnik26

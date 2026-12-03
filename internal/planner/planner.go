@@ -69,7 +69,7 @@ func Normalize(a string) (string, bool) {
 }
 
 // Parse normalizes opportunity IDs, drops duplicates and rejects anything
-// else, paths in particular: plans take IDs, never paths (docs/adr/0002-ids-not-paths.md).
+// else, paths in particular: plans take IDs, never paths (docs/decisions/0002-ids-not-paths.md).
 func Parse(args []string) ([]string, error) {
 	var out []string
 	seen := map[string]bool{}
@@ -121,7 +121,7 @@ const ReasonExcluded = "excluded in your settings"
 
 // ReasonPrivilegedFromClaude is the refusal for a step that needs
 // administrator rights in a plan Claude proposed: only a person creates those
-// (ADR 0009).
+// (ADR 0014).
 const ReasonPrivilegedFromClaude = "it needs administrator rights, and plans Claude proposes never include those; make the plan yourself in Terminal"
 
 // ReasonSweepFromClaude is the refusal for a .DS_Store sweep in a plan Claude

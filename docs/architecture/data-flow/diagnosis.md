@@ -1,5 +1,7 @@
 # Data flow: diagnosis (health, slowness, vitals)
 
+> Part of [macdoc architecture](../architecture.md).
+
 macdoc reads the machine's state with read-only probes: hardware, memory, swap, processes, disk and APFS, local snapshots, CPU, disk I/O, network and power. These readings are live; they never come from a stored scan. Three engine functions combine them: `Doctor` (the health check behind the overview), `Slow` (why the Mac is slow) and `Status` (the live `vitals` page).
 
 Code: `internal/probe`, `internal/engine/doctor.go`, `slow.go`, `status.go`, `overview.go`; `internal/platform` (the read-only `Runner`).
@@ -8,44 +10,21 @@ Code: `internal/probe`, `internal/engine/doctor.go`, `slow.go`, `status.go`, `ov
 
 ```mermaid
 flowchart LR
-    subgraph Commands["Read-only commands via platform.Runner"]
-        S1[sysctl, sw_vers]
-        S2[vm_stat, memory_pressure,<br/>sysctl pressure level]
-        S3[sysctl vm.swapusage]
-        S4[ps]
-        S5[diskutil info, diskutil apfs list]
-        S6[tmutil listlocalsnapshots]
-        S7[top, iostat, netstat,<br/>pmset, ioreg]
-    end
-    S1 --> H[CollectHardware]
-    S2 --> M[CollectMemory]
-    S3 --> W[CollectSwap]
-    S4 --> P[CollectProcesses,<br/>CollectProcessAlerts]
-    S5 --> D[CollectDisk]
-    S6 --> N[CollectSnapshots]
-    S7 --> L[CollectCPU, DiskIO,<br/>Network, Power]
-    C[cgo shim, optional] --> D
+    CMD["Read-only commands<br/>sysctl, vm_stat, ps,<br/>diskutil, tmutil, top"] --> PR[Probes]
+    PR --> DOC[Doctor]
+    PR --> ST[Status]
+    DOC --> SL[Slow]
+    DOC --> OUT[Overview, ask, MCP]
+    ST --> V[vitals]
 ```
 
 Each probe has a parser that is unit-tested against captured output. A probe that fails adds a warning and leaves its section out; it never fails the whole reading. Every external command has a timeout (10 s by default, `MACDOC_TIMEOUT` to change it).
 
 ## How the readings are used
 
-```mermaid
-flowchart TB
-    subgraph Probes
-        HW[hardware] & MEM[memory] & SW[swap] & PR[processes] & DK[disk + APFS] & SN[snapshots]
-        CPU[CPU] & IO[disk I/O] & NET[network] & PWR[power] & AL[process alerts]
-    end
-    HW & MEM & SW & PR & DK & SN --> DOC["engine.Doctor<br/>report + findings<br/>(low free space, heavy swap,<br/>a heavy app group)"]
-    DOC --> OVR[engine.Overview<br/>bare macdoc, the scan view]
-    DOC --> SLW["engine.Slow<br/>verdict, checks, top memory groups,<br/>swap trend, tips"]
-    DOC --> ASK[ask: free space,<br/>vitals_memory]
-    DOC --> VS[(vitals sample<br/>in state.db)]
-    VS --> SLW
-    DOC & CPU & IO & NET & PWR & AL --> ST["engine.Status<br/>all probes in parallel,<br/>0–100 health score with reasons"]
-    ST --> VIT[macdoc vitals, /vitals<br/>refreshed on a tick]
-```
+- `engine.Doctor` reads hardware, memory, swap, processes, disk and snapshots, and turns them into findings. The overview, `ask` and MCP use it.
+- `engine.Slow` adds the swap history (a sample is kept in `state.db`) and explains memory pressure (`vitals --memory`).
+- `engine.Status` runs every probe at once, including CPU, disk I/O, network and power, and gives the 0–100 health score (`vitals`, `/vitals`).
 
 ## Thresholds the findings use
 

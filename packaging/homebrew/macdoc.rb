@@ -1,5 +1,5 @@
 # Template for the Homebrew tap formula (owner/homebrew-macdoc, Formula/macdoc.rb).
-# Filled in for v0.1.0 (values from the release's checksums.txt). For the next release, update version and both sha256 values; see docs/development/releasing.md.
+# Filled in for v0.1.0 (values from the release's checksums.txt). For the next release, update version and both sha256 values; see docs/release/releasing.md.
 class Macdoc < Formula
   desc "Safe, local-first macOS CLI that explains why a Mac is full and slow"
   homepage "https://github.com/sagnik26/macdoc"

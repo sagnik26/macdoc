@@ -22,7 +22,7 @@ import (
 const askModelName = "Apple Foundation Model"
 
 // AskScanMsg reports that macdoc is scanning before it answers a /ask
-// question, because the stored scan is older than 12 hours (docs/adr/0023).
+// question, because the stored scan is older than 12 hours (docs/decisions/0023).
 type AskScanMsg struct {
 	Seq    int
 	Age    string // how old the last scan is; empty when there is none
@@ -61,7 +61,7 @@ type askState struct {
 	turns []askTurn
 	input textinput.Model
 	back  int // lines scrolled up from the newest
-	// history is what the chat remembers for follow-ups (docs/architecture/ask-memory.md):
+	// history is what the chat remembers for follow-ups (docs/architecture/on-device-ai/chat-memory.md):
 	// in memory only, emptied when a new scan loads, gone when you quit.
 	history ask.History
 }

@@ -30,7 +30,7 @@ type Node struct {
 	// (the kernel reports its full size for each link). Nil means unknown,
 	// because some file below was measured without a private size, and
 	// unknown is never zero. Since stage 2 of
-	// docs/adr/0005-size-by-allocated-blocks.md a suggestion's size is this
+	// docs/decisions/0005-size-by-allocated-blocks.md a suggestion's size is this
 	// value when it is known; see Reclaimable.
 	Private *int64 `json:"-"`
 }

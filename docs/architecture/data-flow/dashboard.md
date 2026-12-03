@@ -1,5 +1,7 @@
 # Data flow: the dashboard
 
+> Part of [macdoc architecture](../architecture.md).
+
 Bare `macdoc` in an interactive terminal opens the dashboard, a full-screen Bubble Tea v2 program. Piped, with `--json` or `--quiet`, or with `TERM=dumb`, it prints the overview summary instead. The dashboard only calls the engine, `ask` and (for a confirmed removal) the executor; it holds no data of its own beyond the current screen.
 
 Code: `internal/cli/dashboard.go` (the model, keys, pages), `intro.go` (welcome), `inquiry.go` (`/ask`), `reclaimpick.go`, `removal.go`, `planning.go`, `software.go` and `retire.go`, `status.go` and `live.go` (`/vitals`), `explore.go` and `tree.go`. Look and feel: [design system](../../product/design-system.md), [CLI UX](../../product/cli-ux.md).
@@ -8,37 +10,14 @@ Code: `internal/cli/dashboard.go` (the model, keys, pages), `intro.go` (welcome)
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Welcome: macdoc (terminal)
-    Welcome --> Loading: pick an action or type /command
-    Loading --> ScanView: LoadedMsg (overview + suggestions)
-
-    state ScanView {
-        [*] --> Overview
-        Overview --> Suggestions: tab
-        Suggestions --> Projects: tab
-        Projects --> Space: tab
-        Space --> Overview: tab
-    }
-
-    ScanView --> Reclaim: /reclaim (fresh scan first)
-    ScanView --> Retire: /retire
-    ScanView --> Explore: /explore
-    ScanView --> Vitals: /vitals
-    ScanView --> Ask: /ask [question]
-    Welcome --> Ask: /ask [question]
-
-    Suggestions --> Confirm: enter on ticked items
-    Reclaim --> Confirm: enter on ticked items
-    Retire --> Confirm: enter on a program
-    Confirm --> Removing: enter (+ typed ID for RISKY)
-    Confirm --> ScanView: esc
-    Removing --> ScanView: removedMsg (esc stops between items)
-
-    Reclaim --> ScanView: esc
-    Retire --> ScanView: esc
-    Explore --> ScanView: esc
-    Vitals --> ScanView: esc
-    Ask --> ScanView: esc
+    [*] --> Welcome
+    Welcome --> ScanView: pick an action
+    ScanView --> Page: /reclaim /retire /explore /vitals /ask
+    Page --> ScanView: esc
+    ScanView --> Confirm: enter on ticked items
+    Page --> Confirm: enter
+    Confirm --> Removing: enter
+    Removing --> ScanView: done
 ```
 
 The welcome screen runs nothing until the person picks an action; it only reads the newest scan's date from the store.
@@ -49,23 +28,14 @@ Every slow step runs as a `tea.Cmd` in the background and comes back as a messag
 
 ```mermaid
 sequenceDiagram
-    autonumber
     actor P as Person
-    participant M as TuiModel (Update / View)
-    participant C as tea.Cmd (goroutine)
-    participant E as engine / ask / executor
-
+    participant M as Dashboard
+    participant W as Background work
     P->>M: key or /command
-    M->>C: start work (with a context to cancel)
-    C->>E: Overview / Scan / Software / Status / ask / Apply
-    E-->>C: progress callbacks
-    C-->>M: progress messages (scan files, probes, items)
+    M->>W: start (can be canceled)
+    W-->>M: progress messages
+    W-->>M: result message
     M-->>P: redraw
-    E-->>C: result
-    C-->>M: LoadedMsg / SoftwareMsg / StatusMsg / AskMsg / removedMsg
-    M-->>P: redraw with the result
-    P->>M: esc
-    M->>C: cancel (a scan, an ask rescan, a removal between items)
 ```
 
 | Message | From | Carries |
@@ -80,7 +50,7 @@ sequenceDiagram
 
 ## Removing from the dashboard
 
-The confirmation box is the person's approval. It seals a plan from the ticked suggestion IDs and hands it to the executor only after Enter (and, for each RISKY item, its ID typed). The dashboard never removes anything without that box ([ADR 0018](../../adr/0018-reclaim-lists-and-asks.md)). The full path is in [reclaim](reclaim.md); Retire's variant is in [retire](retire.md).
+The confirmation box is the person's approval. It seals a plan from the ticked suggestion IDs and hands it to the executor only after Enter (and, for each RISKY item, its ID typed). The dashboard never removes anything without that box ([ADR 0018](../../decisions/0018-reclaim-lists-and-asks.md)). The full path is in [reclaim](reclaim.md); Retire's variant is in [retire](retire.md).
 
 ## What the dashboard keeps
 

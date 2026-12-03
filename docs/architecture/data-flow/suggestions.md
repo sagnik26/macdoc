@@ -1,5 +1,7 @@
 # Data flow: from a scan to suggestions
 
+> Part of [macdoc architecture](../architecture.md).
+
 A suggestion (an *opportunity*, `O-xxxxxx`) is one thing macdoc could clean, with its size, risk tier, idle time and restore cost. `engine.Opportunities` builds the list from the newest complete scan. It is read-only and never starts a scan; the CLI, the dashboard, `ask` and MCP all call it.
 
 Code: `internal/engine/opportunities.go`, `internal/recipes` (detectors and `catalog/*.yaml`), `internal/safety`, `internal/config`.
@@ -7,23 +9,18 @@ Code: `internal/engine/opportunities.go`, `internal/recipes` (detectors and `cat
 ## The pipeline
 
 ```mermaid
-flowchart TB
-    A[(Newest complete scan)] --> B[recipes.Env<br/>home, scan nodes, Runner,<br/>cached dry runs, projects]
-    C[(catalog/*.yaml<br/>linted at load)] --> D
-    B --> D[Run every recipe's detector<br/>4 at a time, 90 s each]
-    D --> E{Recipe hidden<br/>in config?}
-    E -->|yes| H1[Counted as hidden]
-    E -->|no| F[Classify each finding]
-    F --> G{Safe to offer?}
-    G -->|"tool missing, unsafe identifier,<br/>protected path, used too recently,<br/>idle time unknown"| H2[Dropped, with a warning]
-    G -->|yes| I{Under 1 MB?}
-    I -->|yes| H3["Hidden unless --small"]
-    I -->|no| J[Dedupe, drop equal targets,<br/>merge items inside another item]
-    J --> K[Subtract nested sizes]
-    K --> L["Assign IDs: hash(scan, recipe, target)"]
-    L --> M[Rank: tier, then size<br/>weighted by confidence]
-    M --> N[OpportunityResult<br/>items, totals per tier, warnings]
+flowchart LR
+    S[(Scan)] --> D[Recipe detectors]
+    D --> C[Classify +<br/>safety checks]
+    C --> M[Merge, dedupe]
+    M --> R[Rank, assign<br/>O- IDs]
 ```
+
+- **Detectors** run 4 at a time, at most 90 s each. A recipe hidden with `macdoc config hide` is skipped.
+- **Classify** drops a finding when its tool is missing, its identifier is unsafe, its path is protected, it was used too recently, or its idle time is unknown where a minimum applies. Each drop adds a warning.
+- **Small items** (under 1 MB) are hidden unless `--small` is given.
+- **Merge** removes duplicates and folds an item that sits inside another listed item into it.
+- **Rank** orders by tier, then by size weighted by confidence. IDs are a hash of the scan, recipe and target.
 
 ## What a detector reads
 

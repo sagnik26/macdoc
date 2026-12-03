@@ -19,7 +19,7 @@ import (
 )
 
 // Benchmarks for the node index at the size of the S4 experiment
-// (docs/development/experiments/S4-node-prefix-query): 1,000 projects of 300 folders.
+// (docs/experiments/S4-node-prefix-query): 1,000 projects of 300 folders.
 // They do not run with the ordinary tests. Run:
 //
 //	go test ./internal/engine/tests -run '^$' -bench 'Scan(300k|5k)' -benchtime 3x

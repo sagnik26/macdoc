@@ -55,13 +55,12 @@ The dashboard `/` menu mirrors this: `/scan /reclaim /retire /explore /vitals /a
 growth between scans; projects with idle days, build folders and git state; installed software with attributed
 data folders; live status; zombie and busy-process alerts (never ended).
 
-**F2. Suggestions.** Every action comes from a recipe in `internal/recipes/catalog/*.yaml` (60 recipes). Each
+**F2. Suggestions.** Every action comes from a recipe in `internal/recipes/catalog/*.yaml` (116 recipes). Each
 suggestion has an ID, risk (SAFE, CAUTION, RISKY, ADVISE), size with its source, idle time and restore cost.
 Anything no recipe covers is advice-only.
 
-**F3. Reclaim.** At a real terminal `reclaim` lists everything by risk and asks "What do you want to clean?" (a row each for SAFE, CAUTION and RISKY; RISKY only when something is in it); the person ticks the risk types (Enter or space) and presses Enter on the separate Clean button, which is the only thing that starts the cleanup; with a typed answer, Enter alone cleans SAFE only. It covers what a deep clean covers without administrator rights (caches and logs of browsers, developer tools and desktop apps, sandboxed app caches, cached restore files, the Trash as a CAUTION item moved into quarantine first) and what removed apps left behind, but never an app that is still installed (that is `retire`); interrupted Time Machine backups are advice only. CAUTION and RISKY are cleaned only when named, RISKY keeps a per-item y/N and its typed ID, advice-only items have no row and can never be chosen, and an answer it does not understand cancels (not at a terminal, with `--json`, `--quiet` or `--dry-run` it only lists; ADR 0013). `apply` is for specific IDs, other tiers and sealed or Claude-proposed plans: it seals a plan (expires in 30 minutes), shows it, and applies it after the person types the
-plan's code at a real Terminal. RISKY items, administrator steps and every item of a Claude-proposed plan are also
-confirmed one by one. Each item is re-checked right before it is touched; a change means skip and record.
+**F3. Reclaim.** At a real terminal `reclaim` lists everything by risk and asks "What do you want to clean?" (a row each for SAFE, CAUTION and RISKY; RISKY only when something is in it); the person ticks the risk types (Enter or space) and presses Enter on the separate Clean button, which is the only thing that starts the cleanup; with a typed answer, Enter alone cleans SAFE only. It covers what a deep clean covers without administrator rights (caches and logs of browsers, developer tools and desktop apps, sandboxed app caches, cached restore files, the Trash as a CAUTION item moved into quarantine first) and what removed apps left behind, but never an app that is still installed (that is `retire`); interrupted Time Machine backups are advice only. CAUTION and RISKY are cleaned only when named, RISKY keeps a per-item y/N and its typed ID, advice-only items have no row and can never be chosen, and an answer it does not understand cancels (not at a terminal, with `--json`, `--quiet` or `--dry-run` it only lists; ADR 0013). Every removal seals a plan from suggestion IDs (it expires in 30 minutes). RISKY items ask y/N one by one and then the
+plan's code is typed; administrator steps ask their own y/N. Each item is re-checked right before it is touched; a change means skip and record.
 
 **F4. Removal paths.** The same paths serve `reclaim`'s chooser; RISKY items keep a per-item confirmation with the ID typed there, and administrator steps and Claude plans are never cleaned that way. Native tool commands from an exact allow-list, or a move into a private quarantine that is
 then deleted through the same checks. `quarantine restore` brings back what is still there. Everything is in the
@@ -136,6 +135,6 @@ Everything up to the five-command set, `ask`, its chat memory and evals is built
 
 ## 11. References
 
-[README](../../README.md) · [docs/architecture/overview.md](../architecture/overview.md) · [docs/safety/safety-model.md](../safety/safety-model.md) ·
-[docs/safety/threat-model.md](../safety/threat-model.md) · [docs/product/cli-ux.md](cli-ux.md) · [docs/adr/](../adr/README.md) ·
-[docs/development/releasing.md](../development/releasing.md)
+[README](../../README.md) · [docs/architecture/architecture.md](../architecture/architecture.md) · [docs/safety/safety-model.md](../safety/safety-model.md) ·
+[docs/safety/threat-model.md](../safety/threat-model.md) · [docs/product/cli-ux.md](cli-ux.md) · [docs/decisions/](../decisions/README.md) ·
+[docs/release/releasing.md](../release/releasing.md)

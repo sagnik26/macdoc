@@ -65,7 +65,7 @@ changelog:
 # Sign and notarize the darwin binaries with GoReleaser's quill integration
 # only when the Apple secrets are present and non-empty. With none of them
 # set, this block is skipped and the release is the same unsigned tar.gz as
-# before. Setup: docs/development/releasing.md. This is not the Pro-only macos_native
+# before. Setup: docs/release/releasing.md. This is not the Pro-only macos_native
 # path; macdoc ships a binary, not an app bundle or a DMG.
 notarize:
   macos:

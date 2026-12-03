@@ -4,7 +4,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 # print a stack trace.
 LDFLAGS := -s -w -X github.com/sagnik26/macdoc/internal/cli.version=$(VERSION)
 
-.PHONY: eval eval-all eval-inspect build helper install uninstall test cover lint importcheck forbidcheck threatcheck vulncheck fuzz check clean demo
+.PHONY: eval eval-all eval-inspect build helper install uninstall test cover lint importcheck forbidcheck threatcheck vulncheck fuzz check clean
 
 build:
 	$(GO) build -ldflags "$(LDFLAGS)" -o bin/macdoc ./cmd/macdoc
@@ -58,7 +58,7 @@ fuzz:
 
 check: test lint importcheck forbidcheck threatcheck
 
-# Dev-only ask evals (docs/adr/0021, evals/README.md). `eval` runs the seed
+# Dev-only ask evals (docs/decisions/0021, evals/README.md). `eval` runs the seed
 # cases against the real on-device model: it needs `make helper`, macOS 26 or
 # later and Apple Intelligence, and it is not part of `check`.
 # Usage: make eval-inspect Q="why is my Mac full" FIXTURE=ios-dev
@@ -75,10 +75,6 @@ eval-all:
 eval-inspect:
 	$(GO) run ./tools/askeval inspect "$(Q)" --fixture $(or $(FIXTURE),ios-dev)
 
-# Record docs/demo.gif from docs/demo.tape. Needs VHS
-# (https://github.com/charmbracelet/vhs) and a Mac: the tape runs macdoc.
-demo: build
-	PATH="$(CURDIR)/bin:$$PATH" vhs docs/demo.tape
 
 clean:
 	rm -rf bin

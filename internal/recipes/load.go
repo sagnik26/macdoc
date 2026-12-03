@@ -252,10 +252,10 @@ func quarantine(p *problems, r Recipe) {
 const trashFolder = "~/.Trash"
 
 // quarantinedTrash is the one carve-out from "irreplaceable data is advice
-// only": items in the Trash, which a person already chose to throw away. They
-// are moved into macdoc's quarantine first, so they stay restorable until it
-// expires. The recipe must be CAUTION, say how to get them back, and allow
-// nothing outside ~/.Trash/.
+// only": items in the Trash, which a person already chose to throw away. Like
+// every folder removal, they pass through macdoc's quarantine and are deleted
+// right after the move (ADR 0004). The recipe must be CAUTION, carry a restore
+// note, and allow nothing outside ~/.Trash/.
 func quarantinedTrash(r Recipe) bool {
 	if r.Risk != model.RiskCaution || strings.TrimSpace(r.Restore.Note) == "" || len(r.Allow) == 0 {
 		return false

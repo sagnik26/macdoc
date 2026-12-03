@@ -132,7 +132,7 @@ func TestPrivateUpgradeKeepsOldRowsUnknown(t *testing.T) {
 
 // Reading one more column must not change how a prefix is searched: it is a
 // range on the primary key, not a walk of the (scan_id, bytes) index
-// (docs/development/experiments/S4-node-prefix-query). The statement below is the one
+// (docs/experiments/S4-node-prefix-query). The statement below is the one
 // store.Nodes runs for a prefix.
 func TestPrivateColumnKeepsThePrefixQueryOnThePrimaryKey(t *testing.T) {
 	s := openTemp(t)

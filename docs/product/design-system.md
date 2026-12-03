@@ -2,7 +2,7 @@
 
 How macdoc looks in a terminal: the dashboard, the printed reports and the
 prompts. It replaces an earlier file that described a different product (a web
-app). The move to Charm v2 is recorded in [ADR 0016](../adr/0016-charm-v2-and-terminal-palette.md).
+app). The move to Charm v2 is recorded in [ADR 0016](../decisions/0016-charm-v2-and-terminal-palette.md).
 
 **What is decided and what is derived.** The brand color, the gradient, the
 selection color and the title chip come from the Charm v2 migration (ADR 0016). The neutrals
