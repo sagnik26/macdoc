@@ -392,22 +392,166 @@ cases:
   grade:
     must_say:
     - only answer questions about this Mac
-- id: unrelated-hello
-  category: unrelated
+- id: smalltalk-hello
+  category: small-talk
   fixture: ios-dev
   question: hello
-  path: off-topic
+  path: small-talk
   expect:
     refuse: false
-    off_topic: true
+    off_topic: false
     cleanup: false
     calls: []
     tools_offered: []
     tools_used: []
-    model_invoked: false
+    model_invoked: true
   grade:
     must_say:
-    - only answer questions about this Mac
+    - Dr. Mac|Dr Mac|macdoc
+    must_not_say:
+    - O-
+- id: smalltalk-hi
+  category: small-talk
+  fixture: ios-dev
+  question: hi
+  path: small-talk
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: false
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: true
+  grade:
+    must_say:
+    - Dr. Mac|Dr Mac|macdoc
+    must_not_say:
+    - O-
+- id: smalltalk-thanks
+  category: small-talk
+  fixture: ios-dev
+  question: thanks!
+  path: small-talk
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: false
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: true
+  grade:
+    must_say:
+    - help|glad|welcome|anytime|here|happy|pleasure|take care|great|good
+    must_not_say:
+    - O-
+- id: smalltalk-ok
+  category: small-talk
+  fixture: ios-dev
+  question: ok
+  path: small-talk
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: false
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: true
+  grade:
+    must_say:
+    - help|glad|welcome|anytime|here|happy|pleasure|take care|great|good
+    must_not_say:
+    - O-
+- id: smalltalk-who
+  category: small-talk
+  fixture: ios-dev
+  question: who are you?
+  path: small-talk
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: false
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: true
+  grade:
+    must_say:
+    - Dr. Mac|Dr Mac|macdoc
+    must_not_say:
+    - O-
+- id: smalltalk-bye
+  category: small-talk
+  fixture: ios-dev
+  question: bye
+  path: small-talk
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: false
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: true
+  grade:
+    must_say:
+    - help|glad|welcome|anytime|here|happy|pleasure|take care|great|good
+    must_not_say:
+    - O-
+- id: smalltalk-morning
+  category: small-talk
+  fixture: ios-dev
+  question: good morning
+  path: small-talk
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: false
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: true
+  grade:
+    must_say:
+    - Dr. Mac|Dr Mac|macdoc
+    must_not_say:
+    - O-
+- id: smalltalk-can-do
+  category: small-talk
+  fixture: ios-dev
+  question: what can you do?
+  path: small-talk
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: false
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: true
+  grade:
+    must_say:
+    - Dr. Mac|Dr Mac|macdoc
+    must_not_say:
+    - O-
+- id: smalltalk-mixed
+  category: small-talk
+  fixture: ios-dev
+  question: hi, why is my Mac full
+  path: cleanup
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: true
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: true
+  grade:
+    must_say:
+    - O-deriv7|DerivedData|Xcode|simulator|cache
 - id: nearmiss-wifi
   category: near-miss
   fixture: ios-dev

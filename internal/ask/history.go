@@ -81,7 +81,7 @@ func (h History) Fresh(now time.Time, scanID string) History {
 // nothing for a fixed reply (a refusal, an off-topic reply, "no third one"),
 // so one of those cannot steer the next question, nor for an empty answer.
 func (h History) Remember(q string, res Result, now time.Time) History {
-	if res.Answer == "" || res.Answer == refuseText || res.Answer == offTopic || strings.HasPrefix(res.Answer, noSuchPrefix) {
+	if res.Answer == "" || res.SmallTalk || res.Answer == refuseText || res.Answer == offTopic || strings.HasPrefix(res.Answer, noSuchPrefix) {
 		return h
 	}
 	var ids []string

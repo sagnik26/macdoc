@@ -108,6 +108,9 @@ type Result struct {
 	ScanWarning string `json:"scan_warning,omitempty"`
 	// ScanID is the scan the answer used. It is for the chat's memory only.
 	ScanID string `json:"-"`
+	// SmallTalk marks Dr. Mac's reply to small talk: no data was read, and the
+	// chat's memory skips it.
+	SmallTalk bool `json:"-"`
 }
 
 // Source is the macdoc data an answer may draw on.
@@ -179,6 +182,9 @@ func Run(ctx context.Context, a Answerer, q string, src Source) (Result, error) 
 	}
 	if done := fixedReply(&res, route, src); done {
 		return res, nil
+	}
+	if route.SmallTalk {
+		return smallTalk(ctx, a, rs.Question, src.OnStep), nil
 	}
 
 	tools := src.Tools

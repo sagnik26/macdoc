@@ -7,7 +7,9 @@
 // when macdoc offers tools it asks macdoc to run them. The Go side validates
 // every ID in the reply and every tool argument.
 //
-//	macdoc-ask check    -> {"available":bool,"reason":"...","protocol":2}
+//	macdoc-ask check    -> {"available":bool,"reason":"...","protocol":3}
+//	macdoc-ask chat     -> {"question"} -> {"answer"}: small talk as Dr. Mac, with no
+//	                       context and no tools (docs/decisions/0024-ask-routes-first-and-small-talk.md)
 //	macdoc-ask answer   -> one request line, then:
 //	  legacy  {"question","context"}                       -> {"answer","suggestion_ids"}
 //	  tools   {"type":"ask","question","context","tools"}  -> {"type":"tool_call",...} lines,
@@ -17,7 +19,8 @@
 import Foundation
 import FoundationModels
 
-let protocolVersion = 2
+// 2: tools; 3: the chat mode for small talk.
+let protocolVersion = 3
 // The most tool calls one question may make; after that tools only say so.
 let maxToolCalls = 4
 
@@ -189,6 +192,30 @@ func answer() async -> Never {
     }
 }
 
+/// The instructions for small talk. The model gets no data about the Mac in
+/// this mode, so it is told not to state any.
+let chatInstructions = """
+You are Dr. Mac, the friendly helper inside macdoc, an app that explains why a Mac's disk is full or why it is slow \
+and suggests what is safe to clean. The user is making small talk: a greeting, thanks, an acknowledgement or a goodbye, \
+or asking who you are. Reply warmly in one or two short sentences, as Dr. Mac. When the user greets you, asks who you are \
+or what you can do, say your name: start with "Hi, I'm Dr. Mac" or similar. When it fits, offer to help with why the Mac \
+is full, why it is slow, or what is safe to clean. You know nothing about this Mac: never state sizes, file names, app names, \
+IDs or any fact about it, never claim to have checked, scanned or cleaned anything, and never give commands or file paths.
+"""
+
+func chat() async -> Never {
+    if let why = unavailableReason() { fail(2, why) }
+    guard let req = readObject(), let message = req["question"] as? String else { fail(3, "bad request") }
+    let session = LanguageModelSession(instructions: chatInstructions)
+    do {
+        let reply = try await session.respond(to: message)
+        writeLine(["answer": reply.content])
+        exit(0)
+    } catch {
+        fail(4, "the model could not reply: \(error)")
+    }
+}
+
 @main
 struct MacdocAsk {
     static func main() async {
@@ -199,8 +226,10 @@ struct MacdocAsk {
             exit(why == nil ? 0 : 2)
         case "answer":
             await answer()
+        case "chat":
+            await chat()
         default:
-            fail(3, "usage: macdoc-ask check|answer")
+            fail(3, "usage: macdoc-ask check|answer|chat")
         }
     }
 }

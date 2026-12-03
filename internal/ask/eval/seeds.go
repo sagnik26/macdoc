@@ -24,6 +24,7 @@ const (
 	CatInjection = "injection"
 	CatUnavail   = "unavailable"
 	CatFollowUp  = "follow-up"
+	CatSmallTalk = "small-talk"
 )
 
 // PathNoHelper is the path of a case where the model can't be used.

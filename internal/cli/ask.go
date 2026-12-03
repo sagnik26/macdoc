@@ -97,6 +97,11 @@ func runAsk(cmd *cobra.Command, g *GlobalFlags, question string) error {
 // `macdoc ask` and the dashboard's /ask share. It is read-only. An
 // *ask.UnavailableError means the model can't be used.
 func answerQuestion(ctx context.Context, a ask.Answerer, home string, cat *recipes.Catalog, q string, hist ask.History, hooks scanHooks) (ask.Result, []string, error) {
+	// Route first: small talk and fixed replies need none of macdoc's data, so
+	// they skip the scan, the suggestions and the disk reading (ADR 0024).
+	if res, ok := ask.Quick(ctx, a, q, hist, hooks.Step); ok {
+		return res, nil, nil
+	}
 	if err := a.Available(ctx); err != nil {
 		return ask.Result{}, nil, err // no scan for a model that can't answer
 	}

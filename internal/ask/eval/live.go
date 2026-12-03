@@ -25,6 +25,9 @@ func (Stub) Available(context.Context) error { return nil }
 // Answer returns the scripted reply.
 func (s Stub) Answer(context.Context, ask.Request) (ask.Reply, error) { return s.Reply, s.Err }
 
+// Chat returns the scripted reply's text, for small talk.
+func (s Stub) Chat(context.Context, string) (string, error) { return s.Reply.Answer, s.Err }
+
 // LiveOptions tune a live run.
 type LiveOptions struct {
 	// K overrides how many times each case runs (0: each case's own k).

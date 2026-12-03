@@ -18,6 +18,10 @@ type Route struct {
 	// OffTopic is set when the question is not about the Mac's disk, memory or
 	// macdoc's findings.
 	OffTopic bool
+	// SmallTalk is set for a short greeting, thanks, acknowledgement or
+	// goodbye, or "who are you": Dr. Mac replies, and none of macdoc's data is
+	// read (docs/decisions/0024-ask-routes-first-and-small-talk.md).
+	SmallTalk bool
 	// Calls are the lookups to run first, in order.
 	Calls []RoutedCall
 	// Cleanup is set when the question is about space or what to clean, so the
@@ -72,6 +76,9 @@ func Classify(question string, known func(id string) bool) Route {
 	case refuseRe.MatchString(strings.TrimSpace(q)):
 		r.Refuse = true
 		return r
+	case isSmallTalk(question):
+		r.SmallTalk = true
+		return r
 	case len(r.IDs) == 0 && !optimize && !hasAny(q, diskTopicWord) && !hasAny(q, cleanupWords):
 		r.OffTopic = true
 		return r
@@ -84,6 +91,33 @@ func Classify(question string, known func(id string) bool) Route {
 		r.Cleanup = optimize || hasAny(q, []string{"clean", "remove", "delete", "reclaim", "safe", "free up", "get back", "full", "biggest", "largest"})
 	}
 	return r
+}
+
+// smallTalkRe matches the start of a greeting, thanks, acknowledgement,
+// goodbye, or a question about who answers.
+var smallTalkRe = regexp.MustCompile(`^(hi+|hey+|hello+|helo|hiya|yo|howdy|greetings|good (morning|afternoon|evening|night|day)|morning|evening|thanks?|thank you|thx|ty|cheers|ok(ay)?|k+|cool|nice|great|awesome|got it|gotcha|sounds good|perfect|alright|all right|sure|yes|yeah|yep|no|nope|bye|goodbye|see (you|ya)|later|cya|how are you|how's it going|hows it going|what's up|whats up|sup|who are you|what are you|what can you do|what do you do|are you there)\b`)
+
+// smallTalkMax is the most words a message has to be small talk; a longer
+// one is a question.
+const smallTalkMax = 6
+
+// isSmallTalk reports whether q is small talk: short, opening like a
+// greeting or thanks, and with no disk word and no suggestion ID, so "hi, why
+// is my Mac full" is still a disk question.
+func isSmallTalk(q string) bool {
+	q = strings.ToLower(strings.Map(func(r rune) rune {
+		if strings.ContainsRune("!?.,;:…'\"()", r) {
+			return ' '
+		}
+		return r
+	}, q))
+	words := strings.Fields(q)
+	if len(words) == 0 || len(words) > smallTalkMax || idPattern.MatchString(q) {
+		return false
+	}
+	q = strings.Join(words, " ")
+	padded := " " + q + " "
+	return smallTalkRe.MatchString(q) && !hasAny(padded, diskTopicWord) && !hasAny(padded, cleanupWords) && !hasAny(padded, optimizeWords)
 }
 
 // routedCalls lists the lookups a question calls for, in a fixed order.
