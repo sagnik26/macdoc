@@ -12,9 +12,10 @@ import (
 	"github.com/sagnik26/macdoc/internal/store"
 )
 
-// staleOverviewScan is the scan age after which the overview suggests a
-// refresh (it never rescans on its own unless there is no scan at all).
-const staleOverviewScan = 24 * time.Hour
+// ScanTTL is how old a stored scan may be. Past it the overview marks the scan
+// stale, and `macdoc ask` scans again before it answers (docs/adr/0023). The
+// overview itself never rescans unless there is no scan at all.
+const ScanTTL = 12 * time.Hour
 
 // OverviewOptions configures Overview.
 type OverviewOptions struct {
@@ -51,7 +52,7 @@ type OverviewResult struct {
 	ScanAge       string            `json:"scan_age"`
 	Scanned       bool              `json:"scanned"`                // a scan ran as part of this overview
 	ScanSummary   *ScanSummary      `json:"scan_summary,omitempty"` // set when Scanned
-	ScanStale     bool              `json:"scan_stale"`             // older than 24h
+	ScanStale     bool              `json:"scan_stale"`             // older than ScanTTL (12h)
 	TopLevel      []model.Node      `json:"top_level"`
 	DataVolume    model.Bytes       `json:"data_volume_used"`
 	Opportunities OpportunityResult `json:"opportunities"`
@@ -112,7 +113,7 @@ func Overview(ctx context.Context, o OverviewOptions) (OverviewResult, error) {
 	res.Scan = info
 	age := o.Now.Sub(scanTime(info))
 	res.ScanAge = FormatAge(age)
-	res.ScanStale = age > staleOverviewScan
+	res.ScanStale = age > ScanTTL
 
 	step(StepRank)
 	opps, err := Opportunities(ctx, OpportunityOptions{Home: o.Home, Runner: o.Runner, Now: o.Now, Catalog: o.Catalog})
@@ -157,6 +158,16 @@ func topLevel(storePath string, info model.ScanInfo) ([]model.Node, error) {
 		return nil, err
 	}
 	return Children(nodes, root), nil
+}
+
+// LastScanAge returns the latest complete scan and how old it is, or
+// store.ErrNoScan. Callers compare the age with ScanTTL.
+func LastScanAge(home string, now time.Time) (model.ScanInfo, time.Duration, error) {
+	info, err := latestComplete(store.DefaultPath(home))
+	if err != nil {
+		return model.ScanInfo{}, 0, err
+	}
+	return info, now.Sub(scanTime(info)), nil
 }
 
 // LastScan returns the latest complete scan and its age, or store.ErrNoScan.

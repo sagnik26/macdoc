@@ -14,6 +14,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/sagnik26/macdoc/internal/ask"
 	"github.com/sagnik26/macdoc/internal/cli"
 	"github.com/sagnik26/macdoc/internal/engine"
 	"github.com/sagnik26/macdoc/internal/model"
@@ -54,7 +55,8 @@ func goldenModel(t *testing.T, th *cli.Theme, w, h int) cli.TuiModel {
 		Status: func(context.Context, *cli.TuiDeps) engine.StatusResult {
 			return engine.StatusResult{Score: 83, Reasons: []string{"-10 memory pressure is warn", "-7 something else"},
 				CPU: &probe.CPU{UsagePercent: 42, Load1: 1.5, LogicalCores: 8}}
-		}}
+		},
+		Ask: func(context.Context, *cli.TuiDeps, string, ask.History) (ask.Result, error) { return askAnswer(), nil }}
 	m := cli.NewTUIModel(deps, th)
 	return step(t, m, tea.WindowSizeMsg{Width: w, Height: h}, cli.LoadedMsg{Data: tuiFixture()})
 }
@@ -119,6 +121,9 @@ func TestGoldenDashboardPages(t *testing.T) {
 			Swap: probe.Swap{UsedBytes: 3 << 30}, Disk: probe.Disk{ContainerTotalBytes: 500e9, ContainerFreeBytes: 8e9},
 			Memory: probe.Memory{TotalBytes: 16 << 30, FreePercent: 10, Pressure: probe.PressureWarn}}}}
 		checkGolden(t, th.name+"-vitals-alert", step(t, vit, tight).Screen())
+
+		asked, askCmd := goldenModel(t, th.make(w), w, h).RunCommand("/ask why is my Mac full")
+		checkGolden(t, th.name+"-ask", deliverAsk(t, asked.(cli.TuiModel), askCmd).Screen())
 
 		checkGolden(t, th.name+"-retire", openInstalled(t, goldenModel(t, th.make(w), w, h)).Screen())
 

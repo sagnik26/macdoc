@@ -5,6 +5,7 @@ macdoc runs on your Mac and is designed to keep your data there.
 ## What macdoc does not do
 
 - It sends nothing to any server. The macdoc code makes no network calls.
+- `macdoc ask` uses Apple's on-device language model through a local helper. The question and the facts about your disk stay on the Mac; no network is used.
 - It has no telemetry, analytics, crash reporting or accounts.
 - It doesn't read the contents of your files. It records names, sizes and
   dates, and reads a file only where a recipe needs a small known file (for

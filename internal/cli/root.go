@@ -4,6 +4,7 @@ package cli
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -43,7 +44,7 @@ func NewRootCmd() *cobra.Command {
 		c.GroupID = "main"
 		root.AddCommand(c)
 	}
-	for _, c := range []*cobra.Command{newQuarantineCmd(g), newLogCmd(g), newConfigCmd(g), newMCPCmd(), newScheduleCmd(g), newVersionCmd(g)} {
+	for _, c := range []*cobra.Command{newQuarantineCmd(g), newLogCmd(g), newConfigCmd(g), newMCPCmd(), newScheduleCmd(g), newAskCmd(g), newVersionCmd(g)} {
 		c.GroupID = "more"
 		root.AddCommand(c)
 	}
@@ -76,6 +77,10 @@ func interactive(cmd *cobra.Command) bool {
 func Execute() int {
 	if err := NewRootCmd().Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, "macdoc:", textsafe.Terminal(err.Error()))
+		var ee *ExitError
+		if errors.As(err, &ee) {
+			return ee.Code
+		}
 		return 1
 	}
 	return 0
