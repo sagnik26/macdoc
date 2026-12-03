@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/sagnik26/macdoc/internal/model"
@@ -94,6 +95,14 @@ type Result struct {
 	ScanAge    string `json:"scan_age"`
 	// ToolsUsed names the read-only lookups the model made while answering.
 	ToolsUsed []string `json:"tools_used"`
+	// Rescanned says macdoc scanned again before answering, because the stored
+	// scan was older than engine.ScanTTL (docs/adr/0022).
+	Rescanned bool `json:"rescanned"`
+	// ScanWarning is set when that scan could not be done: the answer then uses
+	// the older scan, and this says why and how old it is.
+	ScanWarning string `json:"scan_warning,omitempty"`
+	// ScanID is the scan the answer used. It is for the chat's memory only.
+	ScanID string `json:"-"`
 }
 
 // Source is the macdoc data an answer may draw on.
@@ -110,6 +119,21 @@ type Source struct {
 	// then names the largest suggestion. For any other question it is left
 	// out, because it pulls the small model into talking about space.
 	Space bool
+	// History is what this chat remembers of its earlier answered questions
+	// (docs/ASK_MEMORY.md). Nil outside the dashboard's chat.
+	History History
+	// ScanID is the scan these suggestions come from; a remembered turn from
+	// another scan is dropped. Empty skips that check.
+	ScanID string
+	// Now is the time for the memory's expiry (zero: the real time).
+	Now time.Time
+}
+
+func (s Source) now() time.Time {
+	if s.Now.IsZero() {
+		return time.Now()
+	}
+	return s.Now
 }
 
 // CleanQuestion trims the question and refuses an empty or oversized one.
@@ -138,8 +162,13 @@ func Run(ctx context.Context, a Answerer, q string, src Source) (Result, error) 
 	for _, op := range src.Opportunities {
 		known[op.ID] = op
 	}
-	res := Result{Question: q, Available: true, ScanAge: src.ScanAge, Suggestions: []Suggestion{}, ToolsUsed: []string{}}
-	route := Classify(q, func(id string) bool { _, ok := known[id]; return ok })
+	src.History = src.History.Fresh(src.now(), src.ScanID)
+	res := Result{Question: q, Available: true, ScanAge: src.ScanAge, ScanID: src.ScanID, Suggestions: []Suggestion{}, ToolsUsed: []string{}}
+	rs, route := prepare(q, src)
+	if rs.Reply != "" {
+		res.Answer = rs.Reply
+		return res, nil
+	}
 	if done := fixedReply(&res, route, src); done {
 		return res, nil
 	}
@@ -152,7 +181,7 @@ func Run(ctx context.Context, a Answerer, q string, src Source) (Result, error) 
 	case route.Cleanup:
 		tools = nil // the summary already holds what a space or cleanup question needs
 	default:
-		tools = withoutExplain(tools, q)
+		tools = withoutExplain(tools, rs.Question)
 	}
 	if text, ok := onlyNothing(src.Lookups, res.ToolsUsed); ok {
 		res.Answer = text
@@ -165,7 +194,7 @@ func Run(ctx context.Context, a Answerer, q string, src Source) (Result, error) 
 		// invite the model to mix them in, so it is left out.
 		ctxSrc.Opportunities = nil
 	}
-	reply, err := a.Answer(ctx, Request{Question: q, Context: BuildContext(ctxSrc), Tools: tools})
+	reply, err := a.Answer(ctx, Request{Question: rs.Question, Context: BuildContext(ctxSrc), Tools: tools})
 	if err != nil {
 		// The model can refuse (Apple's safety filter is touchy about some
 		// wording). When macdoc already has the facts, give them as they are.
@@ -177,6 +206,24 @@ func Run(ctx context.Context, a Answerer, q string, src Source) (Result, error) 
 	}
 	addReply(&res, reply, known, route)
 	return res, nil
+}
+
+// prepare resolves q against the chat so far and routes the result. Run and
+// RunWithTrace both use it, so they cannot drift apart.
+func prepare(q string, src Source) (Resolved, Route) {
+	known := map[string]bool{}
+	for _, op := range src.Opportunities {
+		known[op.ID] = true
+	}
+	rs := Resolve(q, src.History)
+	if rs.Reply != "" {
+		return rs, Route{} // a fixed reply: the router is not consulted
+	}
+	route := Classify(rs.Routing, func(id string) bool { return known[id] })
+	if rs.Refuse {
+		route = Route{Refuse: true}
+	}
+	return rs, route
 }
 
 // fixedReply fills res and reports true for a request the model must not

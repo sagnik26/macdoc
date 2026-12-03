@@ -134,7 +134,7 @@ type TuiDeps struct {
 	// Status takes a live reading for /vitals; nil uses the engine.
 	Status func(ctx context.Context, d *TuiDeps) engine.StatusResult
 	// Ask answers a /ask question; nil uses the on-device model. Tests replace it.
-	Ask func(ctx context.Context, d *TuiDeps, question string) (ask.Result, error)
+	Ask func(ctx context.Context, d *TuiDeps, question string, hist ask.History) (ask.Result, error)
 
 	// removeCtx lets esc stop a removal between items; nil means no way to stop.
 	removeCtx context.Context
@@ -505,6 +505,9 @@ func (m TuiModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case AskMsg:
 		return m.askLoaded(msg)
 
+	case AskScanMsg:
+		return m.askScanning(msg)
+
 	case StatusMsg:
 		return m.statusRead(msg)
 
@@ -549,7 +552,8 @@ func (m TuiModel) loaded(msg LoadedMsg) (tea.Model, tea.Cmd) {
 	switch {
 	case msg.Err == nil && !m.Stopping:
 		m.Data, m.note = cleanData(msg.Data), ""
-		clear(m.Marked) // IDs belong to a scan
+		clear(m.Marked)                 // IDs belong to a scan
+		m.asking = m.asking.forgotten() // so does what the /ask chat remembers
 		m.span.reset()
 		m.onAll = false
 		m.Cursor = min(m.Cursor, max(0, len(m.Items())-1))

@@ -23,7 +23,7 @@ import (
 const NothingPrefix = "Nothing to report: "
 
 // EngineBackend is the Backend made of macdoc's own read-only engine
-// functions, the same ones the MCP server uses. It never starts a scan and
+// functions, the same ones the MCP server uses. It never starts a scan itself (macdoc ask refreshes a stale scan before it asks, docs/adr/0022) and
 // never gives out a path: folders appear by name only.
 type EngineBackend struct {
 	Home    string

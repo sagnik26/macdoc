@@ -14,11 +14,22 @@ import (
 	"github.com/sagnik26/macdoc/internal/ask"
 	"github.com/sagnik26/macdoc/internal/engine"
 	"github.com/sagnik26/macdoc/internal/model"
+	"github.com/sagnik26/macdoc/internal/scanner"
 )
 
 // askModelName is the model /ask talks to: the one Apple ships with Apple
 // Intelligence, reached through the macdoc-ask helper.
 const askModelName = "Apple Foundation Model"
+
+// AskScanMsg reports that macdoc is scanning before it answers a /ask
+// question, because the stored scan is older than 12 hours (docs/adr/0022).
+type AskScanMsg struct {
+	Seq    int
+	Age    string // how old the last scan is; empty when there is none
+	Files  int64  // files seen so far
+	Cancel context.CancelFunc
+	Done   bool // the scan has ended
+}
 
 // AskMsg carries the answer to a /ask question, or why there is none.
 type AskMsg struct {
@@ -35,6 +46,12 @@ type askTurn struct {
 	done     bool
 	res      *ask.Result
 	err      error
+	// scanning is set while macdoc scans before it answers; cancel stops it
+	// (the question is then answered from the older scan, with a warning).
+	scanning bool
+	scanAge  string
+	files    int64
+	cancel   context.CancelFunc
 }
 
 // askState is the /ask page: a chat, with the questions asked so far and the
@@ -44,6 +61,19 @@ type askState struct {
 	turns []askTurn
 	input textinput.Model
 	back  int // lines scrolled up from the newest
+	// history is what the chat remembers for follow-ups (docs/ASK_MEMORY.md):
+	// in memory only, emptied when a new scan loads, gone when you quit.
+	history ask.History
+}
+
+// forgotten returns the chat with its memory emptied.
+func (s *askState) forgotten() *askState {
+	if s == nil || len(s.history) == 0 {
+		return s
+	}
+	c := *s
+	c.history = nil
+	return &c
 }
 
 // busy reports whether a question is still waiting for its answer.
@@ -58,12 +88,71 @@ func (s *askState) busy() bool {
 
 // ask answers a question for the dashboard. Tests replace it through
 // TuiDeps.Ask.
-func (d *TuiDeps) ask(ctx context.Context, q string) (ask.Result, error) {
+func (d *TuiDeps) ask(ctx context.Context, q string, hist ask.History, seq int) (ask.Result, error) {
 	if d.Ask != nil {
-		return d.Ask(ctx, d, q)
+		return d.Ask(ctx, d, q, hist)
 	}
-	res, _, err := answerQuestion(ctx, NewAnswerer(), d.Home, d.catalog(), q)
+	res, _, err := answerQuestion(ctx, NewAnswerer(), d.Home, d.catalog(), q, hist, d.scanHooks(seq))
 	return res, err
+}
+
+// scanHooks shows a scan before an answer in the chat: the turn says it is
+// scanning, with a count of files, and esc cancels it.
+func (d *TuiDeps) scanHooks(seq int) scanHooks {
+	send := func(m AskScanMsg) {
+		if d.send != nil {
+			d.send(m)
+		}
+	}
+	var last time.Time
+	return scanHooks{
+		Started: func(age string, cancel context.CancelFunc) {
+			background(engine.StepScan)
+			send(AskScanMsg{Seq: seq, Age: age, Cancel: cancel})
+		},
+		Progress: func(p scanner.Progress) {
+			if time.Since(last) > 200*time.Millisecond {
+				last = time.Now()
+				send(AskScanMsg{Seq: seq, Files: p.Files})
+			}
+		},
+		Finished: func() { send(AskScanMsg{Seq: seq, Done: true}) },
+	}
+}
+
+// askScanning records a scan's progress in its turn.
+func (m TuiModel) askScanning(msg AskScanMsg) (tea.Model, tea.Cmd) {
+	if m.asking == nil {
+		return m, nil
+	}
+	st := *m.asking
+	i := slices.IndexFunc(st.turns, func(t askTurn) bool { return t.seq == msg.Seq })
+	if i < 0 || st.turns[i].done {
+		return m, nil
+	}
+	st.turns = slices.Clone(st.turns)
+	t := &st.turns[i]
+	switch {
+	case msg.Done:
+		t.scanning, t.cancel = false, nil
+	case msg.Cancel != nil:
+		t.scanning, t.scanAge, t.cancel = true, msg.Age, msg.Cancel
+	default:
+		t.files = msg.Files
+	}
+	m.asking = &st
+	return m, nil
+}
+
+// cancelScan stops the scan a turn is waiting on, and reports whether there was one.
+func (s *askState) cancelScan() bool {
+	for _, t := range s.turns {
+		if !t.done && t.scanning && t.cancel != nil {
+			t.cancel()
+			return true
+		}
+	}
+	return false
 }
 
 // openAsk runs /ask: it opens the chat page at once. With a question after it,
@@ -104,9 +193,9 @@ func (m TuiModel) askSend(raw string) (tea.Model, tea.Cmd) {
 	st.back = 0
 	st.input.SetValue("")
 	m.asking = &st
-	deps := m.Deps
+	deps, hist := m.Deps, st.history
 	run := func() tea.Msg {
-		res, err := deps.ask(context.Background(), q)
+		res, err := deps.ask(context.Background(), q, hist, seq)
 		return AskMsg{Seq: seq, Res: res, Err: err}
 	}
 	return m, tea.Batch(run, m.spin.Tick)
@@ -130,6 +219,7 @@ func (m TuiModel) askLoaded(msg AskMsg) (tea.Model, tea.Cmd) {
 	} else {
 		res := msg.Res
 		st.turns[i].res = &res
+		st.history = st.history.Remember(st.turns[i].question, res, time.Now())
 	}
 	st.back = 0
 	m.asking = &st
@@ -143,6 +233,9 @@ func (m TuiModel) askKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	maxBack := max(0, len(m.askLines())-vis)
 	switch msg.String() {
 	case "esc":
+		if st.cancelScan() {
+			return m, nil // a first esc stops the scan; the answer comes from the older one
+		}
 		m.Overlay = OverlayNone
 		return m, nil
 	case "enter":
@@ -198,6 +291,9 @@ func (m TuiModel) askTurnView(b *strings.Builder, turn askTurn) {
 	b.WriteString("\n " + t.brand.Render("›") + " " + t.text.Render(display(turn.question)) + "\n\n")
 	b.WriteString(m.askLabel() + "\n")
 	switch {
+	case !turn.done && turn.scanning:
+		fmt.Fprintf(b, "  %s %s %s\n", m.spin.View(), t.Title.Render("Scanning your Mac first…"), t.faint.Render(fmtDur(time.Since(turn.started))))
+		b.WriteString("  " + t.muted.Render(scanNote(turn)) + "\n")
 	case !turn.done:
 		fmt.Fprintf(b, "  %s %s %s\n", m.spin.View(), t.Title.Render("Thinking…"), t.faint.Render(fmtDur(time.Since(turn.started))))
 	case turn.err != nil:
@@ -209,6 +305,9 @@ func (m TuiModel) askTurnView(b *strings.Builder, turn askTurn) {
 		}
 	case turn.res != nil:
 		res := display(*turn.res)
+		if res.ScanWarning != "" {
+			b.WriteString("  " + t.warn.Render(t.Wrap(res.ScanWarning, 2)) + "\n\n")
+		}
 		b.WriteString("  " + t.Wrap(res.Answer, 2) + "\n")
 		if len(res.Suggestions) > 0 {
 			b.WriteString("\n  " + t.heading("Suggestions it points to") + "\n")
@@ -241,6 +340,19 @@ func (m TuiModel) askBody() string {
 	in.SetStyles(textinput.DefaultStyles(m.t.dark))
 	out = append(out, m.t.rule(m.w), " "+m.t.brand.Render("› ")+in.View())
 	return strings.Join(out, "\n")
+}
+
+// scanNote says why macdoc is scanning, how far it has got, and how to skip it.
+func scanNote(t askTurn) string {
+	why := "There is no scan yet."
+	if t.scanAge != "" {
+		why = "Your last scan was " + t.scanAge + ", over 12 hours."
+	}
+	files := ""
+	if t.files > 0 {
+		files = fmt.Sprintf(" %d files so far.", t.files)
+	}
+	return why + files + " esc skips the scan and uses the older one."
 }
 
 // askSize is a size for the list: unknown is never shown as 0.

@@ -27,7 +27,10 @@ type ctxDoc struct {
 	ByCategory  []ctxCategory     `json:"reclaimable_by_category,omitempty"`
 	Lookups     map[string]string `json:"lookups,omitempty"`
 	Suggestions []ctxSuggestion   `json:"suggestions"`
-	Note        string            `json:"note"`
+	// Earlier is what the chat remembers (docs/ASK_MEMORY.md): background for
+	// words like "it", never a source of facts.
+	Earlier []ctxTurn `json:"earlier_in_this_chat,omitempty"`
+	Note    string    `json:"note"`
 }
 
 type ctxCategory struct {
@@ -69,6 +72,7 @@ func BuildContext(src Source) string {
 	ops := slices.Clone(src.Opportunities)
 	doc.ByRisk, doc.ByCategory = totals(ops)
 	doc.Suggestions = largest(ops)
+	doc.Earlier = src.History.forContext()
 	if src.Space && len(doc.Suggestions) > 0 && doc.Suggestions[0].Size != "unknown" {
 		top := doc.Suggestions[0]
 		doc.Largest = top.Title + " (" + top.ID + "), " + top.Size

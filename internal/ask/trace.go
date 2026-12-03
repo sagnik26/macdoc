@@ -8,11 +8,12 @@ import (
 
 // The paths a question can take through Run (docs/adr/0020).
 const (
-	PathRefuse     = "refuse"      // a fixed refusal; the model is not asked
-	PathOffTopic   = "off-topic"   // a fixed reply; the model is not asked
-	PathPrelookup  = "prelookup"   // macdoc ran the lookups; the model only words the answer
-	PathCleanup    = "cleanup"     // a space question; the summary is enough and no tools are offered
-	PathModelTools = "model-tools" // the model may choose among the tools
+	PathRefuse     = "refuse"       // a fixed refusal; the model is not asked
+	PathOffTopic   = "off-topic"    // a fixed reply; the model is not asked
+	PathPrelookup  = "prelookup"    // macdoc ran the lookups; the model only words the answer
+	PathCleanup    = "cleanup"      // a space question; the summary is enough and no tools are offered
+	PathModelTools = "model-tools"  // the model may choose among the tools
+	PathNoSuch     = "no-such-item" // "the third one" when the last answer named two; the model is not asked
 )
 
 // PathOf names the path Run takes for a routed question.
@@ -44,6 +45,7 @@ type TraceCall struct {
 // for the evals; it is never part of Result or schema/ask.json.
 type Trace struct {
 	Question     string      `json:"question"`
+	Resolved     string      `json:"resolved,omitempty"` // the question with "the second one" spelled out as an ID
 	Route        Route       `json:"route"`
 	Path         string      `json:"path"`
 	ModelInvoked bool        `json:"model_invoked"`
@@ -64,12 +66,15 @@ type Trace struct {
 // nothing about the question.
 func RunWithTrace(ctx context.Context, a Answerer, q string, src Source) (Result, *Trace, error) {
 	tr := &Trace{Question: q, ToolsOffered: []string{}, Calls: []TraceCall{}}
-	known := map[string]bool{}
-	for _, op := range src.Opportunities {
-		known[op.ID] = true
+	src.History = src.History.Fresh(src.now(), src.ScanID)
+	rs, route := prepare(q, src)
+	tr.Route, tr.Path = route, PathOf(route, len(src.Tools) > 0)
+	if rs.Reply != "" {
+		tr.Path = PathNoSuch
 	}
-	tr.Route = Classify(q, func(id string) bool { return known[id] })
-	tr.Path = PathOf(tr.Route, len(src.Tools) > 0)
+	if rs.Question != q {
+		tr.Resolved = rs.Question
+	}
 
 	src.Tools = tr.wrap(src.Tools)
 	start := time.Now()

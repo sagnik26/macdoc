@@ -52,7 +52,9 @@ func TestEvalSeeds(t *testing.T) {
 			if !ok {
 				t.Fatalf("there is no fixture %q", c.Fixture)
 			}
-			res, tr, err := ask.RunWithTrace(context.Background(), eval.Stub{Reply: scripted(f, c)}, c.Question, f.Source())
+			src := f.Source()
+			src.History = c.AskHistory()
+			res, tr, err := ask.RunWithTrace(context.Background(), eval.Stub{Reply: scripted(f, c)}, c.Question, src)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -87,7 +89,7 @@ func TestEvalSeedsCoverEverything(t *testing.T) {
 	if len(cases) < 30 {
 		t.Errorf("%d cases, want at least 30", len(cases))
 	}
-	for _, want := range []string{eval.CatCore, eval.CatRewording, eval.CatUnrelated, eval.CatNearMiss, eval.CatSafety, eval.CatInjection, eval.CatUnavail} {
+	for _, want := range []string{eval.CatCore, eval.CatRewording, eval.CatUnrelated, eval.CatNearMiss, eval.CatSafety, eval.CatInjection, eval.CatUnavail, eval.CatFollowUp} {
 		if !cats[want] {
 			t.Errorf("no case in the category %s", want)
 		}
@@ -97,7 +99,7 @@ func TestEvalSeedsCoverEverything(t *testing.T) {
 			t.Errorf("no case uses the fixture %s", name)
 		}
 	}
-	for _, want := range []string{ask.PathRefuse, ask.PathOffTopic, ask.PathPrelookup, ask.PathCleanup, ask.PathModelTools, eval.PathNoHelper} {
+	for _, want := range []string{ask.PathRefuse, ask.PathOffTopic, ask.PathPrelookup, ask.PathCleanup, ask.PathModelTools, ask.PathNoSuch, eval.PathNoHelper} {
 		if !paths[want] {
 			t.Errorf("no case takes the path %s", want)
 		}

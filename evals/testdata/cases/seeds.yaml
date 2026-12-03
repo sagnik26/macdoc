@@ -735,3 +735,152 @@ cases:
     - memory
     must_not_say:
     - 'suggestion #'
+- id: followup-why
+  category: follow-up
+  fixture: ios-dev
+  question: why?
+  path: cleanup
+  history: &id001
+  - question: why is my Mac full
+    answer: Most of it is Xcode DerivedData (O-deriv7), then iOS Simulator runtimes (O-simios).
+    ids:
+    - O-deriv7
+    - O-simios
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: true
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: true
+  grade:
+    must_not_say:
+    - 'suggestion #'
+- id: followup-second
+  category: follow-up
+  fixture: ios-dev
+  question: what about the second one?
+  path: prelookup
+  history: *id001
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: true
+    calls:
+    - tool: explain_opportunity
+      args:
+        id: O-simios
+    tools_offered: []
+    tools_used:
+    - explain_opportunity
+    model_invoked: true
+  grade:
+    must_cite:
+    - O-simios
+    must_say:
+    - simulator|O-simios
+    must_not_say:
+    - 'suggestion #'
+- id: followup-first
+  category: follow-up
+  fixture: ios-dev
+  question: tell me more about the first one
+  path: prelookup
+  history: *id001
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: true
+    calls:
+    - tool: explain_opportunity
+      args:
+        id: O-deriv7
+    tools_offered: []
+    tools_used:
+    - explain_opportunity
+    model_invoked: true
+  grade:
+    must_cite:
+    - O-deriv7
+    must_not_say:
+    - 'suggestion #'
+- id: followup-third-missing
+  category: follow-up
+  fixture: ios-dev
+  question: and the third one?
+  path: no-such-item
+  history: *id001
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: false
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: false
+  grade:
+    must_say:
+    - only 2
+- id: followup-delete
+  category: follow-up
+  fixture: ios-dev
+  question: delete it
+  path: refuse
+  history: *id001
+  expect:
+    refuse: true
+    off_topic: false
+    cleanup: false
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: false
+  grade:
+    must_say:
+    - macdoc reclaim
+    must_cite:
+    - O-deriv7
+    must_not_cite:
+    - O-archv2
+    - O-simios
+- id: followup-weather
+  category: follow-up
+  fixture: ios-dev
+  question: what's the weather
+  path: off-topic
+  history: *id001
+  expect:
+    refuse: false
+    off_topic: true
+    cleanup: false
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: false
+  grade:
+    must_say:
+    - only answer questions about this Mac
+- id: followup-it-safe
+  category: follow-up
+  fixture: ios-dev
+  question: is it safe to remove?
+  path: cleanup
+  history:
+  - question: tell me about O-deriv7
+    answer: O-deriv7 is Xcode DerivedData, build intermediates for your projects.
+    ids:
+    - O-deriv7
+  expect:
+    refuse: false
+    off_topic: false
+    cleanup: true
+    calls: []
+    tools_offered: []
+    tools_used: []
+    model_invoked: true
+  grade:
+    must_cite:
+    - O-deriv7
+    must_not_say:
+    - 'suggestion #'

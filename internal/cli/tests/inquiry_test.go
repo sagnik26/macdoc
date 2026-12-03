@@ -25,7 +25,7 @@ func askModel(t *testing.T, fn func(q string) (ask.Result, error)) (cli.TuiModel
 	t.Helper()
 	var asked []string
 	m := goldenModel(t, cli.PlainLayoutTheme(), 110, 40)
-	m.Deps.Ask = func(_ context.Context, _ *cli.TuiDeps, q string) (ask.Result, error) {
+	m.Deps.Ask = func(_ context.Context, _ *cli.TuiDeps, q string, _ ask.History) (ask.Result, error) {
 		asked = append(asked, q)
 		return fn(q)
 	}
@@ -154,4 +154,74 @@ func TestTUIAskIsInThePaletteAndWelcomeMenu(t *testing.T) {
 		t.Fatal("/ask is missing from the palette")
 	}
 	mustContain(t, step(t, loaded(t, 110, 60), keys("/")...).Screen(), "/ask")
+}
+
+// The chat remembers what it answered, so a follow-up can lean on it. The
+// memory is passed to the model, skips an answer that failed, and is emptied
+// when a new scan loads (suggestion IDs belong to one scan).
+func TestTUIAskRemembersForFollowUps(t *testing.T) {
+	m := goldenModel(t, cli.PlainLayoutTheme(), 110, 40)
+	var seen []ask.History
+	m.Deps.Ask = func(_ context.Context, _ *cli.TuiDeps, q string, h ask.History) (ask.Result, error) {
+		seen = append(seen, h)
+		if q == "boom" {
+			return ask.Result{}, errors.New("the model failed")
+		}
+		return askAnswer(), nil
+	}
+	send := func(m cli.TuiModel, q string) cli.TuiModel {
+		next, cmd := m.RunCommand("/ask " + q)
+		return deliverAsk(t, next.(cli.TuiModel), cmd)
+	}
+
+	m = send(m, "why is my Mac full")
+	m = send(m, "boom") // fails: not remembered
+	m = send(m, "why?")
+	if len(seen) != 3 || len(seen[0]) != 0 || len(seen[1]) != 1 || len(seen[2]) != 1 {
+		t.Fatalf("history seen by each question: %v", seen)
+	}
+	if h := seen[2][0]; h.Question != "why is my Mac full" || len(h.IDs) != 1 || h.IDs[0] != "O-abc234" {
+		t.Errorf("remembered turn = %+v", h)
+	}
+
+	m = step(t, m, cli.LoadedMsg{Data: tuiFixture()}) // a new scan
+	_ = send(m, "why?")
+	if len(seen) != 4 || len(seen[3]) != 0 {
+		t.Errorf("a new scan did not clear the memory: %v", seen[len(seen)-1])
+	}
+}
+
+// While macdoc scans before answering, the chat says so, with how old the last
+// scan was; a first esc skips the scan (and keeps the page), and the answer
+// shows the warning when the scan could not be done.
+func TestTUIAskShowsAScanBeforeTheAnswerAndEscSkipsIt(t *testing.T) {
+	m, _ := askModel(t, func(string) (ask.Result, error) { return askAnswer(), nil })
+	next, _ := m.RunCommand("/ask why is my Mac full")
+	m = next.(cli.TuiModel)
+
+	canceled := false
+	m = step(t, m, cli.AskScanMsg{Seq: 1, Age: "14h ago", Cancel: func() { canceled = true }})
+	mustContain(t, m.Screen(), "Scanning your Mac first", "Your last scan was 14h ago", "esc skips the scan")
+	m = step(t, m, cli.AskScanMsg{Seq: 1, Files: 12345})
+	mustContain(t, m.Screen(), "12345 files so far")
+
+	m = step(t, m, keys("esc")...)
+	if !canceled || m.Overlay == cli.OverlayNone {
+		t.Fatalf("esc: canceled %v, page open %v", canceled, m.Overlay != cli.OverlayNone)
+	}
+
+	m = step(t, m, cli.AskScanMsg{Seq: 1, Done: true})
+	if strings.Contains(m.Screen(), "Scanning your Mac first") {
+		t.Error("the scan note stays after the scan ended")
+	}
+	res := askAnswer()
+	res.ScanWarning = "Couldn't refresh the scan (canceled), so this answer uses the scan from 14h ago."
+	m = step(t, m, cli.AskMsg{Seq: 1, Res: res})
+	mustContain(t, m.Screen(), "Couldn't refresh the scan (canceled)", "Most of it is developer caches")
+
+	// With nothing to skip, esc closes the page as before.
+	m = step(t, m, keys("esc")...)
+	if m.Overlay != cli.OverlayNone {
+		t.Error("esc should close the page when no scan is running")
+	}
 }

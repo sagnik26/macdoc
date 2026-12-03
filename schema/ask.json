@@ -17,7 +17,13 @@
         "reason": {
           "type": "string"
         },
+        "rescanned": {
+          "type": "boolean"
+        },
         "scan_age": {
+          "type": "string"
+        },
+        "scan_warning": {
           "type": "string"
         },
         "suggestions": {
@@ -44,6 +50,7 @@
         "available",
         "dropped_ids",
         "question",
+        "rescanned",
         "scan_age",
         "suggestions",
         "tools_used"

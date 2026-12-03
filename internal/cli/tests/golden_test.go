@@ -56,7 +56,7 @@ func goldenModel(t *testing.T, th *cli.Theme, w, h int) cli.TuiModel {
 			return engine.StatusResult{Score: 83, Reasons: []string{"-10 memory pressure is warn", "-7 something else"},
 				CPU: &probe.CPU{UsagePercent: 42, Load1: 1.5, LogicalCores: 8}}
 		},
-		Ask: func(context.Context, *cli.TuiDeps, string) (ask.Result, error) { return askAnswer(), nil }}
+		Ask: func(context.Context, *cli.TuiDeps, string, ask.History) (ask.Result, error) { return askAnswer(), nil }}
 	m := cli.NewTUIModel(deps, th)
 	return step(t, m, tea.WindowSizeMsg{Width: w, Height: h}, cli.LoadedMsg{Data: tuiFixture()})
 }

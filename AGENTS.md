@@ -31,7 +31,7 @@ The reasoning is in [docs/SAFETY_MODEL.md](docs/SAFETY_MODEL.md), [docs/THREAT_M
 
 ## `macdoc ask`
 
-`macdoc ask "<question>"` is read-only advice from Apple's on-device model through the `macdoc-ask` helper ([ADR 0018](docs/adr/0018-ask-uses-a-swift-helper.md)). It must never plan, clean, accept a path or reach the executor, and every ID it shows must be checked against macdoc's own suggestions (`ask.Validate`). Its exit code 3 means the model is unavailable. The model may call exactly four read-only tools ([ADR 0019](docs/adr/0019-ask-tools.md)): never add one that changes anything, takes a path or runs a command.
+`macdoc ask "<question>"` is read-only advice from Apple's on-device model through the `macdoc-ask` helper ([ADR 0018](docs/adr/0018-ask-uses-a-swift-helper.md)). It must never plan, clean, accept a path or reach the executor, and every ID it shows must be checked against macdoc's own suggestions (`ask.Validate`). Its exit code 3 means the model is unavailable. The model may call exactly four read-only tools ([ADR 0019](docs/adr/0019-ask-tools.md)): never add one that changes anything, takes a path or runs a command. The dashboard chat's short-term memory is RAM only ([ADR 0021](docs/adr/0021-ask-memory.md)): never write it to disk. `ask` scans again first when the stored scan is over 12 hours old ([ADR 0022](docs/adr/0022-ask-rescans-when-stale.md)): Go decides that from the scan's age, the model must never get a tool or a way to start a scan.
 
 ## Working here
 

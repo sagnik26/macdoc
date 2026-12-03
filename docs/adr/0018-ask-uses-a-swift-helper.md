@@ -8,7 +8,7 @@ People ask "why is my Mac full?" in words, not in `macdoc reclaim` flags. Apple'
 
 ## Decision
 
-1. **`macdoc ask "<question>"` is read-only advice.** It reads the latest scan through `engine.Opportunities` and the disk numbers through `engine.Doctor`, never starts a scan, and never plans, moves, deletes or runs a cleanup. It imports neither the executor nor the planner. Acting on a suggestion stays `macdoc reclaim` or the dashboard, at a real terminal (ADR 0001, ADR 0015).
+1. **`macdoc ask "<question>"` is read-only advice.** It reads the latest scan through `engine.Opportunities` and the disk numbers through `engine.Doctor`, never plans, moves, deletes or runs a cleanup, and (as first written) never started a scan. *Amended by [ADR 0022](0022-ask-rescans-when-stale.md): it scans first when the stored scan is over 12 hours old.* It imports neither the executor nor the planner. Acting on a suggestion stays `macdoc reclaim` or the dashboard, at a real terminal (ADR 0001, ADR 0015).
 2. **A separate helper program talks to the model.** `helper/ask/main.swift` builds to `macdoc-ask`, one file, no dependencies beyond Apple's frameworks. It has no network code, reads no files, runs no commands and is given no paths. `macdoc ask` runs it only through `platform.Runner` (the read-only runner already allowed by `forbidcheck`), with a fixed argv and no shell, after the same ownership and permission checks as any tool (`platform.ResolveFile`).
 3. **The protocol is one JSON document each way over stdin and stdout.**
    - `macdoc-ask check` prints `{"available":bool,"reason":string}`; exit 0 when the model is ready, 2 when it is not.

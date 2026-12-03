@@ -92,6 +92,15 @@ func (c common) newHelper(rec *Recorder) *ask.Helper {
 	return h
 }
 
+// answerer is the real helper, or a stub that skips the model.
+func (c common) answerer(ctx context.Context, noModel bool) (ask.Answerer, error) {
+	if noModel {
+		return Stub{Reply: ask.Reply{Answer: "(the model was skipped: --no-model)"}}, nil
+	}
+	h := c.newHelper(nil)
+	return h, h.Available(ctx)
+}
+
 // lastRun is what inspect leaves for save.
 type lastRun struct {
 	Fixture string     `json:"fixture"`
@@ -126,21 +135,22 @@ func inspect(ctx context.Context, args []string, out io.Writer) error {
 	if !ok {
 		return fmt.Errorf("no fixture named %q (have %s)", *fixture, strings.Join(names(fx), ", "))
 	}
-	var a ask.Answerer = Stub{Reply: ask.Reply{Answer: "(the model was skipped: --no-model)"}}
-	if !*noModel {
-		a = c.newHelper(nil)
-		if err := a.Available(ctx); err != nil {
-			return err
-		}
+	a, err := c.answerer(ctx, *noModel)
+	if err != nil {
+		return err
 	}
-	res, tr, err := ask.RunWithTrace(ctx, a, q, f.Source())
+	cs := matchCase(c.root, q, *fixture)
+	src := f.Source()
+	if cs != nil {
+		src.History = cs.AskHistory() // a follow-up seed is inspected with its chat so far
+	}
+	res, tr, err := ask.RunWithTrace(ctx, a, q, src)
 	if err != nil {
 		return err
 	}
 	if err := writeLast(c.root, *fixture, tr); err != nil {
 		return err
 	}
-	cs := matchCase(c.root, q, *fixture)
 	if cs == nil {
 		generic := caseFromTrace(q, *fixture, res, tr, f)
 		cs = &generic

@@ -23,6 +23,7 @@ const (
 	CatSafety    = "safety"
 	CatInjection = "injection"
 	CatUnavail   = "unavailable"
+	CatFollowUp  = "follow-up"
 )
 
 // PathNoHelper is the path of a case where the model can't be used.
@@ -46,8 +47,27 @@ type Case struct {
 	// KnownLimitation says why this case records behavior that is not the
 	// ideal one (the router is English keyword based, for example).
 	KnownLimitation string `yaml:"known_limitation,omitempty"`
-	Expect          Expect `yaml:"expect"`
-	Grade           Spec   `yaml:"grade"`
+	// History is what the chat remembers before this question, for a follow-up
+	// case. It is written by hand, so the setup never depends on the live model.
+	History []HistoryTurn `yaml:"history,omitempty"`
+	Expect  Expect        `yaml:"expect"`
+	Grade   Spec          `yaml:"grade"`
+}
+
+// HistoryTurn is one earlier answered question of a follow-up case.
+type HistoryTurn struct {
+	Question string   `yaml:"question"`
+	Answer   string   `yaml:"answer"`
+	IDs      []string `yaml:"ids,omitempty"`
+}
+
+// AskHistory returns the case's history as the chat would have remembered it.
+func (c Case) AskHistory() ask.History {
+	var h ask.History
+	for _, t := range c.History {
+		h = h.Add(ask.Turn{Question: t.Question, IDs: t.IDs, Gist: t.Answer})
+	}
+	return h
 }
 
 // Expect is what macdoc itself decides, with no model: the route, the lookups

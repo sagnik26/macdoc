@@ -99,7 +99,9 @@ func Live(ctx context.Context, a ask.Answerer, cases []Case, fx map[string]ask.F
 
 func liveRun(ctx context.Context, a ask.Answerer, c Case, f ask.Fixture, n int) Run {
 	r := Run{Case: c.ID, Category: c.Category, Question: c.Question, Fixture: c.Fixture, N: n}
-	res, tr, err := ask.RunWithTrace(ctx, a, c.Question, f.Source())
+	src := f.Source()
+	src.History = c.AskHistory()
+	res, tr, err := ask.RunWithTrace(ctx, a, c.Question, src)
 	r.Path, r.Invoked, r.DurationMS = tr.Path, tr.ModelInvoked, tr.DurationMS
 	if err != nil {
 		r.Err, r.Failed = err.Error(), []string{"error"}
