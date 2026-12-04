@@ -80,7 +80,7 @@ deletes, moves, restores or takes a path.
 `vitals --watch --json` streams NDJSON; settings can only make macdoc stricter (`config protect`,
 `config hide` / `excluded_recipes`, timeouts through `MACDOC_TIMEOUT*`).
 
-**F9. Distribution.** Homebrew tap (`brew install sagnik26/macdoc/macdoc`), a checksum-verified `install.sh`,
+**F9. Distribution.** Homebrew tap ([sagnik26/homebrew-macdoc](https://github.com/sagnik26/homebrew-macdoc): `brew tap sagnik26/macdoc`, then `brew install macdoc`), a checksum-verified `install.sh`,
 `llms.txt`, an agent skill, and Raycast and Alfred launchers.
 
 ## 6. Safety invariants (must never regress)

@@ -29,8 +29,11 @@ macdoc supports Intel and Apple Silicon Macs.
 **Install via Homebrew**
 
 ```bash
-brew install sagnik26/macdoc/macdoc
+brew tap sagnik26/macdoc
+brew install macdoc
 ```
+
+The formula lives in the tap repo [sagnik26/homebrew-macdoc](https://github.com/sagnik26/homebrew-macdoc). Update later with `brew upgrade macdoc`.
 
 **Or via script**
 
@@ -106,6 +109,41 @@ mkdir -p ~/.zfunc && macdoc completion zsh > ~/.zfunc/_macdoc
 macdoc is only distributed through Homebrew, this repository, and its [GitHub releases](https://github.com/sagnik26/macdoc/releases).
 
 </details>
+
+## Uninstall
+
+**1. Before you remove it (optional)**
+
+```bash
+macdoc schedule disable   # only if you turned on the scheduled scan
+macdoc quarantine list    # anything still held; put one back with: macdoc quarantine restore <Q-id>
+```
+
+**2. Remove macdoc**
+
+Installed with Homebrew:
+
+```bash
+brew uninstall macdoc
+brew untap sagnik26/macdoc
+```
+
+Installed with the script:
+
+```bash
+rm -f ~/.local/bin/macdoc ~/.local/bin/macdoc-ask   # or $MACDOC_PREFIX/bin if you set it
+```
+
+Built from source: run `make uninstall` in the repository.
+
+**3. Remove macdoc's data (optional)**
+
+Uninstalling leaves macdoc's own folder in place: scans, the audit log, settings and the quarantine. To remove it too, after step 1:
+
+```bash
+rm -rf ~/Library/Application\ Support/macdoc
+rm -f ~/.zfunc/_macdoc   # only if you added shell completion
+```
 
 ## Safety
 
