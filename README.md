@@ -224,6 +224,19 @@ The scripts are titled `macdoc vitals` and `macdoc vitals memory`.
 
 </details>
 
+## Website
+
+The project site lives in [`sitemap/`](sitemap/). It is one static page, laid out as a sample macdoc checkup report, plus a plain-text copy at `/index.txt`. It is built with Astro and Tailwind and has one theme (night). It is separate from the Go code: it does not change how macdoc runs, and `make check` does not build it.
+
+```sh
+cd sitemap
+npm ci
+npm run dev      # http://localhost:4321
+npm run build    # static output in sitemap/dist/
+```
+
+The page copy and the sample report data are in `sitemap/src/content/`. The design rules are in [sitemap/DESIGN.md](sitemap/DESIGN.md), and setup notes, including the fonts to add before you deploy, are in [sitemap/README.md](sitemap/README.md).
+
 ## Community
 
 Rules for people are in [CONTRIBUTING.md](CONTRIBUTING.md). AI coding agents should read [AGENTS.md](AGENTS.md) first, because macdoc deletes files on people's Macs.

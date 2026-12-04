@@ -86,6 +86,8 @@ Three phases. Each item must keep every existing eval passing; the ones that cha
 
 ### 5. Hybrid router
 
+> **Full design:** [hybrid-router.md](hybrid-router.md): why it is needed, the three tiers, the embedding model and how matching works, safety, what it improves, its shortcomings, testing and rollout. This section is the summary.
+
 - **Problem.** Keyword rules misroute whatever they don't list: "my laptop feels heavy", mixed messages, other languages, identity questions, a chatty "hey doc, how's your day going?".
 - **Change.** Three tiers, each used only when the one before can't decide:
 
@@ -104,6 +106,25 @@ flowchart LR
   2. **Sentence embeddings**, on the Mac: Apple's NaturalLanguage framework (`NLEmbedding`, or `NLContextualEmbedding` for several languages) turns the message into a vector, compared with 10 to 30 example messages per path (small talk, off-topic, memory, space, projects, growth). A close match takes that path; how close is a score with a tuned threshold. Milliseconds, and the same message always gets the same path.
   3. **A model label**, only for what is still unsure: a `classify` mode of the helper picks one label through structured output, checked against the allowed set.
   4. **Default:** a disk question, so a real question is never answered with chit-chat.
+- **What an embedding model is.** A small model that turns a sentence into a list of numbers (a vector) so that sentences with a similar meaning get similar numbers. It writes no text; it only measures how close two meanings are. Apple ships one with macOS in the NaturalLanguage framework, so nothing is downloaded with macdoc and nothing leaves the Mac.
+- **How it helps.** The keyword rules see words; the embedding sees meaning:
+
+  | Message | Rules today | Nearest examples | Path |
+  |---|---|---|---|
+  | my laptop feels heavy | no topic word: off-topic | "why is my Mac slow", "everything lags" | memory (prelookup) |
+  | hey doc, how's your day going? | 7 words: off-topic | "hi", "how are you" | small talk |
+  | ¿por qué mi Mac está lleno? | not English: off-topic | "why is my Mac full" (multilingual embeddings) | space (cleanup) |
+  | anything I can tidy? | no clear word | "what can I clean", "what's safe to remove" | space (cleanup) |
+  | who made you | not listed: off-topic | "who are you", "what are you" | small talk |
+
+- **The three tiers compared.**
+
+  | Tier | Speed | Same answer every time | Good at | Weak at |
+  |---|---|---|---|---|
+  | Rules | instant | yes | refusal and consent, exact words, short replies ("ok") | anything not listed |
+  | Embeddings | milliseconds | yes | paraphrases, chatty or other-language messages | negation ("do it" vs "don't do it"), very short messages |
+  | Model label | about a second | with greedy decoding (item 2) | odd or mixed messages | speed, and it can still be wrong |
+
 - **Where.** An `embed` (or `classify`) mode in `helper/ask/main.swift`, since the frameworks are Swift-only; the example messages in a versioned file next to the eval cases; `Triage` in `internal/ask/chat.go` calls the tiers in order.
 - **Check.** A new `borderline` eval category ("my laptop feels heavy", "hey doc, how's your day going?", "¿por qué mi Mac está lleno?"), the route accuracy of item 6 per category and per tier, and no case may move away from refuse.
 - **Risk.** Short messages ("ok", "k") embed poorly, so they stay with the rules; the threshold and the examples need tuning against the evals; the multilingual embeddings may need an Apple language asset on first use, which must be handled like an unavailable model (fall through to the next tier).

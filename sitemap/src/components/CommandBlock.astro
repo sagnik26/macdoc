@@ -1,0 +1,9 @@
+---
+interface Props { id: string; cmd: string; prompt?: boolean; label?: string }
+const { id, cmd, prompt = true, label = 'Copy' } = Astro.props;
+---
+<div class="cmd">
+  {prompt && <span class="prompt" aria-hidden="true">$</span>}
+  <code id={id} tabindex="0">{cmd}</code>
+  <button type="button" class="btn" data-copy={id}><span data-copy-label>{label}</span><span class="sr-only"> command</span></button>
+</div>
