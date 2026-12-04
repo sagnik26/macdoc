@@ -25,11 +25,11 @@ npm run build    # static output in dist/
 | Path | What |
 |---|---|
 | `src/content/checkup.ts` | All recorded data (plan section 8) and copy. The bar, legend, tables and `/index.txt` are generated from it. |
-| `src/styles/tokens.css` | Paper and night tokens (plan section 7), verbatim. |
-| `tailwind.config.mjs` | `theme.extend` from plan section 7. Theme switch is `<html data-theme>`, not `dark:`. |
+| `src/styles/tokens.css` | The night tokens (plan section 7). The site has one theme. |
+| `tailwind.config.mjs` | `theme.extend` from plan section 7. One theme; no `dark:` variant. |
 | `src/styles/global.css` | Component styles. |
 | `src/components/` | `DiskBar`, `SectionNav` (sticky mini bar), `Section`, `CommandBlock`. |
-| `src/scripts/site.js` | Bar hover/focus/jump, scroll-section highlight, install tabs, copy, theme toggle. |
+| `src/scripts/site.js` | Bar hover/focus/jump, scroll-section highlight, install tabs, copy. |
 | `src/pages/index.txt.ts` | Plain-text copy of the report. |
 
 ## Rules from the plan that this build keeps
@@ -46,14 +46,14 @@ npm run build    # static output in dist/
 
 - `llms.txt` and `install.sh` exist on `main`. Note: `llms.txt` currently documents `macdoc ask`,
   and the site links to it (section 05), so a reader can find `ask` there.
-- Paper text contrast pairs recomputed: they match the plan's table (lowest 5.08:1, amber on well).
-- 390, 768, 1024 and 1440 wide, paper and night: no horizontal page scroll; every button, tab,
+- Night text contrast pairs recomputed: all pass AA (lowest 4.67:1, brand text on well).
+- 390, 768, 1024 and 1440 wide: no horizontal page scroll; every button, tab,
   link, copy control and legend row is at least 44px.
 
 ## Colors and type (aligned with the macdoc repo)
 
-Palette comes from `internal/cli/theme.go`: brand #5A56E0 / #7571F9, gradient #5A56E0 → #EE6FF8,
-title chip #5F5FD7 on #FFFFD7, mint/yellow for safe/caution. In paper mode the repo's mint and
-yellow fail AA for small text, so they are deepened (#097557, #7F6400) at the same hue.
+The site has one theme, night (dark). Palette comes from `internal/cli/theme.go`: brand #7571F9,
+gradient #7571F9 → #EE6FF8, title chip #5F5FD7 on #FFFFD7, mint #5CFFD0 / yellow #FDFF8C for
+safe/caution, all used exactly as in the repo.
 The repo defines no web font (it runs in the terminal), so JetBrains Mono is the nearest match;
 Newsreader stays for the headline only.

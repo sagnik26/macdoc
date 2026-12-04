@@ -1,27 +1,9 @@
 /* macdoc site v2 — Checkup Report.
    Surfaces, ink and rules come from the plan. The accent, the gradient, the title chip and the
    semantic colors come from the macdoc repo (internal/cli/theme.go, docs/DESIGN_SYSTEM.md):
-   brand #7571F9 dark / #5A56E0 light, gradient #5A56E0 to #EE6FF8, chip ANSI 62 on 230,
-   mint, soft yellow. The repo's light-background mint and yellow are slightly too pale for small
-   text on paper (3.65:1 and 4.41:1), so the text values below are the same hues, deepened to AA.
-   Paper is default. Night is opt-in. */
-:root,
-[data-theme="paper"] {
-  color-scheme: light;
-  --c-bg: #F6F2EA; --c-sheet: #FBF8F2; --c-well: #EEE9DE;
-  --c-rule: #DCD5C7; --c-rule-strong: #8A8374;
-  --c-ink: #1C1A16; --c-ink-2: #4A453D; --c-ink-3: #655F54;
-  --c-brand: #5A56E0; --c-brand-text: #5854DC;
-  --c-chip-bg: #5F5FD7; --c-chip-fg: #FFFFD7;
-  --c-grad-from: #5A56E0; --c-grad-to: #EE6FF8;
-  --c-safe: #097557; --c-amber: #7F6400;
-  --c-neutral: #5B574F; --c-on-ink: #FBF8F2; --c-focus: #1C1A16;
-  /* bar parts: the repo's progress gradient sampled at 0, 25, 50, 75, 100% */
-  --seg-1: #5A56E0; --seg-2: #7F5CE6; --seg-3: #A462EC;
-  --seg-4: #C969F2; --seg-5: #EE6FF8; --seg-dim: #E4DED2;
-  --ch-1: #5A56E0; --ch-2: #097557; --ch-3: #A68B00; --ch-4: #C2570C; --ch-5: #2457C5; --ch-6: #8A8374;
-}
-[data-theme="night"] {
+   brand #7571F9, gradient #7571F9 to #EE6FF8, chip ANSI 62 on 230, mint, soft yellow.
+   One theme only: night (dark). */
+:root {
   color-scheme: dark;
   --c-bg: #15140F; --c-sheet: #1C1A15; --c-well: #24221C;
   --c-rule: #353128; --c-rule-strong: #77705F;

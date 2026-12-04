@@ -1,10 +1,10 @@
 // theme.extend — colors read the CSS variables in src/styles/tokens.css.
-// Theme switch is <html data-theme="paper|night">, not dark:.
+// One theme (night); there is no theme switch and no dark: variant.
 export default {
   theme: {
     extend: {
       colors: {
-        paper: 'var(--c-bg)', sheet: 'var(--c-sheet)', well: 'var(--c-well)',
+        page: 'var(--c-bg)', sheet: 'var(--c-sheet)', well: 'var(--c-well)',
         rule: { DEFAULT: 'var(--c-rule)', strong: 'var(--c-rule-strong)' },
         ink: { DEFAULT: 'var(--c-ink)', 2: 'var(--c-ink-2)', 3: 'var(--c-ink-3)', on: 'var(--c-on-ink)' },
         brand: { DEFAULT: 'var(--c-brand)', text: 'var(--c-brand-text)' },
