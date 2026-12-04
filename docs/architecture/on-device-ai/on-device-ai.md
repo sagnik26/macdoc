@@ -32,7 +32,7 @@ flowchart LR
 | Triage and routing | decides first, from the words alone, whether a message is small talk, a fixed reply or a disk question; then, for a disk question, whether it is refused, off-topic or answered, and which facts to look up | [routing.md](routing.md) |
 | Context and tools | the compact JSON the model reads, and the four read-only lookups it may call | [context-and-tools.md](context-and-tools.md) |
 | Chat memory | the `/ask` chat remembers its last few questions, in RAM only, so "why?" and "the second one" work | [chat-memory.md](chat-memory.md) |
-| Improvement plan | what comes next, in three phases | [improvement-plan.md](improvement-plan.md) |
+| Improvement plan | what comes next, in three phases; the proposed hybrid router in detail | [improvement-plan.md](improvement-plan.md), [hybrid-router.md](hybrid-router.md) |
 | Validation | checks every answer before it is shown: IDs must exist, paths and escapes are removed | [below](#validation-and-trust) |
 | Live steps and the chat page | each step of an answer shows as it happens (`ask.Step`); the dashboard chat shows your question in a bubble on the right and Dr. Mac's answer in one on the left | [data-flow/ask.md](../data-flow/ask.md#what-the-person-sees), [design-system.md](../../product/design-system.md) |
 
@@ -140,7 +140,7 @@ What `ask` can't do today, and why:
 The full plan, with the problem, change, check and risk of each item, is in [improvement-plan.md](improvement-plan.md). In short:
 
 1. **Safety and stability:** a runtime output guard for claims and promises, greedy decoding for answers, prewarming the model, and `macdoc ask --trace`.
-2. **Routing and facts:** a hybrid router (rules first, then on-device sentence embeddings, then a model label only for what is still unsure), route accuracy in the eval report, Go filling in sizes and names, and a narrower model-tools path.
+2. **Routing and facts:** a hybrid router (rules first, then on-device sentence embeddings, then a model label only for what is still unsure; full design in [hybrid-router.md](hybrid-router.md)), route accuracy in the eval report, Go filling in sizes and names, and a narrower model-tools path.
 3. **Reach and polish:** nightly live evals, questions about macdoc itself, better follow-ups, streamed text, a rule-based answer without Apple Intelligence, and a reduce-motion setting.
 
 ## Decisions
