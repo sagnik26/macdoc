@@ -1,0 +1,54 @@
+---
+import { segments, rowId } from '../content/checkup';
+
+interface Props {
+  /** Unique prefix for ids when the bar appears twice. */
+  uid: string;
+  variant?: 'hero' | 'main';
+  legend?: boolean;
+  fill?: boolean;
+  caption?: string;
+}
+const { uid, variant = 'hero', legend = false, fill = false, caption } = Astro.props;
+const idle = 'Select a segment to read it, or use the table.';
+---
+<figure class="diskbar" data-diskbar>
+  <div class={`bar ${variant === 'main' ? 'bar--main' : ''} ${fill ? 'bar--fill' : ''}`} data-bar>
+    {segments.map((s, i) => (
+      <a
+        class="seg"
+        href={`#${s.target}`}
+        tabindex="-1"
+        data-seg={s.key}
+        data-readout={s.readout}
+        aria-label={s.aria}
+        style={`--seg: var(--seg-${i + 1}); --w: ${s.pct};`}
+      ></a>
+    ))}
+  </div>
+  <p class="readout" data-readout-line aria-hidden="true" data-idle={idle}>{idle}</p>
+  {caption && <figcaption class="cap">{caption}</figcaption>}
+  {legend && (
+    <table class="legend" aria-describedby={`${uid}-legend-note`}>
+      <caption class="sr-only">Home folder by segment. Each row jumps to its place in the findings table.</caption>
+      <thead>
+        <tr><th scope="col">Segment</th><th scope="col" class="num" style="text-align:right">Size</th><th scope="col" class="num" style="text-align:right">Share</th></tr>
+      </thead>
+      <tbody>
+        {segments.map((s, i) => (
+          <tr data-legend-row={s.key} data-readout={s.readout}>
+            <th scope="row">
+              <a href={`#${s.target}`}>
+                <span class="swatch" style={`--seg: var(--seg-${i + 1})`} aria-hidden="true"></span>
+                <span>{s.label}{s.sub && <span class="sub">{s.sub}</span>}</span>
+              </a>
+            </th>
+            <td class="num mono" style="text-align:right">{s.size}</td>
+            <td class="num mono" style="text-align:right">{s.pct}%</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+  {legend && <p class="sr-only" id={`${uid}-legend-note`}>Sizes are lower bounds. The full folder table is in section 02.</p>}
+</figure>

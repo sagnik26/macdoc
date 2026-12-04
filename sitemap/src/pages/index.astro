@@ -1,0 +1,438 @@
+---
+import Base from '../layouts/Base.astro';
+import Section from '../components/Section.astro';
+import DiskBar from '../components/DiskBar.astro';
+import CommandBlock from '../components/CommandBlock.astro';
+import SectionNav from '../components/SectionNav.astro';
+import { inline } from '../content/inline';
+import { product } from '../content/product';
+import {
+  meta, hero, folders, rowId, libraryChildren, exploreNote, scan, retire, vitals, tiers, detail, reclaimNotes, reclaimKeys,
+  promises, quarantineNote, followUp, footer,
+} from '../content/checkup';
+
+const maxPct = Math.max(...folders.map((f) => f.pct));
+// The table shows the largest rows only; the rest are one summed row each (sizes and shares added up here).
+const toMb = (sz: string) => { const [n, u] = sz.split(' '); return parseFloat(n) * ({ GB: 1000, MB: 1, KB: 0.001 } as Record<string, number>)[u]; };
+const fmt = (mb: number) => (mb >= 1000 ? `${(mb / 1000).toFixed(1)} GB` : `${Math.round(mb)} MB`);
+const sum = (rows: { size: string; pct: number }[]) => ({ size: fmt(rows.reduce((a, r) => a + toMb(r.size), 0)), pct: rows.reduce((a, r) => a + r.pct, 0) });
+const riskOf = { safe: 'SAFE', amber: 'CAUTION', neutral: 'ADVICE' } as const;
+const reclaimRows = tiers.flatMap((t) => t.items.map((it) => ({ size: it.size, risk: riskOf[t.key as keyof typeof riskOf], name: it.name })));
+const tierTotals = tiers.map((t) => ({ risk: riskOf[t.key as keyof typeof riskOf], total: t.total }));
+const TOP = 8, LIB = 6;
+const shownFolders = folders.slice(0, TOP);
+const moreFolders = folders.slice(TOP);
+const moreTop = sum(moreFolders);
+const shownLib = libraryChildren.slice(0, LIB);
+const moreLib = libraryChildren.slice(LIB);
+const moreLibSum = sum(moreLib);
+const homeCaption = `Home folder: ${meta.homeTotal}`;
+---
+<Base
+  title="macdoc · checkup report for a Mac that is full and slow"
+  description="Find out why your Mac is full and slow, and get the space back only after you say so. A checkup report from one real Mac, recorded with macdoc."
+>
+  <div class="grad-rule" aria-hidden="true"></div>
+  <header class="mast">
+    <div class="wrap">
+      <div class="mast-row label">
+        <a class="brand" href="/"><span class="mark" aria-hidden="true">◆</span><span style="text-transform:none;letter-spacing:0">macdoc</span></a>
+        <nav aria-label="Page" class="top-links">
+          <a href="#what">What it is</a>
+          <a href="#solves">What it solves</a>
+          <a href="#report">Sample report</a>
+          <a href={meta.github}>GitHub</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1" style="outline:none">
+    <div class="wrap">
+
+      <!-- Hero -->
+      <section id="top" aria-labelledby="hero-h" style="padding-top:var(--s-16)">
+        <p style="margin:0"><span class="diagnosis">{product.chip}</span></p>
+        <h1 class="display" id="hero-h">{product.headline}</h1>
+        <p class="lead">{product.lead}</p>
+
+        <div class="install" data-install>
+          <div class="tabs" role="tablist" aria-label="Install method">
+            <button type="button" class="tab" role="tab" id="tab-brew" aria-selected="true" aria-controls="panel-brew">brew</button>
+            <button type="button" class="tab" role="tab" id="tab-curl" aria-selected="false" aria-controls="panel-curl" tabindex="-1">curl</button>
+          </div>
+          <div role="tabpanel" id="panel-brew" aria-labelledby="tab-brew">
+            <CommandBlock id="cmd-brew" cmd={hero.install.brew} />
+          </div>
+          <div role="tabpanel" id="panel-curl" aria-labelledby="tab-curl" hidden>
+            <CommandBlock id="cmd-curl" cmd={hero.install.curl} />
+          </div>
+          <p class="label" style="margin:var(--s-6) 0 var(--s-2)">After install, run</p>
+          <CommandBlock id="cmd-run" cmd="macdoc" />
+          <p class="sr-only" role="status" aria-live="polite" data-live></p>
+        </div>
+
+        <figure class="shot">
+          <div class="shot-win">
+            <div class="shot-bar" aria-hidden="true"><i></i><i></i><i></i><span>Terminal · macdoc</span></div>
+            <img src={product.shot.src} width={product.shot.w} height={product.shot.h} alt={product.shot.alt} fetchpriority="high" decoding="async" />
+          </div>
+        </figure>
+      </section>
+
+      <!-- What it is -->
+      <section class="sec" id="what" aria-labelledby="what-h">
+        <div class="sec-grid">
+          <div class="sec-rail"><p class="label sec-label" style="margin-top:0">What it is</p></div>
+          <div class="sec-body">
+            <h2 class="h2" id="what-h">{product.what.claim}</h2>
+            <p class="measure" style="margin:0 0 var(--s-8)">{product.what.body}</p>
+            <table class="tbl tbl-stack">
+              <caption class="sr-only">macdoc commands</caption>
+              <thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead>
+              <tbody>
+                {product.what.commands.map((c) => (
+                  <tr>
+                    <th scope="row" class="mono-cell"><span class="p" aria-hidden="true">$ </span>macdoc {c.cmd}</th>
+                    <td data-label="What it does">{c.text}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- What it solves -->
+      <section class="sec" id="solves" aria-labelledby="solves-h">
+        <div class="sec-grid">
+          <div class="sec-rail"><p class="label sec-label" style="margin-top:0">What it solves</p></div>
+          <div class="sec-body">
+            <h2 class="h2" id="solves-h">{product.solves.claim}</h2>
+            <ol class="solves">
+              {product.solves.items.map((i) => (
+                <li>
+                  <h3 class="h3">{i.problem}</h3>
+                  <p>{i.fix}</p>
+                  <span class="chip"><span aria-hidden="true">$&nbsp;</span>{i.cmd}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sample report -->
+      <section class="sec" id="report" aria-labelledby="report-h">
+        <div class="sec-grid">
+          <div class="sec-rail"><p class="label sec-label" style="margin-top:0">{product.sample.label}</p></div>
+          <div class="sec-body">
+            <h2 class="h2" id="report-h">{product.sample.claim}</h2>
+            <p class="measure" style="margin:0">{product.sample.body}</p>
+            <p class="note"><span class="label">Result on that Mac</span> · {hero.headline}</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <SectionNav />
+    <div class="wrap">
+
+      <!-- 01 Scan -->
+      <Section n="01" id="scan" label="Scan" command="macdoc scan" claim={scan.claim}
+        caption="The scan covers the whole Mac, not only the home folder.">
+        <div class="block-gap">
+          <div>
+            <h3 class="subhead">Your Mac</h3>
+            <p class="note" style="margin:0 0 var(--s-3)">{scan.model}</p>
+            <table class="tbl tbl-stack">
+              <thead><tr><th scope="col">Metric</th><th scope="col">Value</th></tr></thead>
+              <tbody>
+                {scan.rows.map((r) => (
+                  <tr>
+                    <th scope="row" class="mono-cell" data-label="Metric">{r.metric}</th>
+                    <td data-label="Value">
+                      {'bar' in r && <span class="meter meter-wide" aria-hidden="true"><i style={`width:${r.bar}%`}></i></span>}
+                      {r.value}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <h3 class="subhead">{scan.spaceTitle}</h3>
+            <div class="chbar" aria-hidden="true">
+              {scan.space.map((r) => <span class="chseg" style={`--ch:var(--ch-${r.key});--w:${r.pct}`}></span>)}
+            </div>
+            <ul class="chlist">
+              {scan.space.map((r) => (
+                <li>
+                  <span class="chsw" aria-hidden="true" style={`--ch:var(--ch-${r.key})`}></span>
+                  <span class="chname">{r.name}</span>
+                  <span class="chnum">{r.size}</span>
+                  <span class="chpct">{r.pct}%</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <p style="margin:0"><span class="stamp">macdoc changed nothing</span></p>
+        </div>
+      </Section>
+
+      <!-- 02 Symptoms -->
+      <Section n="02" id="symptoms" label="Symptoms" command="macdoc vitals" claim={vitals.claim}
+        caption={`The bar shows the home folder (${meta.homeTotal}). It does not show the ${meta.volumeTotal} disk.`}>
+        <div class="tui tui-vitals" role="group" aria-label="macdoc vitals, as it looks in Terminal">
+          <div class="tui-head"><span class="tui-mark" aria-hidden="true">◆</span> macdoc <span aria-hidden="true">›</span> <span class="tui-chip">Vitals</span></div>
+          <div class="tui-rule" aria-hidden="true"></div>
+          <p class="tui-line"><span class="tui-dim" aria-hidden="true">○ </span>Live <span class="tui-dim">· every 3s</span></p>
+
+          <div class="vt-alert" role="note">
+            <p class="vt-alert-title"><span aria-hidden="true">▲ </span>{vitals.alert.title}</p>
+            <p>{vitals.alert.text}</p>
+          </div>
+
+          <ul class="vg-list" aria-label="Gauges">
+            {vitals.gauges.map((g) => (
+              <li class="vg" data-tone={g.tone}>
+                <span class="vg-name">{g.name}</span>
+                <ol class="vg-stops">
+                  {g.stops.map((st, i) => (
+                    <li aria-current={i === g.at ? 'true' : undefined} data-on={i === g.at ? '' : undefined}>
+                      <span class="vg-t">{st}{i === g.at && <span class="sr-only"> (current)</span>}</span>
+                    </li>
+                  ))}
+                </ol>
+                {g.note && <span class="vg-note">{g.note}</span>}
+              </li>
+            ))}
+          </ul>
+
+          <p class="tui-sub">Now</p>
+          <ul class="vn-list">
+            {vitals.rows.map((r) => (
+              <li class="vn" data-flag={r.flag || undefined}>
+                <span class="vn-name">{r.test}</span>
+                {r.test === 'Network'
+                  ? <span class="vn-net">{r.result} <span class="tui-dim">·</span> {r.detail}</span>
+                  : <>
+                      <span class="vn-bar" role="img" aria-label={`${r.test} ${r.result}`}><i style={`width:${r.pct}%`}></i></span>
+                      <span class="vn-pct">{r.result}</span>
+                      <span class="vn-detail">{r.detail}</span>
+                    </>}
+              </li>
+            ))}
+          </ul>
+
+          <p class="tui-sub">Biggest memory users</p>
+          <div class="tui-scroll vt-users">
+            <table class="tui-tbl" style="min-width:420px">
+              <thead><tr><th scope="col">Group</th><th scope="col" class="r">Memory</th><th scope="col" class="r">Processes</th></tr></thead>
+              <tbody>
+                {vitals.memoryUsers.map((u) => (
+                  <tr><th scope="row">{u.group}</th><td class="r tui-b">{u.memory}</td><td class="r">{u.processes}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p style="margin:var(--s-4) 0 0"><span class="stamp">macdoc changed nothing</span></p>
+      </Section>
+
+      <!-- 02 Findings -->
+      <Section n="03" id="findings" label="Findings" command="macdoc explore"
+        claim={`${folders[0].name} uses ${folders[0].size} of the ${meta.homeTotal} home folder.`} caption={homeCaption}>
+        <div class="block-gap">
+          <div>
+            <p class="note" style="margin:0 0 var(--s-4)">{exploreNote}</p>
+            <DiskBar uid="find" variant="main" />
+          </div>
+
+          <table class="tbl tbl-stack">
+            <caption class="sr-only">Home folder by folder, recorded on {meta.recorded}. The rows under Library/ show their share of Library/.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col" style="text-align:right">Size</th>
+                <th scope="col" class="hide-sm">Share</th>
+                <th scope="col" style="text-align:right">%</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shownFolders.map((f, i) => (
+                <>
+                  <tr id={rowId(f.name)} tabindex="-1">
+                    <th scope="row" class="mono-cell" data-label="Name">{f.name}</th>
+                    <td class="num" data-label="Size">{f.size}</td>
+                    <td class="hide-sm" aria-hidden="true"><span class="meter"><i style={`width:${(f.pct / maxPct) * 100}%`}></i></span></td>
+                    <td class="num" data-label="Share">{f.pct.toFixed(1)}%</td>
+                  </tr>
+                  {i === 0 && (
+                    <>
+                      {shownLib.map((c) => (
+                        <tr class="child">
+                          <th scope="row" class="mono-cell" data-label="Name"><span class="sr-only">Inside Library/: </span>{c.name}</th>
+                          <td class="num" data-label="Size">{c.size}</td>
+                          <td class="hide-sm" aria-hidden="true"></td>
+                          <td class="num" data-label="Share of Library/">{c.pct.toFixed(1)}%</td>
+                        </tr>
+                      ))}
+                      <tr class="child more">
+                        <th scope="row" data-label="Name"><span class="sr-only">Inside Library/: </span>{moreLib.length - 1} more folders and smaller items</th>
+                        <td class="num" data-label="Size">{moreLibSum.size}</td>
+                        <td class="hide-sm" aria-hidden="true"></td>
+                        <td class="num" data-label="Share of Library/">{moreLibSum.pct.toFixed(1)}%</td>
+                      </tr>
+                    </>
+                  )}
+                </>
+              ))}
+              <tr class="more">
+                <th scope="row" data-label="Name">{moreFolders.length - 1} more folders and smaller items</th>
+                <td class="num" data-label="Size">{moreTop.size}</td>
+                <td class="hide-sm" aria-hidden="true"></td>
+                <td class="num" data-label="Share">{moreTop.pct.toFixed(1)}%</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="note" style="margin:0">Rows under Library/ show their share of Library/.</p>
+
+          <p style="margin:0"><span class="stamp">macdoc changed nothing</span></p>
+        </div>
+      </Section>
+
+      <!-- 03 Treatment plan -->
+      <Section n="04" id="treatment" label="Treatment plan" command="macdoc reclaim"
+        claim="This is a plan. macdoc changed nothing." focus="library"
+        caption="The Chrome and Go caches are in Library/.">
+        <div class="block-gap">
+          <div class="tui" role="group" aria-label="macdoc reclaim, as it looks in Terminal">
+            <div class="tui-head"><span class="tui-mark" aria-hidden="true">◆</span> macdoc <span aria-hidden="true">›</span> <span class="tui-chip">Reclaim</span></div>
+            <div class="tui-rule" aria-hidden="true"></div>
+            <p class="tui-line">
+              {tierTotals.map((t, i) => (<><span class={`tui-${t.risk.toLowerCase()}`}>{t.risk}</span> <b>{t.total}</b>{i < tierTotals.length - 1 && <span class="tui-dim"> · </span>}</>))}
+              <span class="tui-dim tui-gap">item 1 of {reclaimRows.length}</span>
+            </p>
+            <div class="tui-scroll">
+              <table class="tui-tbl">
+                <caption class="sr-only">Items macdoc can clean</caption>
+                <thead><tr><th scope="col">Select</th><th scope="col" class="r">Size</th><th scope="col">Risk</th><th scope="col">Suggestion</th></tr></thead>
+                <tbody>
+                  <tr><td aria-hidden="true">[ ]</td><td></td><td></td><th scope="row">All SAFE and CAUTION</th></tr>
+                  {reclaimRows.map((r, i) => (
+                    <tr data-sel={i === 0 ? '' : undefined}>
+                      <td aria-hidden="true">{r.risk === 'ADVICE' ? ' –' : '[ ]'}</td>
+                      <td class="r">{r.size}</td>
+                      <td><span class={`tui-${r.risk.toLowerCase()}`}>{r.risk}</span></td>
+                      <th scope="row">{r.name}</th>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p class="tui-hint">Space to tick · Enter to delete the highlighted item</p>
+            <p class="tui-warn">*** {reclaimNotes.advice}</p>
+            <p class="tui-keys">{reclaimKeys.map((k, i) => (<><span>{k}</span>{i < reclaimKeys.length - 1 && <span aria-hidden="true"> • </span>}</>))}</p>
+          </div>
+
+          <div class="tui tui-detail" role="group" aria-label="The detail pane for the highlighted item">
+            <p class="tui-box"><span class="tui-tag-safe">{detail.risk}</span> <b>{detail.title}</b></p>
+            <dl>
+              {detail.rows.map((r) => (<><dt>{r.k}</dt><dd class={r.k === 'Risk' ? 'tui-safe' : r.k === 'Size' ? 'tui-b' : undefined}>{r.v}</dd></>))}
+            </dl>
+            <p class="tui-dim" style="margin:var(--s-3) 0 0">{detail.sizeNote}</p>
+            <p class="tui-b" style="margin:var(--s-4) 0 var(--s-1)">What it is</p>
+            <p style="margin:0">{detail.what}</p>
+            <p class="tui-ok"><span aria-hidden="true">✓ </span>macdoc changed nothing.</p>
+          </div>
+          <p class="note" style="margin:0">{reclaimNotes.close}</p>
+        </div>
+      </Section>
+
+      <!-- 05 Retire -->
+      <Section n="05" id="retire" label="Retire" command="macdoc retire" claim={retire.claim}
+        caption="Data folders of installed software.">
+        <div class="block-gap">
+          <div class="tui" role="group" aria-label="macdoc retire, as it looks in Terminal">
+            <div class="tui-head"><span class="tui-mark" aria-hidden="true">◆</span> macdoc <span aria-hidden="true">›</span> <span class="tui-chip">Retire</span></div>
+            <div class="tui-rule" aria-hidden="true"></div>
+            <p class="tui-b" style="margin:var(--s-4) 0 var(--s-1)">Summary</p>
+            {retire.summary.map((l) => <p class="tui-sum">{l}</p>)}
+            <p class="tui-line"><b>Installed software</b> <span class="tui-dim">· deletable · 30 of 791</span></p>
+            <div class="tui-scroll">
+              <table class="tui-tbl">
+                <caption class="sr-only">{retire.listTitle}</caption>
+                <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col" class="r">Data</th><th scope="col">New</th></tr></thead>
+                <tbody>
+                  {retire.rows.map((r, i) => (
+                    <tr data-sel={i === 0 ? '' : undefined}>
+                      <th scope="row"><span aria-hidden="true">{i === 0 ? '▸ ' : '  '}</span>{r.name}</th>
+                      <td>{r.kind}</td>
+                      <td class="r">{r.data}</td>
+                      <td></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p class="tui-keys">{retire.keys.map((k, i) => (<><span>{k}</span>{i < retire.keys.length - 1 && <span aria-hidden="true"> • </span>}</>))}</p>
+          </div>
+          <p class="note" style="margin:0">The list shows 8 of the 30 rows on the screen. The largest data folders are first.</p>
+          <p style="margin:0"><span class="stamp">macdoc changed nothing</span></p>
+        </div>
+      </Section>
+
+      <!-- 06 Consent -->
+      <Section n="06" id="consent" label="Consent" plain="What macdoc promises"
+        claim="macdoc deletes nothing until you confirm in your Terminal." caption={homeCaption}>
+        <div class="block-gap">
+        <div class="consent">
+          <h3 class="h3">What macdoc promises</h3>
+          <ul>
+            {promises.map((p) => (
+              <li><span aria-hidden="true">—</span><span set:html={inline(p)} /></li>
+            ))}
+          </ul>
+          <p class="small ink-2" style="margin:var(--s-6) 0 0" set:html={inline(quarantineNote)} />
+          <div class="sigline">
+            <span class="label">Signed in Terminal</span>
+            <span class="sig"><span aria-hidden="true">$ </span>macdoc reclaim</span>
+          </div>
+          <p class="note" style="margin-top:var(--s-2)">macdoc adds the date when you press Enter.</p>
+        </div>
+        </div>
+      </Section>
+
+      <!-- 05 Follow-up -->
+      <Section n="07" id="follow-up" label="Follow-up" claim={followUp.claim} caption={homeCaption}>
+        <ol class="follow">
+          <li>
+            <h3 class="h3">Claude</h3>
+            <p>{followUp.claude.text}</p>
+            <CommandBlock id="cmd-claude" cmd={followUp.claude.cmd} />
+          </li>
+          <li>
+            <h3 class="h3">Any agent</h3>
+            <p>Paste this text to your agent.</p>
+            <CommandBlock id="cmd-agent" cmd={followUp.agent.cmd} prompt={false} />
+          </li>
+        </ol>
+      </Section>
+
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <ul class="foot-links">
+        <li><a href={meta.github}>GitHub</a></li>
+        <li><a href={meta.llms}>llms.txt</a></li>
+        <li><a href="/index.txt">Report as text</a></li>
+        <li><button type="button" class="linkbtn" data-theme-toggle>Night theme</button></li>
+      </ul>
+    </div>
+  </footer>
+</Base>
