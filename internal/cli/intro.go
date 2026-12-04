@@ -33,6 +33,21 @@ func loadIntroStatus(home string) IntroStatus {
 
 type introAction struct {
 	cmd, desc string
+	tag       string // shown beside the command name, such as "(Beta)"; empty for most
+}
+
+// introLabelWidth is the width of the command column: the longest name and
+// its tag, so every description starts in the same column.
+func introLabelWidth(actions []introAction) int {
+	w := 0
+	for _, a := range actions {
+		n := len(a.cmd)
+		if a.tag != "" {
+			n += 1 + len(a.tag)
+		}
+		w = max(w, n)
+	}
+	return w
 }
 
 // introActions are the commands the welcome screen offers, each with what it
@@ -43,12 +58,12 @@ func (m TuiModel) introActions() []introAction {
 		scan = "First run: scans your disk once (1–2 min), then shows everything"
 	}
 	return []introAction{
-		{"scan", scan},
-		{"reclaim", "See what can be cleaned, pick items and remove them"},
-		{"retire", "Installed software and its data folders; delete what you don't need"},
-		{"explore", "Where the space is, as a folder tree you can open"},
-		{"vitals", "Live CPU, memory, disk, network and battery"},
-		{"ask", "Ask in plain English why your Mac is full (on-device, read-only)"},
+		{cmd: "scan", desc: scan},
+		{cmd: "reclaim", desc: "See what can be cleaned, pick items and remove them"},
+		{cmd: "retire", desc: "Installed software and its data folders; delete what you don't need"},
+		{cmd: "explore", desc: "Where the space is, as a folder tree you can open"},
+		{cmd: "vitals", desc: "Live CPU, memory, disk, network and battery"},
+		{cmd: "ask", desc: "Ask in plain English why your Mac is full (on-device, read-only)", tag: "(Beta)"},
 	}
 }
 
@@ -112,16 +127,24 @@ func (m TuiModel) introView() string {
 	// Commands, each with a short explanation on wide screens; ↑↓ choose and
 	// Enter runs one. Nothing is written under the box.
 	var ab strings.Builder
-	for i, a := range m.introActions() {
-		name := fmt.Sprintf("%-9s", a.cmd)
+	items := m.introActions()
+	labelW := max(9, introLabelWidth(items))
+	for i, a := range items {
+		label := len(a.cmd)
+		tag := ""
+		if a.tag != "" {
+			tag = " " + t.muted.Render(a.tag)
+			label += 1 + len(a.tag)
+		}
+		gap := strings.Repeat(" ", labelW-label)
 		desc := ""
 		if !compact {
 			desc = "  " + a.desc
 		}
 		if i == m.introPick {
-			fmt.Fprintf(&ab, "%s %s%s\n", t.brand.Render("▶"), t.Title.Render(name), t.text.Render(desc))
+			fmt.Fprintf(&ab, "%s %s%s%s%s\n", t.brand.Render("▶"), t.Title.Render(a.cmd), tag, gap, t.text.Render(desc))
 		} else {
-			fmt.Fprintf(&ab, "  %s%s\n", t.accent.Render(name), t.muted.Render(desc))
+			fmt.Fprintf(&ab, "  %s%s%s%s\n", t.accent.Render(a.cmd), tag, gap, t.muted.Render(desc))
 		}
 	}
 	rows := strings.Split(strings.TrimRight(ab.String(), "\n"), "\n")

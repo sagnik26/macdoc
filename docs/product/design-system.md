@@ -153,6 +153,9 @@ These are the Bubbles README components, unchanged (`charm.land/bubbles/v2`).
 - The welcome text is airier when there is room: two blank lines between its blocks and
   padding inside the command box. A terminal app cannot change the size of ordinary text;
   that is the terminal's font size.
+- A command that is still in beta shows a `muted` tag beside its name in the command
+  box: `ask (Beta)`. The name column is as wide as the longest name and tag, so every
+  description starts in the same column. The `/` palette shows the plain name.
 
 ### 4.8 Detail pane and overlays
 - Scrollable, wraps to the width, `esc` closes. Overlays replace the page; they do
