@@ -110,6 +110,41 @@ macdoc is only distributed through Homebrew, this repository, and its [GitHub re
 
 </details>
 
+## Uninstall
+
+**1. Before you remove it (optional)**
+
+```bash
+macdoc schedule disable   # only if you turned on the scheduled scan
+macdoc quarantine list    # anything still held; put one back with: macdoc quarantine restore <Q-id>
+```
+
+**2. Remove macdoc**
+
+Installed with Homebrew:
+
+```bash
+brew uninstall macdoc
+brew untap sagnik26/macdoc
+```
+
+Installed with the script:
+
+```bash
+rm -f ~/.local/bin/macdoc ~/.local/bin/macdoc-ask   # or $MACDOC_PREFIX/bin if you set it
+```
+
+Built from source: run `make uninstall` in the repository.
+
+**3. Remove macdoc's data (optional)**
+
+Uninstalling leaves macdoc's own folder in place: scans, the audit log, settings and the quarantine. To remove it too, after step 1:
+
+```bash
+rm -rf ~/Library/Application\ Support/macdoc
+rm -f ~/.zfunc/_macdoc   # only if you added shell completion
+```
+
 ## Safety
 
 macdoc can remove files. It checks the path, refuses protected places, and asks at a real Terminal before it removes anything.
