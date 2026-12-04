@@ -43,7 +43,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Empty when the secret does not exist. GoReleaser notarizes only
-          # when MACOS_SIGN_P12 is non-empty (docs/RELEASING.md). No secret
+          # when MACOS_SIGN_P12 is non-empty (docs/release/releasing.md). No secret
           # values live in this file.
           MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
           MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}

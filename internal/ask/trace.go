@@ -2,14 +2,16 @@ package ask
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"time"
 )
 
-// The paths a question can take through Run (docs/adr/0021).
+// The paths a question can take through Run (docs/decisions/0021).
 const (
 	PathRefuse     = "refuse"       // a fixed refusal; the model is not asked
 	PathOffTopic   = "off-topic"    // a fixed reply; the model is not asked
+	PathSmallTalk  = "small-talk"   // Dr. Mac's chat mode: the model gets the message and no data
 	PathPrelookup  = "prelookup"    // macdoc ran the lookups; the model only words the answer
 	PathCleanup    = "cleanup"      // a space question; the summary is enough and no tools are offered
 	PathModelTools = "model-tools"  // the model may choose among the tools
@@ -21,6 +23,8 @@ func PathOf(r Route, haveTools bool) string {
 	switch {
 	case r.Refuse:
 		return PathRefuse
+	case r.SmallTalk:
+		return PathSmallTalk
 	case r.OffTopic:
 		return PathOffTopic
 	case haveTools && len(r.Calls) > 0:
@@ -118,6 +122,25 @@ type tracingAnswerer struct {
 }
 
 func (a tracingAnswerer) Available(ctx context.Context) error { return a.inner.Available(ctx) }
+
+// Chat records a small-talk reply the model gave. An inner answerer that
+// can't chat gets an error, so the fixed greeting is used, as in Run.
+func (a tracingAnswerer) Chat(ctx context.Context, message string) (string, error) {
+	c, ok := a.inner.(Chatter)
+	if !ok {
+		return "", errors.New("this answerer can't chat")
+	}
+	a.tr.mu.Lock()
+	a.tr.asked, a.tr.ModelInvoked = true, true
+	a.tr.mu.Unlock()
+	text, err := c.Chat(ctx, message)
+	if err == nil {
+		a.tr.mu.Lock()
+		a.tr.RawReply = &Reply{Answer: text}
+		a.tr.mu.Unlock()
+	}
+	return text, err
+}
 
 func (a tracingAnswerer) Answer(ctx context.Context, req Request) (Reply, error) {
 	a.tr.mu.Lock()

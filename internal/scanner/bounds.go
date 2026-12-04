@@ -13,7 +13,7 @@ import (
 const CloneLimit = 250_000
 
 // Bounds is what removing one folder frees, as a range
-// (docs/adr/0005-size-by-allocated-blocks.md, stage 3).
+// (docs/decisions/0005-size-by-allocated-blocks.md, stage 3).
 //
 // Lower never overstates: the folders' own blocks plus the files' private
 // sizes, a file with several links counting 0. Upper never understates when

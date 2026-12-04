@@ -58,12 +58,15 @@ func TestTUIAskIsItsOwnPage(t *testing.T) {
 	m, asked := askModel(t, func(string) (ask.Result, error) { return askAnswer(), nil })
 	next, cmd := m.RunCommand("/ask why is my Mac full")
 	m = next.(cli.TuiModel)
-	mustContain(t, m.Screen(), "◆ macdoc", "Ask", "Apple Foundation Model", "why is my Mac full", "Thinking")
+	mustContain(t, m.Screen(), "◆ macdoc", "Ask", "Dr. Mac", "why is my Mac full", "Thinking")
 	if strings.Contains(m.Screen(), "1 Overview") {
 		t.Error("the Ask page has no tabs")
 	}
 	m = deliverAsk(t, m, cmd)
-	mustContain(t, m.Screen(), "Most of it is developer caches", "Suggestions it points to", "O-abc234", "Xcode DerivedData", "SAFE", "Looked up: vitals_memory", "Nothing has been changed", "macdoc reclaim", "enter send")
+	mustContain(t, m.Screen(), "Most of it is developer caches", "Suggestions it points to", "O-abc234", "Xcode DerivedData", "SAFE", "enter send")
+	if strings.Contains(m.Screen(), "From the scan") || strings.Contains(m.Screen(), "Nothing has been changed") {
+		t.Error("the chat shows no closing line under an answer")
+	}
 	if len(*asked) != 1 || (*asked)[0] != "why is my Mac full" {
 		t.Errorf("the model was asked %v", *asked)
 	}
@@ -82,7 +85,7 @@ func TestTUIAskOpensAChat(t *testing.T) {
 	if got.Overlay == cli.OverlayNone || len(*asked) > 0 {
 		t.Fatalf("overlay %d, asked %v", got.Overlay, *asked)
 	}
-	mustContain(t, got.Screen(), "Apple Foundation Model", "on-device", "Try:", "why is my Mac full", "Ask about your Mac")
+	mustContain(t, got.Screen(), "Dr. Mac", "on-device", "Try:", "why is my Mac full", "Ask about your Mac")
 	_ = cmd
 
 	got = step(t, got, keys("w", "h", "y")...)
@@ -92,13 +95,13 @@ func TestTUIAskOpensAChat(t *testing.T) {
 	if len(*asked) != 1 || (*asked)[0] != "why" {
 		t.Fatalf("the model was asked %v", *asked)
 	}
-	mustContain(t, got.Screen(), "› why", "Most of it is developer caches")
+	mustContain(t, got.Screen(), "│ why │", "Most of it is developer caches")
 
 	// A second question joins the first in the same chat.
 	got = step(t, got, keys("a", "g", "a", "i", "n")...)
 	next, cmd = got.Update(keys("enter")[0])
 	got = deliverAsk(t, next.(cli.TuiModel), cmd)
-	mustContain(t, got.Screen(), "› why", "› again")
+	mustContain(t, got.Screen(), "│ why │", "│ again │")
 }
 
 func TestTUIAskEmptyEnterAsksNothing(t *testing.T) {
@@ -219,9 +222,46 @@ func TestTUIAskShowsAScanBeforeTheAnswerAndEscSkipsIt(t *testing.T) {
 	m = step(t, m, cli.AskMsg{Seq: 1, Res: res})
 	mustContain(t, m.Screen(), "Couldn't refresh the scan (canceled)", "Most of it is developer caches")
 
+	mustContain(t, m.Screen(), "Skipped the scan")
+
 	// With nothing to skip, esc closes the page as before.
 	m = step(t, m, keys("esc")...)
 	if m.Overlay != cli.OverlayNone {
 		t.Error("esc should close the page when no scan is running")
+	}
+}
+
+// TestTUIAskShowsEachStepAsItHappens: the turn lists what macdoc is doing
+// while the person waits: a running step with the spinner, finished ones with a
+// tick and their note, and the steps stay above the answer.
+func TestTUIAskShowsEachStepAsItHappens(t *testing.T) {
+	m, _ := askModel(t, func(string) (ask.Result, error) { return askAnswer(), nil })
+	next, _ := m.RunCommand("/ask why is my Mac slow")
+	m = next.(cli.TuiModel)
+	mustContain(t, m.Screen(), "Thinking")
+
+	m = step(t, m, cli.AskScanMsg{Seq: 1, Age: "14h ago", Cancel: func() {}}, cli.AskScanMsg{Seq: 1, Files: 4200}, cli.AskScanMsg{Seq: 1, Done: true})
+	m = step(t, m, cli.AskStepMsg{Seq: 1, Step: ask.Step{Key: "suggestions", Label: "Finding cleanup suggestions"}})
+	mustContain(t, m.Screen(), "Scanned your Mac", "4,200 files", "Finding cleanup suggestions…")
+	if strings.Contains(m.Screen(), "Thinking") {
+		t.Error("Thinking shows while a step is running")
+	}
+
+	m = step(t, m,
+		cli.AskStepMsg{Seq: 1, Step: ask.Step{Key: "suggestions", Label: "Finding cleanup suggestions", Note: "38 found", Done: true}},
+		cli.AskStepMsg{Seq: 1, Step: ask.Step{Key: "call1", Label: "Checking memory use"}},
+		cli.AskStepMsg{Seq: 9, Step: ask.Step{Key: "x", Label: "another question's step"}})
+	mustContain(t, m.Screen(), "✓", "38 found", "Checking memory use…")
+	if strings.Contains(m.Screen(), "another question") {
+		t.Error("a step of another question shows in this turn")
+	}
+
+	m = step(t, m, cli.AskStepMsg{Seq: 1, Step: ask.Step{Key: "call1", Label: "Checking memory use", Done: true, Failed: true, Note: "not available"}})
+	mustContain(t, m.Screen(), "✗", "not available")
+
+	m = step(t, m, cli.AskMsg{Seq: 1, Res: askAnswer()})
+	mustContain(t, m.Screen(), "Finding cleanup suggestions", "Most of it is developer caches")
+	if strings.Contains(m.Screen(), "Checking memory use…") {
+		t.Error("a step still shows as running after the answer")
 	}
 }

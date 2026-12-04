@@ -21,9 +21,11 @@ func newQuarantineCmd(g *GlobalFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "quarantine",
 		Short: "See, restore or purge folders that macdoc moved aside",
-		Long: `Folders that apply cleans are moved into macdoc's quarantine instead of
-being deleted. They stay restorable for 7 days; after that they're reported
-as ready to purge, but nothing is ever purged without you.
+		Long: `Folders macdoc removes pass through its quarantine and are deleted right
+away, so a crash never leaves half a folder. An entry stays only when its
+delete was refused or a removal stopped part way. It can be restored for
+7 days; after that it's reported as ready to purge, but nothing is ever
+purged without you.
 
   macdoc quarantine list            what's held, and what's expired
   macdoc quarantine restore Q-91XZ  put one back where it was
@@ -62,7 +64,7 @@ as ready to purge, but nothing is ever purged without you.
 			return RunPurge(cmd, g, home, args, expired, time.Now())
 		},
 	}
-	purge.Flags().BoolVar(&expired, "expired", false, "every entry past its 7 days")
+	purge.Flags().BoolVar(&expired, "expired", false, "every entry held for more than 7 days")
 	cmd.AddCommand(list, restore, purge)
 	return cmd
 }

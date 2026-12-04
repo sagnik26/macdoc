@@ -164,7 +164,7 @@ func Load(dir, id string) (model.Plan, error) {
 	return p, nil
 }
 
-// Verify is the gate apply must pass (docs/SAFETY_MODEL.md §4.3 step 1): the
+// Verify is the gate apply must pass (docs/safety/safety-model.md §4.3 step 1): the
 // plan's content hashes to its seal, the store holds the same seal for the
 // same ID and scan, it hasn't expired or been applied, and every item is one
 // the planner could have produced (its recipe, method, command and

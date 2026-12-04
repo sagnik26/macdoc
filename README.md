@@ -10,10 +10,6 @@
   <a href="https://github.com/sagnik26/macdoc/commits"><img src="https://img.shields.io/github/commit-activity/m/sagnik26/macdoc?style=flat-square" alt="Commits"></a>
 </div>
 
-<p align="center">
-  <img src="./docs/img/overview.png" alt="macdoc" width="1000" />
-</p>
-
 > macdoc makes no network calls of its own and sends no telemetry. It removes files only after a person acts in Terminal. An assistant can suggest a cleanup. It cannot apply one. See [PRIVACY.md](PRIVACY.md).
 
 ## Features
@@ -23,7 +19,8 @@
 - **Retire** lists installed software. In the dashboard, Enter on a program asks Delete or Cancel before its app and data folders go
 - **Explore** reads the last scan: a folder tree, what grew, and idle project build folders. It never takes a path as a cleanup target
 - **Vitals** shows live CPU, memory, disk, network, and battery, with a health score from fixed rules it prints
-- **An audit log and a quarantine** you can restore while the entry is still there
+- **Ask** in plain English why your Mac is full or slow: Apple's on-device model answers from macdoc's own findings, read-only, and nothing leaves the Mac
+- **An audit log** of every change
 
 ## Quick Start
 
@@ -64,6 +61,7 @@ macdoc retire                    # Installed software and the data that belongs 
 macdoc explore                   # Where the space is, from the last scan
 macdoc vitals                    # Live CPU, memory, disk, network, battery, and a health score
 macdoc scan                      # Read the disk again, then the full report
+macdoc ask "why is my Mac full"  # Plain-English answer from the on-device model (macOS 26+, Apple Intelligence)
 macdoc --help                    # Also lists log, quarantine, config, schedule, mcp, completion, version
 ```
 
@@ -78,7 +76,7 @@ macdoc log                       # What macdoc has already changed
 macdoc log --json
 ```
 
-Flags, examples, configuration, and the launchers are in [docs/COMMANDS.md](docs/COMMANDS.md).
+Flags, examples, configuration, and the launchers are in [docs/product/commands.md](docs/product/commands.md).
 
 <details>
 <summary><strong>Other install options</strong></summary>
@@ -114,17 +112,17 @@ macdoc is only distributed through Homebrew, this repository, and its [GitHub re
 macdoc can remove files. It checks the path, refuses protected places, and asks at a real Terminal before it removes anything.
 
 - `explore`, `vitals`, and `scan` only read. Printed `retire` only lists. `reclaim` only lists unless you are at a real Terminal and confirm, or you pass `--tier safe` or `--tier caution` with `--yes`
-- There is no `refresh` command and no `macdoc apply` ([ADR 0015](docs/adr/0015-no-refresh-plan-apply-mcp-plans.md))
+- There is no `refresh` command and no `macdoc apply` ([ADR 0015](docs/decisions/0015-no-refresh-plan-apply-mcp-plans.md))
 - Cleanups take suggestion IDs, never paths. `--yes` exists only as `reclaim --tier safe|caution --yes`, and it moves SAFE and CAUTION quarantine items with no prompt. A bare `--yes` is refused
-- In the dashboard, `/reclaim` lists what its own scan found and removes nothing by itself. You pick items and confirm; each RISKY item needs its ID typed ([ADR 0018](docs/adr/0018-reclaim-lists-and-asks.md))
-- Every action comes from a fixed recipe with an exact command list: no shell, no `docker system prune`, no `--volumes`. Retire in the dashboard is the one built-in exception, and it still goes through the same checks ([ADR 0017](docs/adr/0017-retire-deletes-by-program.md))
+- In the dashboard, `/reclaim` lists what its own scan found and removes nothing by itself. You pick items and confirm; each RISKY item needs its ID typed ([ADR 0018](docs/decisions/0018-reclaim-lists-and-asks.md))
+- Every action comes from a fixed recipe with an exact command list: no shell, no `docker system prune`, no `--volumes`. Retire in the dashboard is the one built-in exception, and it still goes through the same checks ([ADR 0017](docs/decisions/0017-retire-deletes-by-program.md))
 - Each item is checked again immediately before it is touched. Anything that changed is skipped and recorded
-- Folders go to a private quarantine and are deleted through the same checks. `macdoc quarantine restore` puts one back while it is there
+- Folders are moved into a private quarantine and deleted at once through the same checks, so a crash never leaves half a folder. Only an entry whose delete was refused stays, and `macdoc quarantine restore` can put it back
 - System folders, `~/Documents`, `~/Desktop`, iCloud, Mail, Keychains, `.ssh`, `.git`, `.env*`, and database files are never touched. The one exception is an app bundle directly in `/Applications`, and that has its own confirmation
 - Administrator steps run only through the system password prompt, from the system-cleanup list, each with its own confirmation, and never from an assistant
 - Every change is in `macdoc log`
 
-The boundaries and the tests that guard them are in [SECURITY.md](SECURITY.md), [docs/SAFETY_MODEL.md](docs/SAFETY_MODEL.md), and [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
+The boundaries and the tests that guard them are in [SECURITY.md](SECURITY.md), [docs/safety/safety-model.md](docs/safety/safety-model.md), and [docs/safety/threat-model.md](docs/safety/threat-model.md).
 
 ## Configuration
 
@@ -134,7 +132,7 @@ macdoc runs without a config file. Settings can only make it stricter or change 
 - `macdoc config set plan_minutes 60` keeps an internal plan valid longer (default 30)
 - `macdoc config hide <id>` stops listing a kind of suggestion. `macdoc config unhide <recipe id>` brings it back. In the dashboard, `x` on a suggestion does the same
 
-Timeouts and Full Disk Access are in [docs/COMMANDS.md](docs/COMMANDS.md#configuration).
+Timeouts and Full Disk Access are in [docs/product/commands.md](docs/product/commands.md#configuration).
 
 ```bash
 MACDOC_TIMEOUT=30 macdoc scan
@@ -144,13 +142,9 @@ MACDOC_TIMEOUT=30 macdoc scan
 
 ### Reclaim
 
-`macdoc reclaim` lists what a recipe can remove, by risk, with the size and the restore cost. At a real Terminal it then asks which risk types to clean. SAFE starts ticked. RISKY is cleaned only when you name it, and each RISKY item asks on its own, including typing that item's ID. Piped, with `--json`, `--quiet`, or `--dry-run`, it only lists.
+`macdoc reclaim` lists what a recipe can remove, by risk, with the size and the restore cost. At a real Terminal it then asks which risk types to clean. SAFE starts ticked. RISKY is cleaned only when you name it, and then each RISKY item asks y/N on its own and the plan's code is typed. Piped, with `--json`, `--quiet`, or `--dry-run`, it only lists.
 
 `reclaim` does not list an installed app's bundle. That is Retire.
-
-<p align="center">
-  <img src="./docs/img/reclaim.png" alt="macdoc reclaim" width="1000" />
-</p>
 
 ```text
 $ macdoc reclaim
@@ -171,11 +165,7 @@ $ macdoc reclaim
 
 `macdoc retire` lists each program and the data folders that belong to it. The printed command does not delete.
 
-In the dashboard, Enter on a program asks once, lists the app bundle and those data folders, and waits for Enter (delete) or Esc (cancel). Apple's apps and Mac App Store apps are never offered. Universal apps that still carry an Intel slice are reported as advice only: macdoc does not remove the slice ([ADR 0010](docs/adr/0010-slimming-universal-apps.md)).
-
-<p align="center">
-  <img src="./docs/img/retire.png" alt="macdoc retire" width="1000" />
-</p>
+In the dashboard, Enter on a program asks once, lists the app bundle and those data folders, and waits for Enter (delete) or Esc (cancel). An app macOS won't let macdoc move is skipped and logged. Universal apps that still carry an Intel slice are reported in `retire --json` as advice only: macdoc does not remove the slice ([ADR 0010](docs/decisions/0010-slimming-universal-apps.md)).
 
 ### Explore
 
@@ -183,22 +173,14 @@ In the dashboard, Enter on a program asks once, lists the app bundle and those d
 
 In the dashboard, Enter on the Space tab opens the same scan as a folder tree: `→` or Enter opens a folder, `←` closes it, Backspace goes up, Esc closes the page.
 
-<p align="center">
-  <img src="./docs/img/explore.png" alt="macdoc explore" width="1000" />
-</p>
-
 ### Vitals
 
 `macdoc vitals` is read-only. It scores the Mac from 0 to 100 and prints why the score is lower. A section it could not read is left out, never shown as zero. It lists zombie parents and busy processes and never ends one. `--memory` answers whether memory is what is slowing the Mac. `--watch` repeats the reading.
 
-<p align="center">
-  <img src="./docs/img/vitals.png" alt="macdoc vitals" width="1000" />
-</p>
-
 <details>
 <summary><strong>JSON</strong></summary>
 
-Every command supports `--json`. The shapes are frozen in [`schema/`](schema/).
+Every command supports `--json`. The shapes are frozen in [`schema/`](schema).
 
 - `macdoc vitals --json` is one status snapshot
 - `macdoc vitals --watch --interval 2s --json` is newline-delimited JSON
@@ -209,13 +191,13 @@ A section that could not be read is omitted. Unknown is never zero.
 
 </details>
 
+### Ask
+
+`macdoc ask "<question>"` answers questions about the disk and memory in plain English, with Apple's on-device model (macOS 26 or later, Apple Intelligence on). It answers only from macdoc's own findings, points at suggestions by ID, never cleans anything, and scans first when the last scan is over 12 hours old. In the dashboard, `/ask` opens a chat that remembers your last few questions, in memory only. Without the model it says why and exits with code 3. Details: [docs/product/commands.md](docs/product/commands.md#ask).
+
 ### Scan
 
 `macdoc scan` always reads the disk again, then prints the full report. It does not ask whether to reuse the last scan. `--foreground` scans at normal priority. `--workers N` sets how many directory readers run (1 to 16). For a complete result, give your terminal Full Disk Access. Without it, macdoc says how much it could not see.
-
-<p align="center">
-  <img src="./docs/img/scan.png" alt="macdoc scan" width="1000" />
-</p>
 
 ## Quick Launchers
 
@@ -253,7 +235,7 @@ Thanks to everyone who helped: the [contributors](https://github.com/sagnik26/ma
 - If macdoc helped you, give it a star and [share it](https://github.com/sagnik26/macdoc)
 - Open an [issue](https://github.com/sagnik26/macdoc/issues) for anything that looks wrong or unsafe
 - For a security problem, follow [SECURITY.md](SECURITY.md) instead of opening a public issue
-- Design notes, the recipe catalog, and the decision records are under [docs/](docs/ARCHITECTURE.md). The long command write-up is [docs/COMMANDS.md](docs/COMMANDS.md)
+- All documentation is indexed in [docs/README.md](docs/README.md): the product docs, the [architecture](docs/architecture/architecture.md) and its data flows, the safety model, the decision records and the release guide. The long command write-up is [docs/product/commands.md](docs/product/commands.md)
 
 ## License
 

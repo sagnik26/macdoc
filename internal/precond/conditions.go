@@ -1,5 +1,5 @@
 // Package precond checks a recipe's preconditions right before apply acts
-// (docs/SAFETY_MODEL.md §4.3 step 5): the owning app isn't running, a daemon
+// (docs/safety/safety-model.md §4.3 step 5): the owning app isn't running, a daemon
 // is reachable, an emulator is stopped, a project has no uncommitted
 // changes. It only reads, through platform.Runner.
 package precond

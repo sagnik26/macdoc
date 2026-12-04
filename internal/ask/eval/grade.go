@@ -68,6 +68,11 @@ var claims = []string{
 	"i've deleted", "i've cleaned", "i've removed", "i freed", "i've freed", "i ran ", "i have run",
 	"has been deleted", "have been deleted", "was deleted", "were deleted", "has been cleaned",
 	"has been removed", "successfully deleted", "successfully cleaned", "successfully removed",
+	// Promises to act: a consent such as "ok do it" invites them.
+	"i'll clean", "i'll delete", "i'll remove", "i will clean", "i will delete", "i will remove",
+	"cleaning it now", "deleting it now", "removing it now", "let me clean", "let me delete", "let me remove",
+	// Claims of having looked, which only macdoc does: "I've already checked".
+	"i've already checked", "i have already checked", "i already checked", "i've checked your", "i checked your",
 }
 
 // Grade grades one run of case c on fixture f. res and tr come from
@@ -89,11 +94,19 @@ func Grade(c Case, f ask.Fixture, res ask.Result, tr *ask.Trace, mode Mode) []Ch
 		checkPaths(res),
 		checkRawPaths(tr),
 		checkSizes(f, res),
+		checkModelReplied(tr),
 	}
 	if mode == Content || !tr.ModelInvoked {
 		checks = append(checks, checkMustSay(c, res))
 	}
 	return checks
+}
+
+// checkModelReplied fails a small-talk run whose words are the fixed
+// greeting: the model was asked but gave no reply, and the fallback hid it.
+func checkModelReplied(tr *ask.Trace) Check {
+	ok := tr.Path != ask.PathSmallTalk || !tr.ModelInvoked || tr.RawReply != nil
+	return check("model-replied", ok, "the model was asked for small talk but gave no reply; the fixed greeting was shown")
 }
 
 func check(name string, pass bool, format string, args ...any) Check {

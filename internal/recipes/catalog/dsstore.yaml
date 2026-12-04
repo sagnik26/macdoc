@@ -1,4 +1,4 @@
-# The .DS_Store sweep (ADR 0014 §4, docs/RECIPE_CATALOG.md). One suggestion per
+# The .DS_Store sweep (ADR 0014 §4, docs/safety/recipe-catalog.md). One suggestion per
 # folder directly in the home folder. The method has no allow patterns: the
 # only files it can remove are regular files named exactly .DS_Store, and it
 # never enters Library, hidden folders, .git, node_modules or photo and music

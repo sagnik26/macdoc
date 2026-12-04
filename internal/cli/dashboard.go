@@ -508,6 +508,9 @@ func (m TuiModel) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case AskScanMsg:
 		return m.askScanning(msg)
 
+	case AskStepMsg:
+		return m.askStepped(msg)
+
 	case StatusMsg:
 		return m.statusRead(msg)
 
@@ -1103,7 +1106,7 @@ func (m TuiModel) pageHeader(title string) string {
 	t := m.t
 	left := " " + t.brand.Render("◆ macdoc") + t.faint.Render("  ›  ") + t.chip(title)
 	if m.Overlay == overlayAsk {
-		left += t.faint.Render("  ·  ") + t.muted.Render(askModelName+" · on-device")
+		left += t.faint.Render("  ·  ") + t.muted.Render(askName+" · on-device")
 	}
 	return left + "\n" + t.gradientRule(m.w)
 }

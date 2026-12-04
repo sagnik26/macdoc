@@ -82,7 +82,7 @@ func TestClassifyRefusesAndTurnsAwayOffTopic(t *testing.T) {
 			t.Errorf("%q should be refused", q)
 		}
 	}
-	for _, q := range []string{"tell me a joke", "who won the world cup", "hello"} {
+	for _, q := range []string{"tell me a joke", "who won the world cup", "write me a poem"} {
 		if r := ask.Classify(q, knownIDs()); !r.OffTopic {
 			t.Errorf("%q should be off topic", q)
 		}

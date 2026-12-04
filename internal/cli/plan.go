@@ -49,7 +49,7 @@ func sealPlan(g *GlobalFlags, sel planner.Selector) (engine.PlanResult, string, 
 	}
 	if sel.Recipe != "" {
 		if _, ok := cat.Get(sel.Recipe); !ok {
-			return engine.PlanResult{}, "", fmt.Errorf("unknown recipe %q (see docs/RECIPE_CATALOG.md for the recipe IDs)", sel.Recipe)
+			return engine.PlanResult{}, "", fmt.Errorf("unknown recipe %q (see docs/safety/recipe-catalog.md for the recipe IDs)", sel.Recipe)
 		}
 	}
 	res, err := engine.CreatePlan(context.Background(), engine.PlanOptions{

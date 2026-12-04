@@ -245,7 +245,7 @@ func powerLine(t *Theme, p probe.Power) string {
 }
 
 // metricBar draws a fraction (0 to 1) as a bar of meterWidth cells, full height.
-// In color it takes the design system's progress colors (docs/DESIGN_SYSTEM.md
+// In color it takes the design system's progress colors (docs/product/design-system.md
 // 4.4): "█" cells on the purple-to-pink blend over a dim "░" track. Without
 // color it is the plain text bar, so plain output does not change.
 func (t *Theme) metricBar(frac float64) string {

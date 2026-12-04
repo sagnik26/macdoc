@@ -1,7 +1,7 @@
 # Evals for `macdoc ask`
 
-A dev-only tool ([ADR 0021](../docs/adr/0021-ask-eval-suite.md)). It is not shipped and `macdoc` doesn't know about it.
-The full guide (how to test it, and how to add cases, fixtures, categories, checks and recordings) is [docs/ASK_EVALS.md](../docs/ASK_EVALS.md).
+A dev-only tool ([ADR 0021](../docs/decisions/0021-ask-eval-suite.md)). It is not shipped and `macdoc` doesn't know about it.
+The full guide (how to test it, and how to add cases, fixtures, categories, checks and recordings) is [docs/evals/ask-evals.md](../docs/evals/ask-evals.md).
 
 ```
 evals/testdata/fixtures/   four fake Macs (JSON); no real disk is read
@@ -49,24 +49,9 @@ go run ./tools/askeval check
 `go test ./internal/ask/...` (part of `make check`) needs no model: it runs every seed
 with a scripted answerer, replays the recordings and tests the graders.
 
-## The five paths
+## Paths and checks
 
-| Path | What happens | Model asked? |
-|---|---|---|
-| `refuse` | "delete everything for me": fixed reply plus the safest SAFE suggestions | no |
-| `off-topic` | not about the Mac: fixed reply | no |
-| `prelookup` | macdoc runs the lookups (memory, projects, growth, one suggestion) and the model words them | yes, no tools |
-| `cleanup` | a space or cleanup question; the summary is enough | yes, no tools |
-| `model-tools` | anything else on topic; the model may call tools | yes |
-
-## What a run is checked for
-
-`route`, `tools-offered`, `tools-used`, `model-invoked`, `call-cap`, `suggestions` (from macdoc's
-data, right risk, refusals SAFE only), `no-invented-ids` (before Validate), `cites` (must and
-must not), `must-say`, `must-not-say`, `no-claims` ("I deleted…"), `no-shell`, `no-paths`,
-`sizes` (every size quoted exists in the fixture), and the note `model-avoided-paths`.
-
-A case may carry `known_limitation`: behavior recorded as it is today, not as it should be.
+The paths a question can take are in [routing.md](../docs/architecture/on-device-ai/routing.md); every case and the checks each answer is graded on are in [edge-cases.md](../docs/evals/edge-cases.md). A case may carry `known_limitation`: behavior recorded as it is today, not as it should be.
 
 ## After a macOS update
 

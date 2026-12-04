@@ -1,4 +1,4 @@
-// Package mcp is macdoc's MCP server (`macdoc mcp`, docs/MCP_DESIGN.md).
+// Package mcp is macdoc's MCP server (`macdoc mcp`, docs/architecture/mcp.md).
 // Claude can read the diagnosis and propose cleanup plans; it can never
 // apply one, delete or move anything, pass a path, run a command or change
 // settings. The only write is a plan file with origin "claude", which the

@@ -8,10 +8,10 @@ import "time"
 // SchemaVersion is the version of every JSON document macdoc emits.
 const SchemaVersion = "3"
 
-// Risk is the safety class of an opportunity (docs/SAFETY_MODEL.md §2).
+// Risk is the safety class of an opportunity (docs/safety/safety-model.md §2).
 type Risk string
 
-// The risk classes of an opportunity (docs/SAFETY_MODEL.md §2).
+// The risk classes of an opportunity (docs/safety/safety-model.md §2).
 const (
 	RiskSafe    Risk = "SAFE"
 	RiskCaution Risk = "CAUTION"
@@ -108,7 +108,7 @@ const (
 )
 
 // Fingerprint identifies a filesystem target at plan time so the executor can
-// detect changes before acting (docs/SAFETY_MODEL.md §4.3).
+// detect changes before acting (docs/safety/safety-model.md §4.3).
 type Fingerprint struct {
 	Dev        uint64 `json:"dev"`
 	Ino        uint64 `json:"ino"`
@@ -129,7 +129,7 @@ type PlanItem struct {
 	Method        Method   `json:"method"`
 	Argv          []string `json:"argv,omitempty"` // native method only
 	// Privileged means the command runs with administrator rights, after the
-	// person types the Mac password at the system prompt (ADR 0009).
+	// person types the Mac password at the system prompt (ADR 0014).
 	Privileged    bool        `json:"privileged,omitempty"`
 	Preconditions []string    `json:"preconditions,omitempty"`
 	Restore       Restore     `json:"restore"`
@@ -150,7 +150,7 @@ type Plan struct {
 	SHA256        string     `json:"sha256,omitempty"` // excluded from the hashed content
 }
 
-// Envelope wraps every --json output (docs/CLI_UX.md §4).
+// Envelope wraps every --json output (docs/product/cli-ux.md §3).
 type Envelope struct {
 	SchemaVersion string    `json:"schema_version"`
 	Command       string    `json:"command"`

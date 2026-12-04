@@ -37,7 +37,7 @@ type Theme struct {
 // background. Terminals with fewer colors get the nearest one (see Theme.c).
 type duo struct{ dark, light string }
 
-// The palette is docs/DESIGN_SYSTEM.md section 3. The chrome tokens (brand,
+// The palette is docs/product/design-system.md section 3. The chrome tokens (brand,
 // accent, selection, title chip, gradient) are the macdoc look. The semantic
 // colors (SAFE, CAUTION, RISKY, errors, info) carry meaning and are chosen to go
 // with it: the neon mint, soft yellow and coral of the Bubbles README, deeper on a
@@ -65,6 +65,10 @@ var (
 	// logo and the progress bar.
 	gradFrom, gradTo = "#5A56E0", "#EE6FF8"
 
+	// colMirror is Dr. Mac's head mirror on the /ask page: the gradient's pink on
+	// a dark background, the selection marker's deeper pink on a light one.
+	colMirror = duo{"#EE6FF8", "#D70087"}
+
 	// colHint is the hint text under a progress bar in the Bubbles README example.
 	colHint = duo{"#626262", "#626262"}
 
@@ -91,7 +95,7 @@ func Palette() map[string]PaletteEntry {
 	for name, d := range map[string]duo{
 		"brand": colBrand, "accent": colAccent, "selectFg": colSelectFg, "chipBg": colChipBg, "chipFg": colChipFg,
 		"selectBg": colSelect, "rowBg": colRowBg, "rowFg": colRowFg, "onBadge": colOnBadge, "text": colText, "muted": colMuted, "faint": colFaint,
-		"safe": colGreen, "caution": colYellow, "risky": colOrange, "bad": colRed, "info": colBlue,
+		"mirror": colMirror, "safe": colGreen, "caution": colYellow, "risky": colOrange, "bad": colRed, "info": colBlue,
 	} {
 		out[name] = PaletteEntry{d.dark, d.light}
 	}

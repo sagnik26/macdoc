@@ -3,7 +3,7 @@
 # Owners" (a repository setting, not a file).
 #
 # The paths are the ones where a mistake can delete someone's files or weaken
-# a guard: see docs/THREAT_MODEL.md.
+# a guard: see docs/safety/threat-model.md.
 
 # The only code allowed to delete, move or run mutating commands
 /internal/executor/    @sagnik26
@@ -27,4 +27,4 @@
 # The rules themselves
 /docs/SAFETY_MODEL.md  @sagnik26
 /docs/THREAT_MODEL.md  @sagnik26
-/docs/adr/             @sagnik26
+/docs/decisions/             @sagnik26
