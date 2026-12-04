@@ -30,10 +30,11 @@ macdoc supports Intel and Apple Silicon Macs.
 
 ```bash
 brew tap sagnik26/macdoc
+brew trust sagnik26/macdoc
 brew install macdoc
 ```
 
-The formula lives in the tap repo [sagnik26/homebrew-macdoc](https://github.com/sagnik26/homebrew-macdoc). Update later with `brew upgrade macdoc`.
+Newer Homebrew asks you to trust a third-party tap once before it installs from it; `brew trust` does that. The formula lives in the tap repo [sagnik26/homebrew-macdoc](https://github.com/sagnik26/homebrew-macdoc). Update later with `brew upgrade macdoc`.
 
 **Or via script**
 
