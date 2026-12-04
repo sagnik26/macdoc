@@ -356,6 +356,7 @@
   }
   .cmd .prompt { align-self: center; color: var(--c-brand-text); font-family: var(--f-mono); font-weight: 700; user-select: none; }
   .cmd code { flex: 1; min-width: 0; align-self: center; padding-block: var(--s-3); overflow-x: auto; white-space: nowrap; font-size: var(--t-small); }
+  .cmd code.multi { white-space: pre; line-height: 1.7; }
   .cmd .btn { align-self: center; border-color: transparent; }
   .install { max-width: 760px; }
   .install .label { margin: 0 0 var(--s-3); }

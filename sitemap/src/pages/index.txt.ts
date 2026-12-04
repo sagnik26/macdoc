@@ -13,7 +13,7 @@ export const GET: APIRoute = () => {
   const rule = '='.repeat(72);
   L.push(rule, `macdoc · checkup report`, `Sample report: ${meta.patient} · Recorded ${meta.recorded}`, rule, '');
   L.push(product.headline, product.lead, '', `Sample result: ${hero.headline}`, '');
-  L.push('Install', `  ${hero.install.brew}`, `  ${hero.install.curl}   (${hero.install.curlNote})`, `  ${hero.install.after}`, '');
+  L.push('Install', ...hero.install.brew.split('\n').map((l) => `  ${l}`), `  ${hero.install.curl}   (${hero.install.curlNote})`, `  ${hero.install.after}`, '');
 
   L.push('01 SCAN · macdoc scan', scan.claim, `  ${scan.model}`);
   scan.rows.forEach((r) => L.push(`  ${pad(r.metric, 18)}${r.value}`));

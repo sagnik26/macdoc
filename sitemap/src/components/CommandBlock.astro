@@ -4,6 +4,6 @@ const { id, cmd, prompt = true, label = 'Copy' } = Astro.props;
 ---
 <div class="cmd">
   {prompt && <span class="prompt" aria-hidden="true">$</span>}
-  <code id={id} tabindex="0">{cmd}</code>
+  <code id={id} tabindex="0" class:list={{ multi: cmd.includes('\n') }}>{cmd}</code>
   <button type="button" class="btn" data-copy={id}><span data-copy-label>{label}</span><span class="sr-only"> command</span></button>
 </div>
