@@ -10,7 +10,7 @@ The architecture of the whole project in one place: what macdoc is, its parts an
 | [The front doors](#the-front-doors) | [mcp.md](mcp.md) |
 | [Layers](#layers) and [packages](#packages) | |
 | [How data moves](#how-data-moves) | [scan.md](data-flow/scan.md) · [suggestions.md](data-flow/suggestions.md) · [reclaim.md](data-flow/reclaim.md) · [retire.md](data-flow/retire.md) · [diagnosis.md](data-flow/diagnosis.md) · [ask.md](data-flow/ask.md) · [dashboard.md](data-flow/dashboard.md) |
-| [On-device AI](#on-device-ai) | [on-device-ai/on-device-ai.md](on-device-ai/on-device-ai.md) · [on-device-model.md](on-device-ai/on-device-model.md) · [routing.md](on-device-ai/routing.md) · [context-and-tools.md](on-device-ai/context-and-tools.md) · [chat-memory.md](on-device-ai/chat-memory.md) · [improvement-plan.md](on-device-ai/improvement-plan.md) |
+| [On-device AI](#on-device-ai) | [on-device-ai/on-device-ai.md](on-device-ai/on-device-ai.md) · [on-device-model.md](on-device-ai/on-device-model.md) · [routing.md](on-device-ai/routing.md) · [context-and-tools.md](on-device-ai/context-and-tools.md) · [chat-memory.md](on-device-ai/chat-memory.md) · [improvement-plan.md](on-device-ai/improvement-plan.md) · [hybrid-router.md](on-device-ai/hybrid-router.md) |
 | [Where state lives](#where-state-lives) | [storage.md](data-flow/storage.md) |
 | [The rules the code relies on](#the-rules-the-code-relies-on) | [safety model](../safety/safety-model.md) · [threat model](../safety/threat-model.md) |
 | [Decisions that shape the whole design](#decisions-that-shape-the-whole-design) | [ADR index](../decisions/README.md) |
@@ -159,6 +159,7 @@ flowchart LR
 | [on-device-ai/context-and-tools.md](on-device-ai/context-and-tools.md) | the JSON context the model reads and the four read-only tools |
 | [on-device-ai/chat-memory.md](on-device-ai/chat-memory.md) | the `/ask` chat's short-term memory: what is kept, for how long, and its limits |
 | [on-device-ai/improvement-plan.md](on-device-ai/improvement-plan.md) | where the design stands against common practice, and the improvement plan in three phases |
+| [on-device-ai/hybrid-router.md](on-device-ai/hybrid-router.md) | proposed: the three-tier router (rules, on-device sentence embeddings, a model label), why, what it improves and its shortcomings |
 
 ## Where state lives
 
