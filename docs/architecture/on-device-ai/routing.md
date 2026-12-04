@@ -115,4 +115,4 @@ Fixed replies and small talk are never remembered by the chat, so one can't stee
 - **Indirect questions** may miss every word list and fall to the model-tools path, where the model chooses.
 - **Refusing is deliberately eager:** anything that reads as "clean it for me" is refused, because `ask` never acts anyway.
 
-The planned fix for the first three is a hybrid router: [future improvements](on-device-ai.md#future-improvements). The eval suite measures each path against fake Macs: [ask-evals.md](../../evals/ask-evals.md).
+The planned fix for the first three is a hybrid router (rules, then on-device sentence embeddings, then a model label): [hybrid-router.md](hybrid-router.md). The eval suite measures each path against fake Macs: [ask-evals.md](../../evals/ask-evals.md).
