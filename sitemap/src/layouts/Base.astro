@@ -10,7 +10,7 @@ interface Props { title: string; description: string }
 const { title, description } = Astro.props;
 ---
 <!doctype html>
-<html lang="en" data-theme="paper">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -21,13 +21,6 @@ const { title, description } = Astro.props;
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate" type="text/plain" href="/index.txt" title="Report as plain text" />
-    <script is:inline>
-      // Remembered theme, applied before paint. Storage can throw; fall back to paper.
-      try {
-        var t = localStorage.getItem('macdoc-theme');
-        if (t === 'night' || t === 'paper') document.documentElement.setAttribute('data-theme', t);
-      } catch (e) {}
-    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to the report</a>

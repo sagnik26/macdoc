@@ -1,5 +1,5 @@
 // macdoc site: small, dependency-free interactions.
-// Everything works without this file except the install tabs, copy, theme toggle and bar highlight.
+// Everything works without this file except the install tabs, copy and bar highlight.
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -147,23 +147,6 @@ document.querySelectorAll('[data-install]').forEach((root) => {
     });
   });
 });
-
-/* ---------- Theme toggle: paper (default) / night, remembered ---------- */
-const toggle = document.querySelector('[data-theme-toggle]');
-function syncToggle() {
-  if (!toggle) return;
-  const night = document.documentElement.getAttribute('data-theme') === 'night';
-  toggle.textContent = night ? 'Paper theme' : 'Night theme';
-}
-if (toggle) {
-  syncToggle();
-  toggle.addEventListener('click', () => {
-    const next = document.documentElement.getAttribute('data-theme') === 'night' ? 'paper' : 'night';
-    document.documentElement.setAttribute('data-theme', next);
-    try { localStorage.setItem('macdoc-theme', next); } catch (_) { /* storage can be blocked */ }
-    syncToggle();
-  });
-}
 
 // Show the nav's bottom rule only while it is stuck to the top of the viewport.
 {

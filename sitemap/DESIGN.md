@@ -4,9 +4,9 @@ The macdoc site is a "checkup report": a calm, printed medical-chart look for a 
 
 ## 1. Visual theme and atmosphere
 
-- **Mood:** quiet, factual, trustworthy. A warm paper page with ink text, thin rules and one purple accent, like a lab report. It is not a "cleaner app": no bright badges, no scare colors, no stock illustrations.
-- **Two themes:** `paper` (default, light) and `night` (opt-in). Set with `<html data-theme="paper|night">`; the choice is stored in `localStorage` key `macdoc-theme`. Tailwind's `dark:` variant is not used.
-- **Brand link to the CLI:** the accent, gradient, title chip and status colors come from the macdoc repo (`internal/cli/theme.go`, `docs/DESIGN_SYSTEM.md`). The Terminal panels on the page always look like the real app, in both themes.
+- **Mood:** quiet, factual, trustworthy. A dark page with light ink text, thin rules and one purple accent, like a lab report read at night. It is not a "cleaner app": no bright badges, no scare colors, no stock illustrations.
+- **One theme:** `night` (dark). The tokens sit on `:root`; there is no light theme, no toggle and no `data-theme` attribute. Tailwind's `dark:` variant is not used.
+- **Brand link to the CLI:** the accent, gradient, title chip and status colors come from the macdoc repo (`internal/cli/theme.go`, `docs/DESIGN_SYSTEM.md`). The Terminal panels on the page always look like the real app.
 - **Density:** generous space between sections, tight inside a group. One idea per section. Squint test: the biggest things on screen should be the headline, the install box and the screenshot.
 - **Depth:** flat. No shadows (`box-shadow: none`). Structure comes from 1px rules, background steps (`bg` to `sheet` to `well`) and one strong ink rule above each report section.
 
@@ -15,31 +15,31 @@ The macdoc site is a "checkup report": a calm, printed medical-chart look for a 
 All colors are CSS variables. Use the variable, never the hex.
 
 ### Surfaces, ink and rules
-| Role | Variable | Paper | Night |
-|---|---|---|---|
-| Page background | `--c-bg` | #F6F2EA | #15140F |
-| Raised sheet (cards, inputs) | `--c-sheet` | #FBF8F2 | #1C1A15 |
-| Inset well (code, tracks) | `--c-well` | #EEE9DE | #24221C |
-| Hairline rule | `--c-rule` | #DCD5C7 | #353128 |
-| Strong rule (borders that must be seen) | `--c-rule-strong` | #8A8374 | #77705F |
-| Ink (primary text) | `--c-ink` | #1C1A16 | #EDE8DD |
-| Ink 2 (secondary text) | `--c-ink-2` | #4A453D | #BDB6A7 |
-| Ink 3 (labels, notes) | `--c-ink-3` | #655F54 | #A29B8C |
-| Text on ink fills | `--c-on-ink` | #FBF8F2 | #15140F |
-| Focus ring | `--c-focus` | #1C1A16 | #EDE8DD |
+| Role | Variable | Value |
+|---|---|---|
+| Page background | `--c-bg` | #15140F |
+| Raised sheet (cards, inputs) | `--c-sheet` | #1C1A15 |
+| Inset well (code, tracks) | `--c-well` | #24221C |
+| Hairline rule | `--c-rule` | #353128 |
+| Strong rule (borders that must be seen) | `--c-rule-strong` | #77705F |
+| Ink (primary text) | `--c-ink` | #EDE8DD |
+| Ink 2 (secondary text) | `--c-ink-2` | #BDB6A7 |
+| Ink 3 (labels, notes) | `--c-ink-3` | #A29B8C |
+| Text on ink fills | `--c-on-ink` | #15140F |
+| Focus ring | `--c-focus` | #EDE8DD |
 
 ### Brand and status
-| Role | Variable | Paper | Night |
-|---|---|---|---|
-| Brand fill / links in graphics | `--c-brand` | #5A56E0 | #7571F9 |
-| Brand text (AA on paper) | `--c-brand-text` | #5854DC | #807CF9 |
-| Title chip | `--c-chip-bg` / `--c-chip-fg` | #5F5FD7 on #FFFFD7 | same |
-| Gradient | `--c-grad-from` to `--c-grad-to` | #5A56E0 to #EE6FF8 | #7571F9 to #EE6FF8 |
-| Safe (mint) | `--c-safe` | #097557 | #5CFFD0 |
-| Caution (yellow) | `--c-amber` | #7F6400 | #FDFF8C |
-| Neutral / advice | `--c-neutral` | #5B574F | #BDB7AA |
+| Role | Variable | Value |
+|---|---|---|
+| Brand fill / links in graphics | `--c-brand` | #7571F9 |
+| Brand text (AA on every surface) | `--c-brand-text` | #807CF9 |
+| Title chip | `--c-chip-bg` / `--c-chip-fg` | #5F5FD7 on #FFFFD7 |
+| Gradient | `--c-grad-from` to `--c-grad-to` | #7571F9 to #EE6FF8 |
+| Safe (mint) | `--c-safe` | #5CFFD0 |
+| Caution (yellow) | `--c-amber` | #FDFF8C |
+| Neutral / advice | `--c-neutral` | #BDB7AA |
 
-Paper-theme mint and yellow are the repo hues deepened so small text passes AA contrast. Night uses the repo colors exactly.
+Mint and yellow are the repo colors exactly. Every text pair passes AA (lowest 4.67:1, brand text on well).
 
 ### Bar and chart colors
 - Disk-bar parts `--seg-1..5` sample the repo's progress gradient at 0, 25, 50, 75, 100%; `--seg-dim` is the unfilled part.
@@ -104,7 +104,7 @@ Mono command in a `--c-well` box with a copy button. The button gives a visible 
 Props: number, id, label, command, claim. Renders the rail (number, label, `macdoc <command>` chip) and the body (H2 claim, optional caption). Each section has `data-spy` for the sticky nav.
 
 ### Sticky section nav (`.snav`)
-Seven items (01 Scan to 07 Follow-up) with a mini bar. Names show from 960px; numbers only below. Bottom border appears only when stuck (`data-stuck`). The active item uses ink text and an ink underline (white would vanish on paper). Scroll-spy via IntersectionObserver.
+Seven items (01 Scan to 07 Follow-up) with a mini bar. Names show from 960px; numbers only below. Bottom border appears only when stuck (`data-stuck`). The active item uses ink text and an ink underline (near-white on the dark page). Scroll-spy via IntersectionObserver.
 
 ### Tables (`.tbl`)
 Hairline rules, mono cells for names and numbers, right-aligned numeric columns. On phones rows become stacked cards using `data-label`. Child rows (`tr.child`) are indented with a left rule; summed rows (`tr.more`) are italic and muted. Rows can be jump targets from the disk bar (`id="row-<name>"`).
@@ -135,7 +135,7 @@ Sheet background, strong border, a list of "—" promises, a quarantine note and
 Text "macdoc changed nothing" with a ✓ in `--c-safe`. Sits under report sections that only read.
 
 ### Footer
-Links (GitHub, llms.txt, Report as text) and a theme toggle button ("Night theme" / "Paper theme"). No sign-off text.
+Links (GitHub, llms.txt, Report as text). No theme toggle, no sign-off text.
 
 ## 6. Motion
 
@@ -153,8 +153,8 @@ Links (GitHub, llms.txt, Report as text) and a theme toggle button ("Night theme
 - Visible focus ring (2px, offset 3px) on every control.
 - Tabs follow the ARIA tab pattern; gauges, bars and charts have text equivalents (`aria-label`, `sr-only` "(current)").
 - Color never carries meaning alone: every status has a word (SAFE, CAUTION, Warn, High, Plenty).
-- Checked at 320, 390, 768, 1024 and 1440px in both themes: no horizontal page overflow, tap targets at least 44px.
-- Print styles hide the nav and toggle.
+- Checked at 320, 390, 768, 1024 and 1440px: no horizontal page overflow, tap targets at least 44px.
+- Print styles hide the nav, buttons and tabs.
 
 ## 8. Voice and copy rules
 
@@ -170,7 +170,7 @@ Links (GitHub, llms.txt, Report as text) and a theme toggle button ("Night theme
 
 Do
 - Use the variables and the spacing scale.
-- Keep Terminal panels dark in both themes.
+- Keep Terminal panels in the app's own dark colors (`.tui`).
 - Keep one accent (purple) and let status words carry risk.
 - Keep tables, bars and gauges generated from the content data.
 
@@ -186,6 +186,6 @@ When you build a new section or page:
 1. Start from a `.sec` section with the rail and an H2 claim of one short sentence.
 2. Put data in `src/content` first; render with existing components.
 3. For a Terminal-style view, copy the `.tui` pattern and use the `--t*` colors, not the page variables.
-4. Check both themes and widths 320 to 1440 before you call it done.
+4. Check widths 320 to 1440 before you call it done.
 
-Example prompt: "Add a section 'Follow-up' in the macdoc site style. Paper theme, Newsreader H2, mono commands in command blocks, 4px spacing scale, one strong rule above, no shadows, STE copy."
+Example prompt: "Add a section 'Follow-up' in the macdoc site style. Night theme, Newsreader H2, mono commands in command blocks, 4px spacing scale, one strong rule above, no shadows, STE copy."
