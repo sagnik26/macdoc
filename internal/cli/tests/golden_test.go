@@ -364,3 +364,27 @@ func projectsScreen(t *testing.T, th *cli.Theme) string {
 	}
 	return buf.String()
 }
+
+// The welcome screen marks ask as Beta beside its name, and the label column
+// is wide enough for it: every description starts in the same column.
+func TestWelcomeMarksAskAsBeta(t *testing.T) {
+	m := goldenModel(t, cli.PlainLayoutTheme(), 140, 60)
+	m.Intro = true
+	m.IntroStatus = cli.IntroStatus{HasScan: true, Age: "2h ago", Bytes: 128_000_000_000, Files: 1_031_292}
+	out := m.Screen()
+	mustContain(t, out, "ask (Beta)")
+	col := map[string]int{}
+	for _, l := range strings.Split(out, "\n") {
+		for _, d := range []string{"Check your whole Mac", "See what can be cleaned", "Ask in plain English"} {
+			if i := strings.Index(l, d); i >= 0 {
+				col[d] = len([]rune(l[:i]))
+			}
+		}
+	}
+	if len(col) != 3 {
+		t.Fatalf("wide welcome screen is missing descriptions: found %v", col)
+	}
+	if col["Ask in plain English"] != col["Check your whole Mac"] || col["See what can be cleaned"] != col["Check your whole Mac"] {
+		t.Errorf("descriptions are not aligned: %v", col)
+	}
+}
