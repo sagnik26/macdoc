@@ -18,7 +18,14 @@ npm run build    # static output in dist/
    Newsreader and JetBrains Mono are bundled from `@fontsource` (OFL; subsetting allowed).
 2. The install commands point at `sagnik26/macdoc`. They only work for visitors once that repo
    (and its v0.1.0+ release, which `install.sh` downloads) is public.
-3. Set `site` in `astro.config.mjs` once the production URL is known.
+
+## Deploy
+
+The site is live at https://macdoc.space. `.github/workflows/site.yml` builds `sitemap/` and
+publishes `dist/` to GitHub Pages on every push to `main` that changes `sitemap/`, and can be run
+by hand from the Actions tab. `site` in `astro.config.mjs` is `https://macdoc.space`.
+The domain is registered at Hostinger; its DNS points at GitHub Pages (four `A` records for `@`
+and a `CNAME` for `www` to `sagnik26.github.io`).
 
 ## Where things are
 
