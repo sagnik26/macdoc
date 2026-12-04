@@ -1,7 +1,8 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 
-// Static site. Set `site` when the production URL is known.
+// Static site, published to GitHub Pages at macdoc.space (.github/workflows/site.yml).
 export default defineConfig({
+  site: 'https://macdoc.space',
   vite: { plugins: [tailwindcss()] },
 });
