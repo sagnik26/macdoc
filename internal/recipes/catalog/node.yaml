@@ -1,4 +1,4 @@
-# Node package managers and project dependencies (docs/RECIPE_CATALOG.md §2).
+# Node package managers and project dependencies (docs/safety/recipe-catalog.md §2).
 # rn.metro_cache is not here: it lives in $TMPDIR (/private/var/folders),
 # which is protected and outside home. The project recipes (project_artifact
 # detector) use internal/projects: a project's idle time is its last git

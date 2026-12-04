@@ -17,7 +17,7 @@ import (
 // bytes once loaded and about 540 while loading (measured with 300,000
 // nodes), so at this bound the index is about 16 MB, 27 MB at its peak. That
 // keeps a read-only command near the project's goal of under 15 MB for
-// commands that use cached state (docs/DEVELOPMENT_PLAN.md). A bigger scan is
+// commands that use cached state (docs/architecture/data-flow/storage.md). A bigger scan is
 // answered from the store instead, query by query. Nodes are kept above 100 MB
 // or for recipe roots, so real scans are expected to stay far below it.
 var MaxIndexedNodes = 50_000

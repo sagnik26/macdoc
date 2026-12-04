@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sagnik26/macdoc/internal/ask"
 	"github.com/sagnik26/macdoc/internal/engine"
 	"github.com/sagnik26/macdoc/internal/scanner"
 	"github.com/sagnik26/macdoc/internal/store"
@@ -36,6 +37,9 @@ type scanHooks struct {
 	Progress func(scanner.Progress)
 	// Finished is called when the scan ends, however it ends.
 	Finished func()
+	// Step hears every other step of the answer as it happens: finding the
+	// suggestions, each lookup, the model's turn.
+	Step ask.StepFunc
 }
 
 // freshness is what the refresh step did.
@@ -48,7 +52,7 @@ type freshness struct {
 }
 
 // ensureRecentScan scans again when the stored scan is older than
-// engine.ScanTTL, or when there is none (docs/adr/0023). The decision is
+// engine.ScanTTL, or when there is none (docs/decisions/0023). The decision is
 // plain Go on the scan's age; the model never triggers it.
 //
 // When the scan fails or is canceled and an older scan exists, it returns a

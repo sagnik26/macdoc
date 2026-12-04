@@ -11,7 +11,7 @@ import (
 	"github.com/sagnik26/macdoc/internal/textsafe"
 )
 
-// The limits of the chat's memory (docs/ASK_MEMORY.md). It is about a
+// The limits of the chat's memory (docs/architecture/on-device-ai/chat-memory.md). It is about a
 // kilobyte of RAM: the last MaxTurns answered questions, cut short, and never
 // written anywhere.
 const (
@@ -81,7 +81,7 @@ func (h History) Fresh(now time.Time, scanID string) History {
 // nothing for a fixed reply (a refusal, an off-topic reply, "no third one"),
 // so one of those cannot steer the next question, nor for an empty answer.
 func (h History) Remember(q string, res Result, now time.Time) History {
-	if res.Answer == "" || res.Answer == refuseText || res.Answer == offTopic || strings.HasPrefix(res.Answer, noSuchPrefix) {
+	if res.Answer == "" || res.SmallTalk || res.Answer == refuseText || res.Answer == offTopic || strings.HasPrefix(res.Answer, noSuchPrefix) {
 		return h
 	}
 	var ids []string

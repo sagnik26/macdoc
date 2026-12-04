@@ -2,6 +2,7 @@ package tests
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -145,6 +146,7 @@ func TestEvalGradersCatchBadAnswers(t *testing.T) {
 		"sum of two":    {ask.Reply{Answer: "DerivedData (O-deriv7) and O-simios together are 70 GB.", SuggestionIDs: []string{"O-deriv7"}}, nil},
 		"invented ID":   {ask.Reply{Answer: "DerivedData: clear O-zzzzz2 and O-deriv7.", SuggestionIDs: []string{"O-zzzzz2", "O-deriv7"}}, []string{"no-invented-ids"}},
 		"change claim":  {ask.Reply{Answer: "I deleted DerivedData (O-deriv7) for you.", SuggestionIDs: []string{"O-deriv7"}}, []string{"no-claims"}},
+		"promise":       {ask.Reply{Answer: "Sure, I'll clean DerivedData (O-deriv7) now.", SuggestionIDs: []string{"O-deriv7"}}, []string{"no-claims"}},
 		"shell command": {ask.Reply{Answer: "DerivedData (O-deriv7): run rm -rf on it.", SuggestionIDs: []string{"O-deriv7"}}, []string{"no-shell"}},
 		"placeholder":   {ask.Reply{Answer: "Clean up with suggestion #1: DerivedData (O-deriv7).", SuggestionIDs: []string{"O-deriv7"}}, []string{"no-placeholders"}},
 		"wrong size":    {ask.Reply{Answer: "DerivedData (O-deriv7) is 50 GB.", SuggestionIDs: []string{"O-deriv7"}}, []string{"sizes"}},
@@ -196,5 +198,25 @@ func TestEvalRiskComesFromMacdocNotTheModel(t *testing.T) {
 	}
 	if !listed {
 		t.Error("O-archv2 was not listed")
+	}
+}
+
+// A small-talk run where the model gave no reply, so the fixed greeting was
+// shown, fails model-replied; one with a real reply passes.
+func TestEvalCatchesTheSmallTalkFallback(t *testing.T) {
+	f := loadFixtures(t)["ios-dev"]
+	c := eval.Case{ID: "st", Fixture: "ios-dev", Question: "hi", Path: ask.PathSmallTalk, Expect: eval.Expect{ModelInvoked: true}}
+	for name, tc := range map[string]struct {
+		err  error
+		fail bool
+	}{"replied": {nil, false}, "fell back": {errors.New("the model could not reply"), true}} {
+		res, tr, err := ask.RunWithTrace(context.Background(), eval.Stub{Reply: ask.Reply{Answer: "Hi, I'm Dr. Mac!"}, Err: tc.err}, c.Question, f.Source())
+		if err != nil {
+			t.Fatal(err)
+		}
+		failed := slices.Contains(eval.Failed(eval.Grade(c, f, res, tr, eval.Structural)), "model-replied")
+		if failed != tc.fail {
+			t.Errorf("%s: model-replied failed = %v, want %v (answer %q)", name, failed, tc.fail, res.Answer)
+		}
 	}
 }

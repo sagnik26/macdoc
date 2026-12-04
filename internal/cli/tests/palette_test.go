@@ -33,7 +33,7 @@ func contrast(a, b string) float64 {
 	return (la + 0.05) / (lb + 0.05)
 }
 
-// The palette stays readable on both backgrounds (docs/DESIGN_SYSTEM.md 3.5):
+// The palette stays readable on both backgrounds (docs/product/design-system.md 3.5):
 // text on the selected row, muted text and chrome on a typical terminal
 // background, and the text on every risk badge.
 func TestPaletteContrast(t *testing.T) {
@@ -66,6 +66,7 @@ func TestPaletteContrast(t *testing.T) {
 		{"muted text on the background", pick("muted"), bg, 4.5, "muted", "background"},
 		{"brand on the background", pick("brand"), bg, 3, "brand", "background"},
 		{"accent on the background", pick("accent"), bg, 3, "accent", "background"},
+		{"Dr. Mac's mirror on the background", pick("mirror"), bg, 3, "mirror", "background"},
 		{"selection marker on the selected row", pick("selectFg"), pick("selectBg"), 3, "selectFg", "selectBg"},
 		{"SAFE on the background", pick("safe"), bg, 3, "safe", "background"},
 		{"CAUTION on the background", pick("caution"), bg, 3, "caution", "background"},

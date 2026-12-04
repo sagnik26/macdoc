@@ -10,6 +10,7 @@ import (
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/sagnik26/macdoc/internal/ask"
 	"github.com/sagnik26/macdoc/internal/engine"
@@ -17,18 +18,27 @@ import (
 	"github.com/sagnik26/macdoc/internal/scanner"
 )
 
-// askModelName is the model /ask talks to: the one Apple ships with Apple
-// Intelligence, reached through the macdoc-ask helper.
-const askModelName = "Apple Foundation Model"
-
 // AskScanMsg reports that macdoc is scanning before it answers a /ask
-// question, because the stored scan is older than 12 hours (docs/adr/0023).
+// question, because the stored scan is older than 12 hours (docs/decisions/0023).
 type AskScanMsg struct {
 	Seq    int
 	Age    string // how old the last scan is; empty when there is none
 	Files  int64  // files seen so far
 	Cancel context.CancelFunc
 	Done   bool // the scan has ended
+}
+
+// AskStepMsg reports one step of a /ask answer as it happens: finding the
+// suggestions, a lookup, the model's turn.
+type AskStepMsg struct {
+	Seq  int
+	Step ask.Step
+}
+
+// turnStep is a step shown in a turn, with when it started and ended.
+type turnStep struct {
+	ask.Step
+	start, end time.Time
 }
 
 // AskMsg carries the answer to a /ask question, or why there is none.
@@ -48,10 +58,14 @@ type askTurn struct {
 	err      error
 	// scanning is set while macdoc scans before it answers; cancel stops it
 	// (the question is then answered from the older scan, with a warning).
-	scanning bool
-	scanAge  string
-	files    int64
-	cancel   context.CancelFunc
+	scanning  bool
+	scanAge   string
+	files     int64
+	cancel    context.CancelFunc
+	scanStart time.Time
+	skipped   bool // esc stopped the scan
+	// steps are what macdoc has done for this answer so far, in order.
+	steps []turnStep
 }
 
 // askState is the /ask page: a chat, with the questions asked so far and the
@@ -61,7 +75,7 @@ type askState struct {
 	turns []askTurn
 	input textinput.Model
 	back  int // lines scrolled up from the newest
-	// history is what the chat remembers for follow-ups (docs/ASK_MEMORY.md):
+	// history is what the chat remembers for follow-ups (docs/architecture/on-device-ai/chat-memory.md):
 	// in memory only, emptied when a new scan loads, gone when you quit.
 	history ask.History
 }
@@ -117,7 +131,46 @@ func (d *TuiDeps) scanHooks(seq int) scanHooks {
 			}
 		},
 		Finished: func() { send(AskScanMsg{Seq: seq, Done: true}) },
+		Step: func(s ask.Step) {
+			if d.send != nil {
+				d.send(AskStepMsg{Seq: seq, Step: s})
+			}
+		},
 	}
+}
+
+// askStepped records a step of an answer in its turn: a new one is added, an
+// ended one is marked done where it started.
+func (m TuiModel) askStepped(msg AskStepMsg) (tea.Model, tea.Cmd) {
+	if m.asking == nil {
+		return m, nil
+	}
+	st := *m.asking
+	i := slices.IndexFunc(st.turns, func(t askTurn) bool { return t.seq == msg.Seq })
+	if i < 0 || st.turns[i].done {
+		return m, nil
+	}
+	st.turns = slices.Clone(st.turns)
+	t := &st.turns[i]
+	t.steps = slices.Clone(t.steps)
+	now := time.Now()
+	j := slices.IndexFunc(t.steps, func(s turnStep) bool { return s.Key == msg.Step.Key })
+	switch {
+	case msg.Step.Done && msg.Step.Transient:
+		if j >= 0 { // shown only while it ran: it goes away now
+			t.steps = slices.Delete(t.steps, j, j+1)
+		}
+	case j < 0:
+		ts := turnStep{Step: msg.Step, start: now}
+		if msg.Step.Done {
+			ts.end = now
+		}
+		t.steps = append(t.steps, ts)
+	default:
+		t.steps[j].Step, t.steps[j].end = msg.Step, now
+	}
+	m.asking = &st
+	return m, nil
 }
 
 // askScanning records a scan's progress in its turn.
@@ -134,9 +187,16 @@ func (m TuiModel) askScanning(msg AskScanMsg) (tea.Model, tea.Cmd) {
 	t := &st.turns[i]
 	switch {
 	case msg.Done:
+		if t.scanning {
+			label, note := "Scanned your Mac", fmt.Sprintf("%s files", groupDigits(t.files))
+			if t.skipped {
+				label, note = "Skipped the scan", "using the older one"
+			}
+			t.steps = append(slices.Clone(t.steps), turnStep{Step: ask.Step{Key: "scan", Label: label, Note: note, Done: true}, start: t.scanStart, end: time.Now()})
+		}
 		t.scanning, t.cancel = false, nil
 	case msg.Cancel != nil:
-		t.scanning, t.scanAge, t.cancel = true, msg.Age, msg.Cancel
+		t.scanning, t.scanAge, t.cancel, t.scanStart = true, msg.Age, msg.Cancel, time.Now()
 	default:
 		t.files = msg.Files
 	}
@@ -146,9 +206,11 @@ func (m TuiModel) askScanning(msg AskScanMsg) (tea.Model, tea.Cmd) {
 
 // cancelScan stops the scan a turn is waiting on, and reports whether there was one.
 func (s *askState) cancelScan() bool {
-	for _, t := range s.turns {
+	for i, t := range s.turns {
 		if !t.done && t.scanning && t.cancel != nil {
 			t.cancel()
+			s.turns = slices.Clone(s.turns)
+			s.turns[i].skipped = true
 			return true
 		}
 	}
@@ -234,6 +296,7 @@ func (m TuiModel) askKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "esc":
 		if st.cancelScan() {
+			m.asking = &st
 			return m, nil // a first esc stops the scan; the answer comes from the older one
 		}
 		m.Overlay = OverlayNone
@@ -262,18 +325,75 @@ func (m TuiModel) askKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 // rule and the input line.
 func (m TuiModel) askVisible() int { return max(1, m.bodyHeight()-2) }
 
-// askLabel is the name above each answer.
-func (m TuiModel) askLabel() string {
-	return " " + m.t.brand.Render("◆ "+askModelName) + m.t.faint.Render("  on-device")
+// askLabel is the name above each answer: Dr. Mac, in the mood of turn (nil
+// for the empty chat), and that the model runs on this Mac.
+func (m TuiModel) askLabel(turn *askTurn) string {
+	return " " + m.drMac(turn) + " " + m.t.brand.Render(askName) + m.t.faint.Render("  on-device")
 }
+
+// askBubbleMin is the narrowest page that shows questions in a bubble on the
+// right; a narrower one keeps them on the left.
+const askBubbleMin = 60
+
+// askBubble draws the person's question: a rounded box on the right of the
+// page, at most six tenths of its width, with the lines left-aligned inside.
+// Its border is in the text color, so it reads as the person's own.
+func (m TuiModel) askBubble(q string) string {
+	t := m.t
+	q = display(q)
+	label := t.info.Render(youAvatar) + " " + t.text.Bold(t.color).Render("you")
+	if m.w < askBubbleMin {
+		return " " + label + "\n " + t.brand.Render("›") + " " + t.text.Render(q)
+	}
+	inner := min(lipgloss.Width(q), m.w*6/10-4)
+	box := m.chatBox(t.text.Render(wrapANSI(q, inner)), colText)
+	return lipgloss.PlaceHorizontal(m.w-1, lipgloss.Right, label) + "\n" + lipgloss.PlaceHorizontal(m.w-1, lipgloss.Right, box)
+}
+
+// chatBox is the rounded box both sides of the chat use: one space of padding
+// and a border in color d (the text color for the person, violet for Dr.
+// Mac). body is already wrapped to fit.
+func (m TuiModel) chatBox(body string, d duo) string {
+	return lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(m.t.fg(d).GetForeground()).
+		Padding(0, 1).Render(body)
+}
+
+// answerBubble draws Dr. Mac's words on the left of the page in the same box
+// as the person's question, at most eight tenths of the page wide. Each part
+// (a warning, the answer) is wrapped on its own and they are a blank line
+// apart. A narrow page gets the parts unboxed, as before.
+func (m TuiModel) answerBubble(parts []string) string {
+	if m.w < askBubbleMin {
+		var out []string
+		for _, p := range parts {
+			out = append(out, "  "+m.t.Wrap(p, 2))
+		}
+		return strings.Join(out, "\n\n")
+	}
+	inner := 0
+	for _, p := range parts {
+		inner = max(inner, lipgloss.Width(p))
+	}
+	inner = min(inner, m.w*8/10-4)
+	wrapped := make([]string, len(parts))
+	for i, p := range parts {
+		wrapped[i] = wrapANSI(p, inner)
+	}
+	box := m.chatBox(strings.Join(wrapped, "\n\n"), colBrand)
+	return " " + strings.ReplaceAll(box, "\n", "\n ")
+}
+
+// youAvatar marks the person's own questions: a small bear, so it is never
+// mistaken for Dr. Mac. One-column characters only, like Dr. Mac's frames.
+const youAvatar = "ʕ•ᴥ•ʔ"
 
 // askLines is the whole chat, one string per line.
 func (m TuiModel) askLines() []string {
 	t, st := m.t, m.asking
 	var b strings.Builder
 	if len(st.turns) == 0 {
-		b.WriteString("\n" + m.askLabel() + "\n")
-		b.WriteString("  " + t.Wrap("Ask about your disk, your memory or what is safe to clean. I answer from your latest scan, on this Mac. Nothing leaves it and nothing is changed.", 2) + "\n\n")
+		b.WriteString("\n" + m.askLabel(nil) + "\n\n")
+		b.WriteString("  " + t.Wrap("Dr. Mac here. Ask about your disk, your memory or what is safe to clean. I look, you decide: I answer from your latest scan with Apple's on-device model, nothing leaves this Mac and nothing is changed.", 2) + "\n\n")
 		b.WriteString("  " + t.muted.Render("Try:") + "\n")
 		for _, q := range []string{"why is my Mac full", "what can I safely clean", "why is my Mac slow"} {
 			b.WriteString("   " + t.brand.Render("›") + " " + t.text.Render(q) + "\n")
@@ -288,35 +408,71 @@ func (m TuiModel) askLines() []string {
 // askTurnView writes one question and its answer.
 func (m TuiModel) askTurnView(b *strings.Builder, turn askTurn) {
 	t := m.t
-	b.WriteString("\n " + t.brand.Render("›") + " " + t.text.Render(display(turn.question)) + "\n\n")
-	b.WriteString(m.askLabel() + "\n")
+	b.WriteString("\n" + m.askBubble(turn.question) + "\n\n")
+	// The steps, or the answer bubble, start right under the label.
+	b.WriteString(m.askLabel(&turn) + "\n")
+	running := m.askSteps(b, turn)
+	if turn.done && len(turn.steps) > 0 {
+		b.WriteString("\n")
+	}
 	switch {
 	case !turn.done && turn.scanning:
-		fmt.Fprintf(b, "  %s %s %s\n", m.spin.View(), t.Title.Render("Scanning your Mac first…"), t.faint.Render(fmtDur(time.Since(turn.started))))
+		fmt.Fprintf(b, "  %s %s %s\n", m.spin.View(), t.Title.Render("Scanning your Mac first…"), t.faint.Render(fmtDur(time.Since(turn.scanStart))))
 		b.WriteString("  " + t.muted.Render(scanNote(turn)) + "\n")
-	case !turn.done:
+	case !turn.done && !running:
 		fmt.Fprintf(b, "  %s %s %s\n", m.spin.View(), t.Title.Render("Thinking…"), t.faint.Render(fmtDur(time.Since(turn.started))))
+	case !turn.done:
 	case turn.err != nil:
 		var u *ask.UnavailableError
+		msg := "Couldn't answer: " + display(turn.err.Error())
 		if errors.As(turn.err, &u) {
-			b.WriteString("  " + t.warn.Render("The on-device model can't be used: "+display(u.Reason)) + "\n")
-		} else {
-			b.WriteString("  " + t.warn.Render("Couldn't answer: "+display(turn.err.Error())) + "\n")
+			msg = "The on-device model can't be used: " + display(u.Reason)
 		}
+		b.WriteString(m.answerBubble([]string{t.warn.Render(msg)}) + "\n")
 	case turn.res != nil:
 		res := display(*turn.res)
+		var parts []string
 		if res.ScanWarning != "" {
-			b.WriteString("  " + t.warn.Render(t.Wrap(res.ScanWarning, 2)) + "\n\n")
+			parts = append(parts, t.warn.Render(res.ScanWarning))
 		}
-		b.WriteString("  " + t.Wrap(res.Answer, 2) + "\n")
+		parts = append(parts, t.text.Render(res.Answer))
+		b.WriteString(m.answerBubble(parts) + "\n")
 		if len(res.Suggestions) > 0 {
 			b.WriteString("\n  " + t.heading("Suggestions it points to") + "\n")
 			for _, s := range res.Suggestions {
 				fmt.Fprintf(b, "   %s  %-9s  %s  %s\n", t.ID.Render(s.ID), askSize(s.Bytes), s.Title, t.riskStyle(s.Risk).Render(string(s.Risk)))
 			}
 		}
-		b.WriteString("\n  " + t.muted.Render(t.Wrap(footerAsk(res), 2)) + "\n")
 	}
+}
+
+// askSteps writes the steps of a turn, one line each: a finished step with a
+// tick, how long it took and its note; a running one with the spinner. It
+// reports whether a step is still running.
+func (m TuiModel) askSteps(b *strings.Builder, turn askTurn) bool {
+	t := m.t
+	running := false
+	for _, s := range turn.steps {
+		label := display(s.Label)
+		switch {
+		case !s.Done && turn.done:
+			continue // an answer came while it was still marked running
+		case !s.Done:
+			running = true
+			fmt.Fprintf(b, "  %s %s %s\n", m.spin.View(), t.Title.Render(label+"…"), t.faint.Render(fmtDur(time.Since(s.start))))
+		default:
+			mark := t.Ok.Render("✓")
+			if s.Failed {
+				mark = t.warn.Render("✗")
+			}
+			note := fmtDur(s.end.Sub(s.start))
+			if s.Note != "" {
+				note = display(s.Note) + " · " + note
+			}
+			fmt.Fprintf(b, "  %s %s %s\n", mark, t.muted.Render(label), t.faint.Render(note))
+		}
+	}
+	return running
 }
 
 // askBody is the Ask page: the newest part of the chat, then the input line.

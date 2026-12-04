@@ -25,6 +25,9 @@ func (Stub) Available(context.Context) error { return nil }
 // Answer returns the scripted reply.
 func (s Stub) Answer(context.Context, ask.Request) (ask.Reply, error) { return s.Reply, s.Err }
 
+// Chat returns the scripted reply's text, for small talk.
+func (s Stub) Chat(context.Context, string) (string, error) { return s.Reply.Answer, s.Err }
+
 // LiveOptions tune a live run.
 type LiveOptions struct {
 	// K overrides how many times each case runs (0: each case's own k).
@@ -64,7 +67,7 @@ type Report struct {
 
 // Live runs the cases against the real model, each k times, and grades every
 // run with the content checks. It never fails the process: the report says
-// what held (docs/adr/0021).
+// what held (docs/decisions/0021).
 func Live(ctx context.Context, a ask.Answerer, cases []Case, fx map[string]ask.Fixture, opt LiveOptions) Report {
 	rep := Report{Started: time.Now(), Limits: map[string]string{}}
 	if err := a.Available(ctx); err != nil {

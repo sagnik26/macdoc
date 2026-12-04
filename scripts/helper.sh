@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# helper: build the macdoc-ask Swift helper (helper/ask, ADR 0018).
+# helper: build the macdoc-ask Swift helper (helper/ask, ADR 0019).
 #
 # Usage:
 #   scripts/helper.sh [OUTDIR]          one binary for this Mac's architecture: OUTDIR/macdoc-ask (default bin)

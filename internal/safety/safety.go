@@ -1,5 +1,5 @@
 // Package safety decides whether a filesystem path may ever be a cleanup
-// target. It is the first line of defense described in docs/SAFETY_MODEL.md
+// target. It is the first line of defense described in docs/safety/safety-model.md
 // §3 and is used by the planner and, again, at execution time by the
 // executor.
 //
@@ -217,7 +217,7 @@ func Within(root, path string) bool {
 // CheckTarget canonicalizes path and returns nil only if it may be a cleanup
 // target:
 //   - it is not within any protected path (built-in list from
-//     docs/SAFETY_MODEL.md §3 plus extraProtected)
+//     docs/safety/safety-model.md §3 plus extraProtected)
 //   - it does not contain a named protected path (a home-relative or
 //     extraProtected root, or the ~/Library/Containers/com.apple.* entries,
 //     at their lexical or resolved location)

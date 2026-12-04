@@ -1,13 +1,15 @@
 // macdoc-ask: the on-device language-model helper behind `macdoc ask`.
 //
 // It talks to macdoc over stdin and stdout, one JSON document per line
-// (docs/adr/0019-ask-uses-a-swift-helper.md, docs/adr/0020-ask-tools.md). It
+// (docs/decisions/0019-ask-uses-a-swift-helper.md, docs/decisions/0020-ask-tools.md). It
 // has no network code, reads no files, runs no commands and knows no paths:
 // it turns the question and the context macdoc gives it into an answer, and
 // when macdoc offers tools it asks macdoc to run them. The Go side validates
 // every ID in the reply and every tool argument.
 //
-//	macdoc-ask check    -> {"available":bool,"reason":"...","protocol":2}
+//	macdoc-ask check    -> {"available":bool,"reason":"...","protocol":3}
+//	macdoc-ask chat     -> {"question"} -> {"answer"}: small talk as Dr. Mac, with no
+//	                       context and no tools (docs/decisions/0024-ask-routes-first-and-small-talk.md)
 //	macdoc-ask answer   -> one request line, then:
 //	  legacy  {"question","context"}                       -> {"answer","suggestion_ids"}
 //	  tools   {"type":"ask","question","context","tools"}  -> {"type":"tool_call",...} lines,
@@ -17,7 +19,8 @@
 import Foundation
 import FoundationModels
 
-let protocolVersion = 2
+// 2: tools; 3: the chat mode for small talk.
+let protocolVersion = 3
 // The most tool calls one question may make; after that tools only say so.
 let maxToolCalls = 4
 
@@ -189,6 +192,44 @@ func answer() async -> Never {
     }
 }
 
+/// The instructions for small talk. The model gets no data about the Mac in
+/// this mode, so it is told not to state any.
+let chatInstructions = """
+You are Dr. Mac, the friendly helper inside macdoc, an app that explains why a Mac's disk is full or why it is slow \
+and suggests what is safe to clean. The user is making small talk: a greeting, thanks, an acknowledgement or a goodbye, \
+or asking who you are. Reply warmly in one or two short sentences, as Dr. Mac, and follow the note about the kind of \
+message exactly. When it fits, offer to help with why the Mac \
+is full, why it is slow, or what is safe to clean. You know nothing about this Mac: never state sizes, file names, app names, \
+IDs or any fact about it, never claim to have checked, scanned or cleaned anything, and never give commands or file paths.
+"""
+
+/// What macdoc says the message is, and how to reply to it. Only a greeting
+/// or "who are you" gets an introduction; "ok" or "thanks" mid-chat must not.
+let chatKinds: [String: String] = [
+    "greeting": "The user greeted you. Greet them back and introduce yourself: start with \"Hi, I'm Dr. Mac\".",
+    "who": "The user asked who you are or what you can do. Say you are Dr. Mac and what you help with.",
+    "thanks": "The user thanked you. Say you are glad to help, in a few words. Do not introduce yourself, do not say your name and do not greet.",
+    "ack": "The user acknowledged your last answer (like \"ok\" or \"got it\"). Reply in a few words and offer more help. Do not introduce yourself, do not say your name and do not greet.",
+    "bye": "The user said goodbye. Say goodbye warmly in a few words. Do not introduce yourself and do not say your name.",
+]
+
+func chat() async -> Never {
+    if let why = unavailableReason() { fail(2, why) }
+    guard let req = readObject(), let message = req["question"] as? String else { fail(3, "bad request") }
+    let session = LanguageModelSession(instructions: chatInstructions)
+    var prompt = "Message: \(message)"
+    if let kind = req["kind"] as? String, let note = chatKinds[kind] {
+        prompt = "Kind of message: \(note)\n\n" + prompt
+    }
+    do {
+        let reply = try await session.respond(to: prompt)
+        writeLine(["answer": reply.content])
+        exit(0)
+    } catch {
+        fail(4, "the model could not reply: \(error)")
+    }
+}
+
 @main
 struct MacdocAsk {
     static func main() async {
@@ -199,8 +240,10 @@ struct MacdocAsk {
             exit(why == nil ? 0 : 2)
         case "answer":
             await answer()
+        case "chat":
+            await chat()
         default:
-            fail(3, "usage: macdoc-ask check|answer")
+            fail(3, "usage: macdoc-ask check|answer|chat")
         }
     }
 }

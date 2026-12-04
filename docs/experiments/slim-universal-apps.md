@@ -1,6 +1,6 @@
 # S6: can macdoc slim a universal app without breaking it?
 
-**Question.** Phase 7b of `docs/plans/mole-gaps.md` (Mole's `mo slim`) would remove the Intel slice from universal apps. A copy-modify-resign flow (`lipo -thin arm64` on every Mach-O, then `codesign --force --deep --sign -`) is the obvious way. Does it keep an app verifying, passing Gatekeeper, and (where it matters) launching?
+**Question.** A planned feature modeled on Mole's `mo slim` would remove the Intel slice from universal apps. A copy-modify-resign flow (`lipo -thin arm64` on every Mach-O, then `codesign --force --deep --sign -`) is the obvious way. Does it keep an app verifying, passing Gatekeeper, and (where it matters) launching?
 
 **Scope and safety.** Everything ran on copies made with `ditto` into a scratch directory. Nothing in `/Applications` was written to (`codesign --verify` on the original Rectangle still passed afterwards). No `macdoc apply` was run. Apps are universal `x86_64 arm64` unless noted. Tested 2026-11-14, macOS 26 (Darwin 25.6), Apple silicon.
 
