@@ -29,8 +29,11 @@ macdoc supports Intel and Apple Silicon Macs.
 **Install via Homebrew**
 
 ```bash
-brew install sagnik26/macdoc/macdoc
+brew tap sagnik26/macdoc
+brew install macdoc
 ```
+
+The formula lives in the tap repo [sagnik26/homebrew-macdoc](https://github.com/sagnik26/homebrew-macdoc). Update later with `brew upgrade macdoc`.
 
 **Or via script**
 

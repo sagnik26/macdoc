@@ -22,7 +22,7 @@ export const hero = {
     'Find out why your Mac is full and slow, and get the space back only after you say so.',
   caption: `Home folder: ${meta.homeTotal}. Sizes are minimum values.`,
   install: {
-    brew: 'brew install sagnik26/macdoc/macdoc',
+    brew: 'brew tap sagnik26/macdoc && brew install macdoc',
     curl: 'curl -fsSL https://raw.githubusercontent.com/sagnik26/macdoc/main/install.sh | sh',
     curlNote: 'Installs to ~/.local/bin, no sudo.',
     after: 'macdoc cleans only after you confirm in your Terminal.',
