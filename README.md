@@ -88,6 +88,34 @@ Get macdoc only from Homebrew, this repository, or its [GitHub releases](https:/
 
 </details>
 
+### Uninstall
+
+**1. Before you remove macdoc (optional)**
+
+```bash
+macdoc config mcp-write off   # only if you turned on MCP cleanup
+macdoc quarantine list        # items that macdoc still holds; restore one with: macdoc quarantine restore <Q-id>
+```
+
+If you added macdoc to Claude, remove it: run `claude mcp remove macdoc`, or delete its entry in `claude_desktop_config.json`.
+
+**2. Remove macdoc**
+
+| Installed with | Run |
+|---|---|
+| Homebrew | `brew uninstall macdoc && brew untap sagnik26/macdoc` |
+| The script | `rm -f ~/.local/bin/macdoc ~/.local/bin/macdoc-ask` (or `$MACDOC_PREFIX/bin`) |
+| Source | `make uninstall` in the repository |
+
+**3. Remove the data of macdoc (optional)**
+
+The uninstall keeps the macdoc folder: scans, the audit log, settings and the quarantine. To remove it, do step 1 first. Then run:
+
+```bash
+rm -rf ~/Library/Application\ Support/macdoc
+rm -f ~/.zfunc/_macdoc   # only if you added shell completion
+```
+
 ### Run
 
 ```bash
@@ -206,55 +234,6 @@ The settings are in `~/Library/Application Support/macdoc/config.json`. Time lim
 | `vitals` | Gives a score from 0 to 100 and the reasons. It never stops a process | `--memory`, `--watch` | Live gauges |
 
 Each command accepts `--json`. The output shapes are in [`schema/`](schema). A section that macdoc cannot read is not shown. Unknown is never zero.
-
-<details>
-<summary><strong>Raycast and Alfred launchers</strong></summary>
-
-The launchers run only `macdoc vitals` and `macdoc vitals --memory`. They do not clean or delete.
-
-**Raycast**
-
-1. Open **Raycast Settings > Extensions > Script Commands**.
-2. Add the `launchers/raycast` folder of this repository as a script directory.
-3. Run **Reload Script Directories**.
-
-**Alfred**
-
-1. In a workflow, add a Keyword input (for example `macdoc`) with an argument.
-2. Connect a Run Script action: language `/bin/sh`, with argv, script `/path/to/launchers/alfred/macdoc.sh "$1"`.
-3. Connect a Large Type or Copy to Clipboard output.
-
-`status` or `vitals` runs `macdoc vitals`. `slow` or `memory` runs `macdoc vitals --memory`.
-
-</details>
-
-## Uninstall
-
-**1. Before you remove macdoc (optional)**
-
-```bash
-macdoc config mcp-write off   # only if you turned on MCP cleanup
-macdoc quarantine list        # items that macdoc still holds; restore one with: macdoc quarantine restore <Q-id>
-```
-
-If you added macdoc to Claude, remove it: run `claude mcp remove macdoc`, or delete its entry in `claude_desktop_config.json`.
-
-**2. Remove macdoc**
-
-| Installed with | Run |
-|---|---|
-| Homebrew | `brew uninstall macdoc && brew untap sagnik26/macdoc` |
-| The script | `rm -f ~/.local/bin/macdoc ~/.local/bin/macdoc-ask` (or `$MACDOC_PREFIX/bin`) |
-| Source | `make uninstall` in the repository |
-
-**3. Remove the data of macdoc (optional)**
-
-The uninstall keeps the macdoc folder: scans, the audit log, settings and the quarantine. To remove it, do step 1 first. Then run:
-
-```bash
-rm -rf ~/Library/Application\ Support/macdoc
-rm -f ~/.zfunc/_macdoc   # only if you added shell completion
-```
 
 ## Website
 
