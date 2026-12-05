@@ -50,6 +50,8 @@ A second status line shows the setting. A new `mcp` row opens the MCP page. The 
  ↑↓ move · enter open · q quit
 ```
 
+Later, the welcome menu was put in groups, and `mcp` sits on its own under **CONNECT**; the current layout is in [cli-ux.md §1a](../product/cli-ux.md).
+
 When MCP cleanup is on, the status line is amber: `● MCP cleanup: on. Claude can clean after you approve.`
 
 ### MCP page, MCP cleanup off

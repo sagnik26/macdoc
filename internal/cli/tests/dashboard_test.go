@@ -348,12 +348,13 @@ func TestTUIWelcomeScreen(t *testing.T) {
 	}
 
 	// First run: says a scan will happen. Nothing is written under the command
-	// box (the explanation of the highlighted command is gone).
+	// box: each explanation sits beside its command, inside the box.
 	m, _ = newIntroTUI(t, 70, 24, cli.IntroStatus{})
 	narrow := m.Screen()
 	mustContain(t, narrow, "◆ macdoc", "No scan yet")
-	for _, gone := range []string{"First run: scans your disk once", "Check your whole Mac"} {
-		if strings.Contains(narrow, gone) {
+	under := narrow[strings.LastIndex(narrow, "╯")+1:]
+	for _, gone := range []string{"First run", "Check your whole Mac"} {
+		if strings.Contains(under, gone) {
 			t.Errorf("nothing should be written under the command box, but the screen shows %q", gone)
 		}
 	}
@@ -376,10 +377,16 @@ func TestTUIWelcomeActions(t *testing.T) {
 		t.Errorf("scan with nothing to reuse should rescan: %v", *loads)
 	}
 
-	// Arrow up from "scan" wraps to "mcp", then "ask", then "vitals"; enter
-	// opens its page and esc returns to the welcome screen.
+	// The commands sit under their group headings. Arrow down from "scan"
+	// lands on "explore" (headings can't be chosen); arrow up wraps to
+	// "vitals", last under HEALTH; enter opens its page and esc returns to the
+	// welcome screen.
 	m, _ = newIntroTUI(t, 110, 45, cli.IntroStatus{})
-	m = step(t, m, keys("up", "up", "up", "enter")...)
+	mustContain(t, m.Screen(), "DIAGNOSE", "ACT", "ON-DEVICE AI", "CONNECT", "HEALTH")
+	if down := step(t, m, keys("down")...); !strings.Contains(down.Screen(), "▶ explore") {
+		t.Errorf("arrow down from scan should land on explore:\n%s", down.Screen())
+	}
+	m = step(t, m, keys("up", "enter")...)
 	mustContain(t, m.Screen(), "◆ macdoc", "Vitals")
 	if strings.Contains(m.Screen(), "1 Overview") {
 		t.Error("the vitals page has no tabs")
@@ -1808,5 +1815,47 @@ func TestTablesHaveTheBubblesReadmeLook(t *testing.T) {
 		if strings.Contains(out, gone) {
 			t.Errorf("tables should have no %q:\n%s", gone, out)
 		}
+	}
+}
+
+// On a short terminal the welcome menu drops the blank lines between its
+// groups, then its headings, so every command still shows and the screen
+// fits the window.
+func TestTUIWelcomeMenuFitsShortTerminals(t *testing.T) {
+	for _, h := range []int{20, 24, 30, 45} {
+		m, _ := newIntroTUI(t, 80, h, cli.IntroStatus{HasScan: true, Age: "1h ago"})
+		s := m.Screen()
+		if n := strings.Count(strings.TrimRight(s, "\n"), "\n") + 1; n > h {
+			t.Errorf("h=%d: %d lines:\n%s", h, n, s)
+		}
+		for _, c := range cli.SlashCommands {
+			if !strings.Contains(s, c.Name) {
+				t.Errorf("h=%d: %q is cut off:\n%s", h, c.Name, s)
+			}
+		}
+		if h == 45 && !strings.Contains(s, "CONNECT") {
+			t.Errorf("h=45 has room for the group headings:\n%s", s)
+		}
+	}
+}
+
+// The welcome menu's explanations show at half a laptop screen's width, cut
+// with "…" when they don't fit, and only a very narrow window drops them.
+func TestTUIWelcomeMenuExplainsAtHalfWidth(t *testing.T) {
+	for _, w := range []int{120, 90, 80, 70} {
+		m, _ := newIntroTUI(t, w, 45, cli.IntroStatus{HasScan: true, Age: "1h ago"})
+		s := m.Screen()
+		if !strings.Contains(s, "Live CPU") {
+			t.Errorf("w=%d: the explanations should show:\n%s", w, s)
+		}
+		for _, l := range strings.Split(s, "\n") {
+			if n := lipgloss.Width(l); n > w {
+				t.Errorf("w=%d: a %d-column line: %q", w, n, l)
+			}
+		}
+	}
+	m, _ := newIntroTUI(t, 50, 45, cli.IntroStatus{HasScan: true, Age: "1h ago"})
+	if s := m.Screen(); strings.Contains(s, "Live CPU") || !strings.Contains(s, "vitals") {
+		t.Errorf("w=50: names only:\n%s", s)
 	}
 }
