@@ -1,40 +1,40 @@
 
-                        ███╗   ███╗ █████╗  ██████╗██████╗  ██████╗  ██████╗
-                        ████╗ ████║██╔══██╗██╔════╝██╔══██╗██╔═══██╗██╔════╝
-                        ██╔████╔██║███████║██║     ██║  ██║██║   ██║██║     
-                        ██║╚██╔╝██║██╔══██║██║     ██║  ██║██║   ██║██║     
-                        ██║ ╚═╝ ██║██║  ██║╚██████╗██████╔╝╚██████╔╝╚██████╗
-                        ╚═╝     ╚═╝╚═╝  ╚═╝ ╚═════╝╚═════╝  ╚═════╝  ╚═════╝
+       ███╗   ███╗ █████╗  ██████╗██████╗  ██████╗  ██████╗
+       ████╗ ████║██╔══██╗██╔════╝██╔══██╗██╔═══██╗██╔════╝
+       ██╔████╔██║███████║██║     ██║  ██║██║   ██║██║     
+       ██║╚██╔╝██║██╔══██║██║     ██║  ██║██║   ██║██║     
+       ██║ ╚═╝ ██║██║  ██║╚██████╗██████╔╝╚██████╔╝╚██████╗
+       ╚═╝     ╚═╝╚═╝  ╚═╝ ╚═════╝╚═════╝  ╚═════╝  ╚═════╝
 
 
-                        Why is my Mac full and slow? macdoc explains it,
-                        and helps you get space back without surprises.
+       Why is my Mac full and slow? macdoc explains it,
+       and helps you get space back without surprises.
 
 
-                        ● Last scan 2h ago · 128 GB in 1,031,292 files
-                        ○ MCP cleanup: off. Claude can only read.
+       ● Last scan 2h ago · 128 GB in 1,031,292 files
+       ○ MCP cleanup: off. Claude can only read.
 
 
-                        ╭──────────────╮
-                        │              │
-                        │ DIAGNOSE     │
-                        │ ▶ scan       │
-                        │   vitals     │
-                        │              │
-                        │ BROWSE       │
-                        │   explore    │
-                        │              │
-                        │ ACT          │
-                        │   reclaim    │
-                        │   retire     │
-                        │              │
-                        │ ON-DEVICE AI │
-                        │   ask (Beta) │
-                        │              │
-                        │ CONNECT      │
-                        │   mcp        │
-                        │              │
-                        ╰──────────────╯
+       ╭───────────────────────────────────────────────────────────────────────────────────╮
+       │                                                                                   │
+       │ DIAGNOSE                                                                          │
+       │ ▶ scan        Check your whole Mac: health, where space went, ranked suggestions  │
+       │   vitals      Live CPU, memory, disk, network and battery                         │
+       │                                                                                   │
+       │ BROWSE                                                                            │
+       │   explore     Where the space is, as a folder tree you can open                   │
+       │                                                                                   │
+       │ ACT                                                                               │
+       │   reclaim     See what can be cleaned, pick items and remove them                 │
+       │   retire      Installed software and its data folders; delete what you don't need │
+       │                                                                                   │
+       │ ON-DEVICE AI                                                                      │
+       │   ask (Beta)  Ask in plain English why your Mac is full (on-device, read-only)    │
+       │                                                                                   │
+       │ CONNECT                                                                           │
+       │   mcp         Connect Claude. Turn MCP cleanup on or off.                         │
+       │                                                                                   │
+       ╰───────────────────────────────────────────────────────────────────────────────────╯
 
 
  enter run • ↑↓ choose • / commands • q quit

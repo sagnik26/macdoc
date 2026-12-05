@@ -34,7 +34,7 @@ Global flags: `--json`, `--quiet`. (`--no-color` and `--verbose` were dropped as
     - The last scan, from `engine.LastScan`, which only reads macdoc's own store.
     - A box listing every command in groups, each under a heading: **DIAGNOSE** (`scan`, `vitals`), **BROWSE** (`explore`, view only), **ACT** (`reclaim`, `retire`, the only ones that change the disk), **ON-DEVICE AI** (`ask`, Beta) and **CONNECT** (`mcp`). Each has a one-line explanation; `↑↓` choose (the headings can't be chosen) and `enter` runs the highlighted one. On a short terminal the groups lose the blank lines between them, then their headings, so every command still shows.
     - The promises. ("How it works" and "From the shell" were removed on 2026-11-16.)
-  - Under 104 columns, the menu drops its descriptions and shows only the selected one's.
+  - Each command's explanation shows whenever the window has room for it; when the window is a little narrow it is cut with "…", and under about 60 columns the menu shows the names only.
 - **Layout:**
   - Header: brand, machine, free space and scan age.
   - Tab row (the scan view only): Overview, Suggestions, Projects, Space (`1`–`4`). Every other command opens a page of its own with the brand, its title and no tabs, and works without the scan view.

@@ -348,12 +348,13 @@ func TestTUIWelcomeScreen(t *testing.T) {
 	}
 
 	// First run: says a scan will happen. Nothing is written under the command
-	// box (the explanation of the highlighted command is gone).
+	// box: each explanation sits beside its command, inside the box.
 	m, _ = newIntroTUI(t, 70, 24, cli.IntroStatus{})
 	narrow := m.Screen()
 	mustContain(t, narrow, "◆ macdoc", "No scan yet")
-	for _, gone := range []string{"First run: scans your disk once", "Check your whole Mac"} {
-		if strings.Contains(narrow, gone) {
+	under := narrow[strings.LastIndex(narrow, "╯")+1:]
+	for _, gone := range []string{"First run", "Check your whole Mac"} {
+		if strings.Contains(under, gone) {
 			t.Errorf("nothing should be written under the command box, but the screen shows %q", gone)
 		}
 	}
@@ -1834,5 +1835,26 @@ func TestTUIWelcomeMenuFitsShortTerminals(t *testing.T) {
 		if h == 45 && !strings.Contains(s, "CONNECT") {
 			t.Errorf("h=45 has room for the group headings:\n%s", s)
 		}
+	}
+}
+
+// The welcome menu's explanations show at half a laptop screen's width, cut
+// with "…" when they don't fit, and only a very narrow window drops them.
+func TestTUIWelcomeMenuExplainsAtHalfWidth(t *testing.T) {
+	for _, w := range []int{120, 90, 80, 70} {
+		m, _ := newIntroTUI(t, w, 45, cli.IntroStatus{HasScan: true, Age: "1h ago"})
+		s := m.Screen()
+		if !strings.Contains(s, "Live CPU") {
+			t.Errorf("w=%d: the explanations should show:\n%s", w, s)
+		}
+		for _, l := range strings.Split(s, "\n") {
+			if n := lipgloss.Width(l); n > w {
+				t.Errorf("w=%d: a %d-column line: %q", w, n, l)
+			}
+		}
+	}
+	m, _ := newIntroTUI(t, 50, 45, cli.IntroStatus{HasScan: true, Age: "1h ago"})
+	if s := m.Screen(); strings.Contains(s, "Live CPU") || !strings.Contains(s, "vitals") {
+		t.Errorf("w=50: names only:\n%s", s)
 	}
 }
