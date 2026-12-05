@@ -37,6 +37,7 @@ func loadIntroStatus(home string) IntroStatus {
 type introAction struct {
 	cmd, desc string
 	tag       string // shown beside the command name, such as "(Beta)"; empty for most
+	group     string // the heading the command sits under
 }
 
 // introLabelWidth is the width of the command column: the longest name and
@@ -54,20 +55,22 @@ func introLabelWidth(actions []introAction) int {
 }
 
 // introActions are the commands the welcome screen offers, each with what it
-// does in a few words. Enter runs the highlighted one.
+// does in a few words, in groups under a heading: what checks the Mac, what
+// only shows it, what changes the disk, the on-device AI, and connecting
+// Claude. Enter runs the highlighted one; the headings can't be chosen.
 func (m TuiModel) introActions() []introAction {
 	scan := "Check your whole Mac: health, where space went, ranked suggestions"
 	if !m.IntroStatus.HasScan {
 		scan = "First run: scans your disk once (1–2 min), then shows everything"
 	}
 	return []introAction{
-		{cmd: "scan", desc: scan},
-		{cmd: "reclaim", desc: "See what can be cleaned, pick items and remove them"},
-		{cmd: "retire", desc: "Installed software and its data folders; delete what you don't need"},
-		{cmd: "explore", desc: "Where the space is, as a folder tree you can open"},
-		{cmd: "vitals", desc: "Live CPU, memory, disk, network and battery"},
-		{cmd: "ask", desc: "Ask in plain English why your Mac is full (on-device, read-only)", tag: "(Beta)"},
-		{cmd: "mcp", desc: "Connect Claude. Turn MCP cleanup on or off."},
+		{cmd: "scan", desc: scan, group: "DIAGNOSE"},
+		{cmd: "vitals", desc: "Live CPU, memory, disk, network and battery", group: "DIAGNOSE"},
+		{cmd: "explore", desc: "Where the space is, as a folder tree you can open", group: "BROWSE"},
+		{cmd: "reclaim", desc: "See what can be cleaned, pick items and remove them", group: "ACT"},
+		{cmd: "retire", desc: "Installed software and its data folders; delete what you don't need", group: "ACT"},
+		{cmd: "ask", desc: "Ask in plain English why your Mac is full (on-device, read-only)", tag: "(Beta)", group: "ON-DEVICE AI"},
+		{cmd: "mcp", desc: "Connect Claude. Turn MCP cleanup on or off.", group: "CONNECT"},
 	}
 }
 
@@ -128,32 +131,18 @@ func (m TuiModel) introView() string {
 	}
 	blocks = append(blocks, status+"\n"+m.mcpStatusLine())
 
-	// Commands, each with a short explanation on wide screens; ↑↓ choose and
-	// Enter runs one. Nothing is written under the box.
-	var ab strings.Builder
-	items := m.introActions()
-	labelW := max(9, introLabelWidth(items))
-	for i, a := range items {
-		label := len(a.cmd)
-		tag := ""
-		if a.tag != "" {
-			tag = " " + t.muted.Render(a.tag)
-			label += 1 + len(a.tag)
-		}
-		gap := strings.Repeat(" ", labelW-label)
-		desc := ""
-		if !compact {
-			desc = "  " + a.desc
-		}
-		if i == m.introPick {
-			fmt.Fprintf(&ab, "%s %s%s%s%s\n", t.brand.Render("▶"), t.Title.Render(a.cmd), tag, gap, t.text.Render(desc))
-		} else {
-			fmt.Fprintf(&ab, "  %s%s%s%s\n", t.accent.Render(a.cmd), tag, gap, t.muted.Render(desc))
+	// Commands in groups, each under its heading; ↑↓ choose (the headings
+	// are skipped) and Enter runs one. Nothing is written under the box. On a
+	// short terminal the groups lose the blank lines between them, then
+	// their headings, so every command still shows.
+	layout := menuGrouped
+	for ; layout < menuFlat; layout++ {
+		all := append(append([]string{}, blocks...), m.introMenu(compact, layout))
+		if strings.Count(strings.Join(all, "\n\n"), "\n")+1 <= m.introHeight() {
+			break
 		}
 	}
-	rows := strings.Split(strings.TrimRight(ab.String(), "\n"), "\n")
-	actions := strings.TrimRight(t.Card(append(append([]string{""}, rows...), "")...), "\n")
-	blocks = append(blocks, actions)
+	blocks = append(blocks, m.introMenu(compact, layout))
 
 	// Center the Column of blocks horizontally.
 	// Airier when there is room: two blank lines between the blocks, not one.
@@ -168,6 +157,53 @@ func (m TuiModel) introView() string {
 	pad := strings.Repeat(" ", max(1, (m.w-width)/2))
 	top := max(0, (m.introHeight()-strings.Count(body, "\n")-1)/2)
 	return strings.Repeat("\n", top) + indentLines(body, pad)
+}
+
+// The welcome menu's layouts, from the roomiest to the most compact.
+const (
+	menuGrouped = iota // headings, a blank line between groups
+	menuTight          // headings, no blank lines
+	menuFlat           // no headings: the commands only
+)
+
+// introMenu is the welcome screen's box of commands, in the given layout,
+// each with a short explanation unless compact.
+func (m TuiModel) introMenu(compact bool, layout int) string {
+	t := m.t
+	items := m.introActions()
+	labelW := max(9, introLabelWidth(items))
+	var rows []string
+	if layout == menuGrouped {
+		rows = append(rows, "")
+	}
+	for i, a := range items {
+		if layout != menuFlat && (i == 0 || a.group != items[i-1].group) {
+			if i > 0 && layout == menuGrouped {
+				rows = append(rows, "")
+			}
+			rows = append(rows, t.muted.Bold(true).Render(a.group))
+		}
+		label := len(a.cmd)
+		tag := ""
+		if a.tag != "" {
+			tag = " " + t.muted.Render(a.tag)
+			label += 1 + len(a.tag)
+		}
+		gap := strings.Repeat(" ", labelW-label)
+		desc := ""
+		if !compact {
+			desc = "  " + a.desc
+		}
+		if i == m.introPick {
+			rows = append(rows, fmt.Sprintf("%s %s%s%s%s", t.brand.Render("▶"), t.Title.Render(a.cmd), tag, gap, t.text.Render(desc)))
+		} else {
+			rows = append(rows, fmt.Sprintf("  %s%s%s%s", t.accent.Render(a.cmd), tag, gap, t.muted.Render(desc)))
+		}
+	}
+	if layout == menuGrouped {
+		rows = append(rows, "")
+	}
+	return strings.TrimRight(t.Card(rows...), "\n")
 }
 
 // introHeight is the space above the footer on the welcome screen.

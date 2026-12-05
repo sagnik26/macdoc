@@ -1,9 +1,4 @@
 
-
-
-
-
-
                         ███╗   ███╗ █████╗  ██████╗██████╗  ██████╗  ██████╗
                         ████╗ ████║██╔══██╗██╔════╝██╔══██╗██╔═══██╗██╔════╝
                         ██╔████╔██║███████║██║     ██║  ██║██║   ██║██║     
@@ -22,19 +17,24 @@
 
                         ╭──────────────╮
                         │              │
+                        │ DIAGNOSE     │
                         │ ▶ scan       │
+                        │   vitals     │
+                        │              │
+                        │ BROWSE       │
+                        │   explore    │
+                        │              │
+                        │ ACT          │
                         │   reclaim    │
                         │   retire     │
-                        │   explore    │
-                        │   vitals     │
+                        │              │
+                        │ ON-DEVICE AI │
                         │   ask (Beta) │
+                        │              │
+                        │ CONNECT      │
                         │   mcp        │
                         │              │
                         ╰──────────────╯
-
-
-
-
 
 
  enter run • ↑↓ choose • / commands • q quit
