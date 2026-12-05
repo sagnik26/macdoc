@@ -2,7 +2,7 @@
 
 <div align="center">
   <h1>macdoc</h1>
-  <p><b>Find out why your Mac is full and slow, and get the space back only after you say so.</b></p>
+  <p><b>Find out why your Mac is full and slow. Get the space back only when you approve.</b></p>
   <a href="https://github.com/sagnik26/macdoc/stargazers"><img src="https://img.shields.io/github/stars/sagnik26/macdoc?style=flat-square" alt="Stars"></a>
   <a href="https://github.com/sagnik26/macdoc/releases"><img src="https://img.shields.io/github/v/release/sagnik26/macdoc?label=version&style=flat-square" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -13,23 +13,23 @@
   <p><a href="https://macdoc.space">macdoc.space</a> · <a href="#quick-start">Install</a> · <a href="#uninstall">Uninstall</a> · <a href="#use-it-with-claude">Use it with Claude</a> · <a href="#safety">Safety</a> · <a href="docs/README.md">Docs</a></p>
 </div>
 
-> macdoc makes no network calls of its own and sends no telemetry. It removes files only after you approve: at a real Terminal, or, if you turn on MCP cleanup, in a dialog Claude's app shows you for each cleanup. See [PRIVACY.md](PRIVACY.md).
+> macdoc does not send data over the network. It has no telemetry. It removes files only when you approve. You approve at a real Terminal, or in a dialog in the Claude app when MCP cleanup is on. See [PRIVACY.md](PRIVACY.md).
 
 ## What it does
 
-Run `macdoc` and pick a command from the home screen. The commands are grouped by what they do:
+Run `macdoc`. Select a command on the home screen. The commands are in groups:
 
 | Group | Command | What it does |
 |---|---|---|
-| **Diagnose** | `scan` | Checks the whole Mac: health, where the space went, ranked suggestions |
-| | `explore` | Shows where the space is, as a folder tree you can open. Read-only |
-| **Act** | `reclaim` | Lists what can be cleaned; you pick items and approve before anything goes |
-| | `retire` | Installed software and the data folders that belong to it; delete what you don't need |
-| **On-device AI** | `ask` (Beta) | Answers "why is my Mac full?" in plain English with Apple's on-device model. Nothing leaves the Mac |
-| **Connect** | `mcp` | Connects Claude, and turns MCP cleanup on or off |
-| **Health** | `vitals` | Live CPU, memory, disk, network and battery, with a health score |
+| **Diagnose** | `scan` | Checks the full Mac: health, where the space went, and ranked suggestions |
+| | `explore` | Shows where the space is, as a folder tree. It only reads |
+| **Act** | `reclaim` | Lists what you can clean. You select items and approve |
+| | `retire` | Lists installed software and its data folders. You delete what you do not use |
+| **On-device AI** | `ask` (Beta) | Tells you in plain English why your Mac is full. The data stays on your Mac |
+| **Connect** | `mcp` | Connects Claude. Turns MCP cleanup on or off |
+| **Health** | `vitals` | Shows live CPU, memory, disk, network and battery, with a health score |
 
-Every suggestion comes from a fixed recipe catalog, with an honest size (measured, tool-reported, estimated or unknown, never a fake zero) and what it costs to get back. Every change is in an audit log, `macdoc log`.
+Each suggestion comes from a fixed recipe. Each one shows its size and the cost to get it back. A size is measured, tool-reported, estimated or unknown. macdoc never shows unknown as zero. `macdoc log` shows each change.
 
 ## Quick start
 
@@ -43,7 +43,7 @@ brew trust sagnik26/macdoc
 brew install macdoc
 ```
 
-Newer Homebrew asks you to trust a third-party tap once; `brew trust` does that. The formula is in [sagnik26/homebrew-macdoc](https://github.com/sagnik26/homebrew-macdoc). Update with `brew upgrade macdoc`.
+Homebrew asks you to trust a third-party tap one time. `brew trust` does this. The formula is in [sagnik26/homebrew-macdoc](https://github.com/sagnik26/homebrew-macdoc). To update, run `brew upgrade macdoc`.
 
 **Script**
 
@@ -51,24 +51,24 @@ Newer Homebrew asks you to trust a third-party tap once; `brew trust` does that.
 curl -fsSL https://raw.githubusercontent.com/sagnik26/macdoc/main/install.sh | sh
 ```
 
-The script checks the download's sha256, installs to `~/.local/bin`, and never uses `sudo`.
+The script checks the sha256 of the download. It installs to `~/.local/bin`. It does not use `sudo`.
 
-**With an AI agent**
+**AI agent**
 
 > Install macdoc for me by reading https://raw.githubusercontent.com/sagnik26/macdoc/main/llms.txt
 
-Or give it the skill in [skills/macdoc/SKILL.md](skills/macdoc/SKILL.md). An agent may run the read-only commands. It must not pass `--yes`, drive `/reclaim`, or delete anything.
+You can also give your agent the skill in [skills/macdoc/SKILL.md](skills/macdoc/SKILL.md). An agent can run the read-only commands. An agent must not use `--yes`, operate `/reclaim`, or delete files.
 
 <details>
 <summary><strong>Other install options</strong></summary>
 
-`MACDOC_VERSION` selects a tag from the [releases page](https://github.com/sagnik26/macdoc/releases). `MACDOC_PREFIX` installs somewhere other than `~/.local`:
+`MACDOC_VERSION` selects a tag from the [releases page](https://github.com/sagnik26/macdoc/releases). `MACDOC_PREFIX` sets a different install folder:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/sagnik26/macdoc/main/install.sh | MACDOC_VERSION=v0.1.0 MACDOC_PREFIX="$HOME/.local" sh
 ```
 
-Building from source needs Go 1.27.4 or newer:
+To build from source, you need Go 1.27.4 or later:
 
 ```bash
 git clone https://github.com/sagnik26/macdoc.git && cd macdoc
@@ -82,20 +82,48 @@ mkdir -p ~/.zfunc && macdoc completion zsh > ~/.zfunc/_macdoc
 # then in ~/.zshrc, before compinit: fpath=(~/.zfunc $fpath)
 ```
 
-`bash` and `fish` work the same way. macdoc is not notarized yet: if macOS blocks a downloaded binary, run `xattr -d com.apple.quarantine ~/.local/bin/macdoc`.
+`bash` and `fish` work the same way. macdoc is not notarized. If macOS blocks the binary, run `xattr -d com.apple.quarantine ~/.local/bin/macdoc`.
 
-macdoc is only distributed through Homebrew, this repository, and its [GitHub releases](https://github.com/sagnik26/macdoc/releases).
+Get macdoc only from Homebrew, this repository, or its [GitHub releases](https://github.com/sagnik26/macdoc/releases).
 
 </details>
+
+### Uninstall
+
+**1. Before you remove macdoc (optional)**
+
+```bash
+macdoc config mcp-write off   # only if you turned on MCP cleanup
+macdoc quarantine list        # items that macdoc still holds; restore one with: macdoc quarantine restore <Q-id>
+```
+
+If you added macdoc to Claude, remove it: run `claude mcp remove macdoc`, or delete its entry in `claude_desktop_config.json`.
+
+**2. Remove macdoc**
+
+| Installed with | Run |
+|---|---|
+| Homebrew | `brew uninstall macdoc && brew untap sagnik26/macdoc` |
+| The script | `rm -f ~/.local/bin/macdoc ~/.local/bin/macdoc-ask` (or `$MACDOC_PREFIX/bin`) |
+| Source | `make uninstall` in the repository |
+
+**3. Remove the data of macdoc (optional)**
+
+The uninstall keeps the macdoc folder: scans, the audit log, settings and the quarantine. To remove it, do step 1 first. Then run:
+
+```bash
+rm -rf ~/Library/Application\ Support/macdoc
+rm -f ~/.zfunc/_macdoc   # only if you added shell completion
+```
 
 ### Run
 
 ```bash
 macdoc                           # The home screen in a terminal; a summary when piped
-macdoc scan                      # Read the disk again, then the full report
+macdoc scan                      # Read the disk again, then show the full report
 macdoc explore                   # Where the space is, from the last scan
-macdoc reclaim                   # What can be cleaned. At a Terminal, tick risk types, then Enter on Clean
-macdoc retire                    # Installed software and the data that belongs to it (lists only)
+macdoc reclaim                   # What you can clean. At a Terminal, select risk types, then press Enter on Clean
+macdoc retire                    # Installed software and its data (lists only)
 macdoc ask "why is my Mac full"  # Plain-English answer from the on-device model (macOS 26+, Apple Intelligence)
 macdoc vitals                    # Live CPU, memory, disk, network, battery, and a health score
 macdoc --help                    # Also lists log, quarantine, config, mcp, completion, version
@@ -104,199 +132,112 @@ macdoc --help                    # Also lists log, quarantine, config, mcp, comp
 ### Look before you clean
 
 ```bash
-macdoc reclaim --dry-run         # List suggestions. Changes nothing, even at a Terminal
-macdoc explore --growth          # What grew since an earlier scan
-macdoc explore --projects        # Idle projects and rebuildable build folders
-macdoc vitals --memory           # Is memory what is slowing the Mac down?
-macdoc log                       # What macdoc has already changed
+macdoc reclaim --dry-run         # List suggestions. Change nothing
+macdoc explore --growth          # What got larger since an earlier scan
+macdoc explore --projects        # Idle projects and build folders you can rebuild
+macdoc vitals --memory           # Is memory the cause of a slow Mac?
+macdoc log                       # What macdoc changed
 ```
 
-Flags, examples, configuration and the launchers are in [docs/product/commands.md](docs/product/commands.md).
+All flags, examples and settings are in [docs/product/commands.md](docs/product/commands.md).
 
 ## Use it with Claude
 
-`macdoc mcp` is a local MCP server. Claude can read your scan and suggest what to clean.
+`macdoc mcp` is a local MCP server. Claude reads your scan and suggests what to clean.
 
 ```bash
 claude mcp add macdoc -- macdoc mcp      # Claude Code
 ```
 
-For Claude Desktop, add macdoc to `claude_desktop_config.json` under `"mcpServers"`, with the full path `which macdoc` prints, then restart the app:
+For Claude Desktop, do these steps:
 
-```json
-{ "mcpServers": { "macdoc": { "command": "/opt/homebrew/bin/macdoc", "args": ["mcp"] } } }
-```
+1. Run `which macdoc` to get the full path.
+2. Add macdoc under `"mcpServers"` in `claude_desktop_config.json`:
 
-Ask in plain words, and Claude picks the tool:
+   ```json
+   { "mcpServers": { "macdoc": { "command": "/opt/homebrew/bin/macdoc", "args": ["mcp"] } } }
+   ```
 
-| Tool | What it reads | Try asking |
+3. Restart Claude Desktop.
+
+Ask in plain words. Claude selects the tool:
+
+| Tool | What it reads | Example question |
 |---|---|---|
 | `get_system_overview` | Hardware, disk, memory, swap and top findings | "How is my Mac doing?" |
-| `get_storage_breakdown` | Space by category and risk, and "System Data" decoded | "What is System Data on my Mac?" |
+| `get_storage_breakdown` | Space by category and risk, and what "System Data" is | "What is System Data on my Mac?" |
 | `list_opportunities` | Suggestions, safest first | "What can I safely clean?" |
 | `explain_opportunity` | One suggestion: what it is, the risk, how it comes back | "Explain the Go build cache item." |
-| `list_projects` | Projects with build folders, idle days and git state | "Which old projects take the most space?" |
-| `get_growth_history` | What grew since an older scan | "What grew this month?" |
-| `diagnose_slowness` | Whether memory is slowing the Mac | "Why is my Mac slow?" |
+| `list_projects` | Projects with build folders, idle days and git state | "Which old projects use the most space?" |
+| `get_growth_history` | What got larger since an older scan | "What grew this month?" |
+| `diagnose_slowness` | If memory makes the Mac slow | "Why is my Mac slow?" |
 | `get_audit_log` | What macdoc changed and restored | "What did macdoc change last week?" |
-| `refresh_scan` | Starts a new read-only scan | "Scan my disk again." |
+| `refresh_scan` | Starts a new scan. It only reads | "Scan my disk again." |
 
-**MCP cleanup** (off by default) lets Claude clean too. Turn it on in the home screen's `mcp` page, or at a Terminal:
+### MCP cleanup
+
+MCP cleanup is off by default. When it is on, Claude can also clean. Turn it on in the `mcp` page of the home screen, or at a Terminal:
 
 ```bash
 macdoc config mcp-write on    # asks y/N; needs a real Terminal
-macdoc config mcp-write off   # Claude can only read again
+macdoc config mcp-write off   # Claude can only read
 ```
 
-While it is on, Claude gets one more tool, `clean_opportunities`. It cleans **SAFE and CAUTION items only**, by ID, and only after you approve a dialog that lists each item with its size and marks the commands you can't undo. It can't clean RISKY items, apps, system locations, `.DS_Store` files or advice-only items; for those, Claude tells you to use `macdoc reclaim` or `macdoc retire`. The setting is shown on the home screen, takes effect within about two seconds, and no MCP tool can change it ([ADR 0025](docs/decisions/0025-mcp-cleans-after-the-person-approves.md)).
+When MCP cleanup is on, Claude gets the `clean_opportunities` tool:
 
-A scan started from Claude has the Claude app's file permissions and may see less; for the full picture, run `macdoc scan` in Terminal. Restart Claude after you upgrade macdoc.
+- It cleans SAFE and CAUTION items only, by ID.
+- Before it cleans, macdoc shows you a dialog. The dialog lists each item, its size, and the commands you cannot undo. You approve or cancel.
+- It does not clean RISKY items, apps, system locations, `.DS_Store` files or advice-only items. For these, use `macdoc reclaim` or `macdoc retire`.
+- No MCP tool can change the setting. A change applies in about two seconds ([ADR 0025](docs/decisions/0025-mcp-cleans-after-the-person-approves.md)).
+
+A scan from Claude has the file permissions of the Claude app. It can see less than a scan from Terminal. For a full result, run `macdoc scan` in Terminal. After you upgrade macdoc, restart Claude.
 
 ## Safety
 
-macdoc can remove files. It checks every path, refuses protected places, and asks before it removes anything.
+| Rule | What it means |
+|---|---|
+| You approve each removal | At a real Terminal, or in the macdoc dialog when MCP cleanup is on |
+| Read-only commands | `scan`, `explore`, `vitals`, printed `retire`, and `reclaim` when piped or with `--dry-run` |
+| IDs, not paths | Each cleanup takes suggestion IDs. No command accepts a path to remove |
+| Fixed recipes | Each action has a fixed command list. No shell, no `docker system prune`, no `--volumes` |
+| Check before each action | macdoc checks each item again just before it acts. It skips an item that changed |
+| Protected paths | macdoc never touches system folders, `~/Documents`, `~/Desktop`, iCloud, Mail, Keychains, `.ssh`, `.git`, `.env*` or databases |
+| RISKY items | Each one needs its own approval and its ID typed |
+| `--yes` | Only `reclaim --tier safe\|caution --yes`. Quarantine moves only. A bare `--yes` is refused |
+| Admin steps | Only through the macOS password prompt, one approval each. Never from Claude |
+| Audit log | `macdoc log` shows each change |
 
-- `scan`, `explore` and `vitals` only read. Printed `retire` only lists. `reclaim` only lists unless you are at a real Terminal and confirm, or you pass `--tier safe` or `--tier caution` with `--yes`
-- Cleanups take suggestion IDs, never paths. `--yes` exists only as `reclaim --tier safe|caution --yes`, and it moves SAFE and CAUTION quarantine items with no prompt. A bare `--yes` is refused
-- In the dashboard, `/reclaim` lists what its own scan found and removes nothing by itself. You pick items and confirm; each RISKY item needs its ID typed ([ADR 0018](docs/decisions/0018-reclaim-lists-and-asks.md))
-- Claude cleans only with MCP cleanup on, only SAFE and CAUTION items, and only after you approve macdoc's dialog. No dialog, no cleanup ([ADR 0025](docs/decisions/0025-mcp-cleans-after-the-person-approves.md))
-- Every action comes from a fixed recipe with an exact command list: no shell, no `docker system prune`, no `--volumes`. Retire in the dashboard is the one built-in exception, and it still goes through the same checks ([ADR 0017](docs/decisions/0017-retire-deletes-by-program.md))
-- Each item is checked again immediately before it is touched. Anything that changed is skipped and recorded
-- Folders are moved into a private quarantine and deleted at once through the same checks, so a crash never leaves half a folder. Only an entry whose delete was refused stays, and `macdoc quarantine restore` can put it back
-- System folders, `~/Documents`, `~/Desktop`, iCloud, Mail, Keychains, `.ssh`, `.git`, `.env*` and database files are never touched. The one exception is an app bundle directly in `/Applications`, and that has its own confirmation
-- Administrator steps run only through the system password prompt, from the system-cleanup list, each with its own confirmation, and never from Claude
-- Every change is in `macdoc log`
-
-The boundaries and the tests that guard them are in [SECURITY.md](SECURITY.md), [docs/safety/safety-model.md](docs/safety/safety-model.md) and [docs/safety/threat-model.md](docs/safety/threat-model.md).
+The full rules and their tests: [SECURITY.md](SECURITY.md), [safety model](docs/safety/safety-model.md), [threat model](docs/safety/threat-model.md).
 
 ## Configuration
 
-macdoc runs without a config file. `macdoc config` shows the settings. They only make macdoc stricter or change timings, with one exception: MCP cleanup, which only you can turn on.
+macdoc does not need a config file. `macdoc config` shows the settings. A setting can only make macdoc stricter or change a time limit. MCP cleanup is the one exception, and only you can turn it on.
 
-- `macdoc config protect ~/work/client` never suggests or removes anything in that folder
-- `macdoc config set plan_minutes 60` keeps an internal plan valid longer (default 30)
-- `macdoc config hide <id>` stops listing a kind of suggestion; `macdoc config unhide <recipe id>` brings it back. In the dashboard, `x` on a suggestion does the same
-- `macdoc config mcp-write on|off` turns MCP cleanup on or off (see [Use it with Claude](#use-it-with-claude))
+| Command | What it does |
+|---|---|
+| `macdoc config protect ~/work/client` | macdoc never suggests or removes items in that folder |
+| `macdoc config set plan_minutes 60` | A plan stays valid for 60 minutes (default 30) |
+| `macdoc config hide <id>` | Stops a type of suggestion. `unhide <recipe id>` shows it again. In the dashboard, press `x` |
+| `macdoc config mcp-write on\|off` | Turns MCP cleanup on or off |
 
-Settings live in `~/Library/Application Support/macdoc/config.json`. Timeouts and Full Disk Access are in [docs/product/commands.md](docs/product/commands.md#configuration).
-
-```bash
-MACDOC_TIMEOUT=30 macdoc scan
-```
+The settings are in `~/Library/Application Support/macdoc/config.json`. Time limits and Full Disk Access are in [docs/product/commands.md](docs/product/commands.md#configuration).
 
 ## Commands in detail
 
-### Scan
+| Command | What it does | Useful flags | In the dashboard |
+|---|---|---|---|
+| `scan` | Reads the disk again, then shows the full report. Give your terminal Full Disk Access for a full result | `--foreground`, `--workers N` (1–16) | `scan` |
+| `explore` | Reads the last scan. A folder argument only sets where to look | `--growth`, `--projects` | A folder tree: `→` opens, `←` closes |
+| `reclaim` | Lists items by risk, with size and restore cost. At a Terminal, you select risk types and approve. It never lists an app bundle | `--dry-run`, `--tier safe\|caution --yes` | `space` selects, `a` selects all SAFE and CAUTION, `Enter` removes after a confirmation |
+| `retire` | Lists each program and its data folders. The printed command does not delete | `--json` | `Enter` on a program, then Delete or Cancel |
+| `ask` (Beta) | Answers from macdoc's findings with Apple's on-device model (macOS 26+, Apple Intelligence). It never cleans. Exit code 3: the model is not available | | A chat. It keeps your last questions in memory only |
+| `vitals` | Gives a score from 0 to 100 and the reasons. It never stops a process | `--memory`, `--watch` | Live gauges |
 
-`macdoc scan` always reads the disk again, then prints the full report. `--foreground` scans at normal priority. `--workers N` sets how many directory readers run (1 to 16). For a complete result, give your terminal Full Disk Access. Without it, macdoc says how much it could not see.
-
-### Explore
-
-`macdoc explore` reads the latest scan. It does not rescan, and a folder argument is only where to look, never a cleanup target. `--growth` shows what grew. `--projects` lists idle projects and rebuildable build folders such as `node_modules` and DerivedData. Projects in protected folders are listed and never touched.
-
-In the dashboard, the same scan opens as a folder tree: `→` or Enter opens a folder, `←` closes it, Backspace goes up, Esc closes the page.
-
-### Reclaim
-
-`macdoc reclaim` lists what a recipe can remove, by risk, with the size and the restore cost. At a real Terminal it then asks which risk types to clean. SAFE starts ticked. RISKY is cleaned only when you name it, and then each RISKY item asks y/N on its own and the plan's code is typed. Piped, with `--json`, `--quiet` or `--dry-run`, it only lists. It never lists an installed app's bundle; that is Retire.
-
-```text
-$ macdoc reclaim
-
- Free & safe ─────────────────────────────────────────────────── 25.2 GB
-  O-ab12cd   14.2 GB  Xcode DerivedData · MyApp                     rebuilds on next build
-  O-k3m9pq  ~11.0 GB  Docker build cache                            rebuilds on next build
-
- Needs care ─────────────────────────────────────────── 8.4 GB + unknown
-  O-z4n1ty    8.4 GB  Android system image API 29                   re-download ~1.2 GB
-
- macdoc reclaim (cleans what you choose, after you confirm) · nothing has been changed
-```
-
-`--tier safe|caution --yes` cleans that tier with no prompt: quarantine moves only, never RISKY, never a command, never a password. In the dashboard, `/reclaim` asks instead: `space` ticks a row, the top row (or `a`) ticks every SAFE and CAUTION item, `Enter` removes the ticked items (or the highlighted one) after a confirmation, and `esc` stops a running removal.
-
-### Retire
-
-`macdoc retire` lists each program and the data folders that belong to it. The printed command does not delete.
-
-In the dashboard, Enter on a program lists its app bundle and data folders and waits for Enter (delete) or Esc (cancel). An app macOS won't let macdoc move is skipped and logged. Universal apps that still carry an Intel slice are reported in `retire --json` as advice only ([ADR 0010](docs/decisions/0010-slimming-universal-apps.md)).
-
-### Ask (Beta)
-
-`macdoc ask "<question>"` answers questions about the disk and memory in plain English, with Apple's on-device model (macOS 26 or later, Apple Intelligence on). It answers only from macdoc's own findings, points at suggestions by ID, never cleans anything, and scans first when the last scan is over 12 hours old. In the dashboard, `/ask` opens a chat that remembers your last few questions, in memory only. Without the model it says why and exits with code 3. Details: [docs/product/commands.md](docs/product/commands.md#ask).
-
-### Vitals
-
-`macdoc vitals` is read-only. It scores the Mac from 0 to 100 and says why the score is lower. A section it could not read is left out, never shown as zero. It lists zombie parents and busy processes and never ends one. `--memory` answers whether memory is what is slowing the Mac. `--watch` repeats the reading.
-
-<details>
-<summary><strong>JSON output</strong></summary>
-
-Every command supports `--json`. The shapes are frozen in [`schema/`](schema).
-
-- `macdoc vitals --json` is one status snapshot
-- `macdoc vitals --watch --interval 2s --json` is newline-delimited JSON
-- `macdoc explore --json` reports `complete`, `partial` or `unavailable`
-- `macdoc log --json` includes a `run` ID shared by everything one command did
-
-A section that could not be read is omitted. Unknown is never zero.
-
-</details>
-
-<details>
-<summary><strong>Raycast and Alfred launchers</strong></summary>
-
-The launchers only run `macdoc vitals` and `macdoc vitals --memory`. They never clean or delete.
-
-**Raycast**
-
-1. Open **Raycast Settings > Extensions > Script Commands**.
-2. Add the repository's `launchers/raycast` folder as a script directory.
-3. Run **Reload Script Directories** in Raycast.
-
-The scripts are titled `macdoc vitals` and `macdoc vitals memory`.
-
-**Alfred**
-
-1. In an Alfred workflow, add a Keyword input (for example `macdoc`) with an argument.
-2. Connect a Run Script action: language `/bin/sh`, with argv, script `/path/to/launchers/alfred/macdoc.sh "$1"`.
-3. Connect a Large Type or Copy to Clipboard output.
-
-`status` or `vitals` runs `macdoc vitals`. `slow` or `memory` runs `macdoc vitals --memory`.
-
-</details>
-
-## Uninstall
-
-**1. Before you remove it (optional)**
-
-```bash
-macdoc config mcp-write off   # only if you turned on MCP cleanup
-macdoc quarantine list        # anything still held; put one back with: macdoc quarantine restore <Q-id>
-```
-
-If you added macdoc to Claude, remove it there too: `claude mcp remove macdoc`, or delete its entry from `claude_desktop_config.json`.
-
-**2. Remove macdoc**
-
-| Installed with | Run |
-|---|---|
-| Homebrew | `brew uninstall macdoc && brew untap sagnik26/macdoc` |
-| The script | `rm -f ~/.local/bin/macdoc ~/.local/bin/macdoc-ask` (or `$MACDOC_PREFIX/bin` if you set it) |
-| Source | `make uninstall` in the repository |
-
-**3. Remove macdoc's data (optional)**
-
-Uninstalling leaves macdoc's own folder in place: scans, the audit log, settings and the quarantine. To remove it too, after step 1:
-
-```bash
-rm -rf ~/Library/Application\ Support/macdoc
-rm -f ~/.zfunc/_macdoc   # only if you added shell completion
-```
+Each command accepts `--json`. The output shapes are in [`schema/`](schema). A section that macdoc cannot read is not shown. Unknown is never zero.
 
 ## Website
 
-The project site, https://macdoc.space, lives in [`sitemap/`](sitemap/). It is one static page, laid out as a sample macdoc checkup report, plus a plain-text copy at `/index.txt`. It is built with Astro and Tailwind, is separate from the Go code, and `make check` does not build it.
+The site, https://macdoc.space, is in [`sitemap/`](sitemap/). It is one static page in the form of a macdoc checkup report. A plain-text copy is at `/index.txt`. It uses Astro and Tailwind. It is separate from the Go code. `make check` does not build it.
 
 ```sh
 cd sitemap
@@ -305,15 +246,15 @@ npm run dev      # http://localhost:4321
 npm run build    # static output in sitemap/dist/
 ```
 
-The page copy and the sample report are in `sitemap/src/content/`, the design rules in [sitemap/DESIGN.md](sitemap/DESIGN.md), and setup notes in [sitemap/README.md](sitemap/README.md). A push to `main` that changes `sitemap/` publishes the site to GitHub Pages (`.github/workflows/site.yml`).
+The text and the sample report are in `sitemap/src/content/`. The design rules are in [sitemap/DESIGN.md](sitemap/DESIGN.md). A push to `main` that changes `sitemap/` publishes the site to GitHub Pages.
 
 ## Contributing and support
 
-- Rules for people are in [CONTRIBUTING.md](CONTRIBUTING.md). AI coding agents should read [AGENTS.md](AGENTS.md) first, because macdoc deletes files on people's Macs
-- All documentation is indexed in [docs/README.md](docs/README.md): the product docs, the [architecture](docs/architecture/architecture.md) and its data flows, the safety model, the decision records and the release guide
-- Open an [issue](https://github.com/sagnik26/macdoc/issues) for anything that looks wrong or unsafe. For a security problem, follow [SECURITY.md](SECURITY.md) instead
-- If macdoc helped you, give it a star and [share it](https://github.com/sagnik26/macdoc). Thanks to all the [contributors](https://github.com/sagnik26/macdoc/graphs/contributors)
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) before you contribute. AI coding agents must read [AGENTS.md](AGENTS.md) first, because macdoc deletes files.
+- All documents are in [docs/README.md](docs/README.md): product, [architecture](docs/architecture/architecture.md), safety, decisions and releases.
+- Open an [issue](https://github.com/sagnik26/macdoc/issues) for a problem. For a security problem, follow [SECURITY.md](SECURITY.md).
+- If macdoc helps you, give it a star.
 
 ## License
 
-macdoc is open source under the MIT license; see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
