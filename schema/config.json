@@ -20,6 +20,9 @@
             "null"
           ]
         },
+        "mcp_write": {
+          "type": "boolean"
+        },
         "notes": {
           "items": {
             "type": "string"
@@ -63,6 +66,7 @@
       "required": [
         "built_in_protected",
         "excluded_recipes",
+        "mcp_write",
         "path",
         "protect",
         "settings",

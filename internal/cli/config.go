@@ -24,14 +24,18 @@ type ConfigView struct {
 	// Excluded are recipe IDs you turned off; Notes explain ignored entries.
 	Excluded []string `json:"excluded_recipes"`
 	Notes    []string `json:"notes,omitempty"`
+	// MCPWrite is MCP cleanup (ADR 0025).
+	MCPWrite bool `json:"mcp_write"`
 }
 
 func newConfigCmd(g *GlobalFlags) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "config",
 		Short: "Show or change macdoc's settings and your protected folders",
-		Long: `macdoc config shows the settings. Settings can only make macdoc stricter
-(more protected folders) or change timings within fixed limits.
+		Long: `macdoc config shows the settings. Settings make macdoc stricter (more
+protected folders) or change timings within fixed limits. The one exception is
+MCP cleanup (mcp-write): when it is on, Claude can clean SAFE and CAUTION items
+after you approve each cleanup.
 
   macdoc config                         show everything
   macdoc config set <setting> <number>  change a setting (0 restores the default)
@@ -39,6 +43,7 @@ func newConfigCmd(g *GlobalFlags) *cobra.Command {
   macdoc config unprotect <folder>      undo a protect (built-in ones stay)
   macdoc config hide <id>               never list this suggestion again (an O-id from the list, or a recipe id like user.trash)
   macdoc config unhide <recipe id>      show it again
+  macdoc config mcp-write [on|off]      show, or turn on or off, MCP cleanup
   macdoc config path                    where the settings file is`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -51,7 +56,7 @@ func newConfigCmd(g *GlobalFlags) *cobra.Command {
 				return err
 			}
 			v := ConfigView{Path: config.Path(home), Settings: map[string]int{}, Protect: append([]string{}, c.Protect...),
-				BuiltIn: safety.HomeProtected(), System: safety.SystemRoots(), Excluded: append([]string{}, c.ExcludedRecipes...)}
+				BuiltIn: safety.HomeProtected(), System: safety.SystemRoots(), Excluded: append([]string{}, c.ExcludedRecipes...), MCPWrite: c.MCPWrite}
 			v.Notes = excludeNotes(c)
 			for _, s := range config.Settings {
 				v.Settings[s.Key] = c.Effective(s.Key)
@@ -167,7 +172,7 @@ func newConfigCmd(g *GlobalFlags) *cobra.Command {
 			return err
 		},
 	}
-	cmd.AddCommand(set, protect, unprotect, hide, unhide, path)
+	cmd.AddCommand(set, protect, unprotect, hide, unhide, path, newMCPWriteCmd())
 	return cmd
 }
 
@@ -217,6 +222,9 @@ func renderConfig(w io.Writer, c config.Config, v ConfigView) error {
 		fmt.Fprintf(&b, "  %s %s  %s\n", t.accent.Render(fmt.Sprintf("%-24s", s.Key)), t.size.Render(fmt.Sprintf("%4s", val)),
 			t.muted.Render(s.Help+" ("+note+")"))
 	}
+
+	fmt.Fprintf(&b, "\n%s\n", t.heading("MCP cleanup (macdoc config mcp-write on|off)"))
+	fmt.Fprintf(&b, "  %s\n", t.muted.Render(MCPCleanupState(v.MCPWrite)))
 
 	fmt.Fprintf(&b, "\n%s\n", t.heading("Your protected folders"))
 	if len(v.Protect) == 0 {

@@ -21,14 +21,17 @@ type IntroStatus struct {
 	Age     string // "2h ago"
 	Bytes   int64
 	Files   int64
+	// MCPWrite is MCP cleanup (ADR 0025), read from the settings file.
+	MCPWrite bool
 }
 
 func loadIntroStatus(home string) IntroStatus {
+	mcpWrite := loadMCPWrite(home)
 	info, age, err := engine.LastScan(home, time.Now())
 	if err != nil {
-		return IntroStatus{}
+		return IntroStatus{MCPWrite: mcpWrite}
 	}
-	return IntroStatus{HasScan: true, Age: age, Bytes: info.TotalBytes, Files: info.TotalFiles}
+	return IntroStatus{HasScan: true, Age: age, Bytes: info.TotalBytes, Files: info.TotalFiles, MCPWrite: mcpWrite}
 }
 
 type introAction struct {
@@ -64,6 +67,7 @@ func (m TuiModel) introActions() []introAction {
 		{cmd: "explore", desc: "Where the space is, as a folder tree you can open"},
 		{cmd: "vitals", desc: "Live CPU, memory, disk, network and battery"},
 		{cmd: "ask", desc: "Ask in plain English why your Mac is full (on-device, read-only)", tag: "(Beta)"},
+		{cmd: "mcp", desc: "Connect Claude. Turn MCP cleanup on or off."},
 	}
 }
 
@@ -122,7 +126,7 @@ func (m TuiModel) introView() string {
 		status = t.Ok.Render("● ") + t.muted.Render(fmt.Sprintf("Last scan %s · %s in %s files", st.Age,
 			engine.DecimalBytes(st.Bytes), groupDigits(st.Files)))
 	}
-	blocks = append(blocks, status)
+	blocks = append(blocks, status+"\n"+m.mcpStatusLine())
 
 	// Commands, each with a short explanation on wide screens; ↑↓ choose and
 	// Enter runs one. Nothing is written under the box.

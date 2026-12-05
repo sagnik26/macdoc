@@ -1,6 +1,6 @@
 # 0015: No `refresh`, no `apply` or `/plan`, and no MCP plan tools: macdoc cleans after asking, or only suggests
 
-**Status:** Accepted (owner decision, 2026-11-24). Implemented. It removed `refresh` and `apply` from the command set of [ADR 0012](0012-five-commands.md) and retired the earlier record on privileged maintenance steps (0009, since removed; its `sudo` rules live in [ADR 0014](0014-reclaim-system-cleanup.md)). Amended by [ADR 0018](0018-reclaim-lists-and-asks.md): the dashboard's `/reclaim` asks before it removes. **Recorded in:** `internal/cli`, `internal/mcp`, `internal/recipes/catalog`, `internal/executor/privileged.go`, `AGENTS.md`, `docs/safety/safety-model.md`.
+**Status:** Accepted (owner decision, 2026-11-24). Implemented. It removed `refresh` and `apply` from the command set of [ADR 0012](0012-five-commands.md) and retired the earlier record on privileged maintenance steps (0009, since removed; its `sudo` rules live in [ADR 0014](0014-reclaim-system-cleanup.md)). Amended by [ADR 0018](0018-reclaim-lists-and-asks.md): the dashboard's `/reclaim` asks before it removes. §3 amended by [ADR 0025](0025-mcp-cleans-after-the-person-approves.md): while the person has MCP cleanup on, `clean_opportunities` cleans SAFE and CAUTION items after the person approves a dialog. **Recorded in:** `internal/cli`, `internal/mcp`, `internal/recipes/catalog`, `internal/executor/privileged.go`, `AGENTS.md`, `docs/safety/safety-model.md`.
 
 ## Context
 

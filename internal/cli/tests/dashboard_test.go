@@ -207,8 +207,6 @@ func TestTUISlashCommands(t *testing.T) {
 
 	m = step(t, m, keys("esc", "/", "json", "enter")...)
 	mustContain(t, m.Screen(), "Unknown command /json")
-	m = step(t, m, keys("esc", "/", "mcp", "enter")...)
-	mustContain(t, m.Screen(), "Unknown command /mcp")
 	m = step(t, m, keys("/", "bogus", "enter")...)
 	mustContain(t, m.Screen(), "Unknown command /bogus")
 
@@ -378,10 +376,10 @@ func TestTUIWelcomeActions(t *testing.T) {
 		t.Errorf("scan with nothing to reuse should rescan: %v", *loads)
 	}
 
-	// Arrow up from "scan" wraps to "ask", and once more to "vitals"; enter
+	// Arrow up from "scan" wraps to "mcp", then "ask", then "vitals"; enter
 	// opens its page and esc returns to the welcome screen.
 	m, _ = newIntroTUI(t, 110, 45, cli.IntroStatus{})
-	m = step(t, m, keys("up", "up", "enter")...)
+	m = step(t, m, keys("up", "up", "up", "enter")...)
 	mustContain(t, m.Screen(), "◆ macdoc", "Vitals")
 	if strings.Contains(m.Screen(), "1 Overview") {
 		t.Error("the vitals page has no tabs")

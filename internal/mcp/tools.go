@@ -153,7 +153,7 @@ func (s *Server) opportunities(ctx context.Context, _ *sdk.CallToolRequest, in o
 	if err != nil {
 		return toolError(err)
 	}
-	ops := []model.Opportunity{}
+	ops := []listedOpportunity{}
 	matched := 0
 	for _, op := range res.Opportunities {
 		switch {
@@ -165,11 +165,25 @@ func (s *Server) opportunities(ctx context.Context, _ *sdk.CallToolRequest, in o
 		}
 		matched++
 		if len(ops) < limit {
-			ops = append(ops, op)
+			ops = append(ops, s.listed(op))
 		}
 	}
 	return result(map[string]any{"scan": res.Scan, "scan_age": res.ScanAge, "totals": res.Totals,
 		"matched": matched, "opportunities": ops}, res.Warnings)
+}
+
+// listedOpportunity is a suggestion with what MCP cleanup can do with it
+// (ADR 0025).
+type listedOpportunity struct {
+	model.Opportunity
+	MCPClean bool   `json:"mcp_clean"`
+	WhyNot   string `json:"mcp_clean_why_not,omitempty"`
+	HowTo    string `json:"how_to_clean,omitempty"`
+}
+
+func (s *Server) listed(op model.Opportunity) listedOpportunity {
+	ok, r := s.cleanStatus(op)
+	return listedOpportunity{Opportunity: op, MCPClean: ok, WhyNot: r.Reason, HowTo: r.WhatToDo}
 }
 
 func (s *Server) explain(ctx context.Context, _ *sdk.CallToolRequest, in idIn) (*sdk.CallToolResult, any, error) {
@@ -185,7 +199,7 @@ func (s *Server) explain(ctx context.Context, _ *sdk.CallToolRequest, in idIn) (
 		if op.ID != id {
 			continue
 		}
-		out := map[string]any{"opportunity": op, "base_risk": op.Risk, "scan_age": res.ScanAge}
+		out := map[string]any{"opportunity": s.listed(op), "base_risk": op.Risk, "scan_age": res.ScanAge}
 		if base, raised := engine.RaisedFrom(op, s.o.Catalog); raised {
 			out["base_risk"] = base
 		}

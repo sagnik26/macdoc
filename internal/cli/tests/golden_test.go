@@ -113,6 +113,17 @@ func TestGoldenDashboardPages(t *testing.T) {
 		help := step(t, goldenModel(t, th.make(w), w, h), keys("?")...)
 		checkGolden(t, th.name+"-help", help.Screen())
 
+		// The MCP page (ADR 0025), with MCP cleanup off and on.
+		mm := goldenModel(t, th.make(w), w, h)
+		mm.Deps.Binary = "/opt/homebrew/bin/macdoc"
+		next, _ := mm.RunCommand("/mcp")
+		mcpPage := next.(cli.TuiModel)
+		checkGolden(t, th.name+"-mcp-off", mcpPage.Screen())
+		mcpPage.IntroStatus.MCPWrite = true
+		checkGolden(t, th.name+"-mcp-on", mcpPage.Screen())
+		mcpPage.IntroStatus.MCPWrite = false
+		checkGolden(t, th.name+"-mcp-asking", step(t, mcpPage, keys("space")...).Screen())
+
 		vit, cmd := openVitals(t, goldenModel(t, th.make(w), w, h))
 		vit = deliverStatus(t, vit, cmd)
 		checkGolden(t, th.name+"-vitals", vit.Screen())
