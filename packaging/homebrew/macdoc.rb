@@ -6,16 +6,16 @@ class Macdoc < Formula
   version "0.1.0" # e.g. 0.1.0, without the v
   license "MIT" # matches LICENSE (MIT)
 
-  on_macos do
-    on_arm do
-      url "https://github.com/sagnik26/macdoc/releases/download/v0.1.0/macdoc_0.1.0_darwin_arm64.tar.gz"
-      sha256 "9922d3e1fe8ea11677ab2315f66a4147f9619ded5df4cfbd69e24a819e0fffbd"
-    end
-    on_intel do
-      url "https://github.com/sagnik26/macdoc/releases/download/v0.1.0/macdoc_0.1.0_darwin_amd64.tar.gz"
-      sha256 "ba57a1950e53c17323e1fe581df8be30e511b7f67dce5024674fa7c13f0c25e0"
-    end
+  on_arm do
+    url "https://github.com/sagnik26/macdoc/releases/download/v0.1.0/macdoc_0.1.0_darwin_arm64.tar.gz"
+    sha256 "9922d3e1fe8ea11677ab2315f66a4147f9619ded5df4cfbd69e24a819e0fffbd"
   end
+  on_intel do
+    url "https://github.com/sagnik26/macdoc/releases/download/v0.1.0/macdoc_0.1.0_darwin_amd64.tar.gz"
+    sha256 "ba57a1950e53c17323e1fe581df8be30e511b7f67dce5024674fa7c13f0c25e0"
+  end
+
+  depends_on :macos
 
   def install
     bin.install "macdoc"
