@@ -1,6 +1,6 @@
 # 0001: Only a person at a real terminal approves a removal
 
-**Status:** Accepted; implemented. **Recorded in:** `docs/safety/safety-model.md` §1 (4) and §4.2, `AGENTS.md` rule 3. Amended by [ADR 0014](0014-reclaim-system-cleanup.md) §5 for `macdoc reclaim` only: `--tier safe|caution --yes` moves SAFE and CAUTION items into quarantine with no prompt.
+**Status:** Accepted; implemented. **Recorded in:** `docs/safety/safety-model.md` §1 (4) and §4.2, `AGENTS.md` rule 3. Amended by [ADR 0014](0014-reclaim-system-cleanup.md) §5 for `macdoc reclaim` only: `--tier safe|caution --yes` moves SAFE and CAUTION items into quarantine with no prompt. Amended by [ADR 0025](0025-mcp-cleans-after-the-person-approves.md): while the person has MCP cleanup on, they approve an MCP cleanup of SAFE and CAUTION items in a dialog the server shows in the MCP client.
 
 ## Context
 

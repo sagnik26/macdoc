@@ -105,7 +105,14 @@ type Origin string
 const (
 	OriginCLI    Origin = "cli"
 	OriginClaude Origin = "claude"
+	// OriginMCP is a plan Claude made over MCP while MCP cleanup is on
+	// (ADR 0025). It runs only with the approval of macdoc's dialog.
+	OriginMCP Origin = "mcp"
 )
+
+// Assistant reports whether an assistant, not a person, made the plan. The
+// planner refuses system and sweep items in such a plan.
+func (o Origin) Assistant() bool { return o == OriginClaude || o == OriginMCP }
 
 // Fingerprint identifies a filesystem target at plan time so the executor can
 // detect changes before acting (docs/safety/safety-model.md §4.3).

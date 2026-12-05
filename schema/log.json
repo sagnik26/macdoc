@@ -12,6 +12,9 @@
             }
           ]
         },
+        "approval": {
+          "type": "string"
+        },
         "argv": {
           "items": {
             "type": "string"
@@ -20,6 +23,9 @@
             "array",
             "null"
           ]
+        },
+        "delete_now": {
+          "type": "boolean"
         },
         "event": {
           "type": "string"

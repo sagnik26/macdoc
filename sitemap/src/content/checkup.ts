@@ -330,6 +330,36 @@ export const followUp = {
   },
 };
 
+/* ---------- MCP tools (internal/mcp; pinned by TestToolList) ---------- */
+
+export const mcp = {
+  intro:
+    'macdoc mcp gives an assistant nine read-only tools. It answers from your latest scan. No tool takes a path. Cleanup over MCP is off until you turn it on.',
+  tools: [
+    { name: 'get_system_overview', does: 'Hardware, macOS, free and purgeable space, memory pressure, swap, snapshots, top findings and the scan age.', ask: 'How is my Mac doing?' },
+    { name: 'get_storage_breakdown', does: 'Space you can get back, by category and risk, and "System Data" decoded. Can add big items no recipe covers.', ask: 'What is System Data on my Mac?' },
+    { name: 'list_opportunities', does: 'Cleanup suggestions ranked by safety, then size. Filter by risk, toolchain, size or idle days.', ask: 'What can I safely clean?' },
+    { name: 'explain_opportunity', does: 'One suggestion in detail: what it is, the risk and why, how it comes back. For ADVICE items, the steps to follow by hand.', ask: 'Explain the Go build cache item.' },
+    { name: 'list_projects', does: 'Projects with build folders (node_modules, Pods, .venv, DerivedData): idle days, size and git state.', ask: 'Which old projects take the most space?' },
+    { name: 'get_growth_history', does: 'What grew since a scan about N days ago, by area and by folder.', ask: 'What grew this month?' },
+    { name: 'diagnose_slowness', does: 'Whether memory is slowing the Mac: a verdict, the biggest memory users, swap now and over 7 days.', ask: 'Why is my Mac slow?' },
+    { name: 'get_audit_log', does: 'Recent entries of macdoc log: plans, cleanups, skips with the reason, restores.', ask: 'What did macdoc change last week?' },
+    { name: 'refresh_scan', does: 'Starts a fresh read-only scan in the background, or reports the one running.', ask: 'Scan my disk again.' },
+  ],
+  cleanup: {
+    title: 'Turn on MCP cleanup',
+    text: 'When MCP cleanup is on, Claude can clean SAFE and CAUTION items. Before each cleanup, macdoc shows a dialog in the Claude app. You approve or cancel, and you choose to keep moved items in quarantine or delete them. Claude cannot clean RISKY items, apps or system locations. To clean them, use macdoc reclaim or macdoc retire. To turn it on, open the mcp page in the macdoc dashboard, or run:',
+    cmd: 'macdoc config mcp-write on',
+    tool: { name: 'clean_opportunities', does: 'Cleans SAFE and CAUTION items after you approve a dialog. Only while MCP cleanup is on.', ask: 'Clean the safe caches.' },
+  },
+  desktop: {
+    text: 'Claude Desktop and other MCP apps: add macdoc to the app\'s MCP config, then restart the app. Use the full path that `which macdoc` prints.',
+    config: '{ "mcpServers": { "macdoc": { "command": "/opt/homebrew/bin/macdoc", "args": ["mcp"] } } }',
+  },
+  note:
+    'A scan started from an assistant has that app\'s file permissions and may see less. For the full picture, run macdoc scan in Terminal. Restart the assistant after you upgrade macdoc.',
+};
+
 export const footer = {
   signoff: 'macdoc · a storage doctor for developer Macs. macdoc recorded the sample report on 4 Dec 2026.',
 };
