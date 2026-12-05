@@ -30,6 +30,9 @@ network for their own purposes, for example to update an index. That is their
 behaviour, not macdoc's, and macdoc can't control it.
 
 When you connect macdoc to Claude through `macdoc mcp`, Claude can read the
-scan summaries and suggest what to clean. It cannot plan, clean or delete anything;
-you clean with `macdoc reclaim` in Terminal. What
+scan summaries and suggest what to clean. By default it cannot clean or delete
+anything; you clean with `macdoc reclaim` in Terminal. If you turn on MCP cleanup
+(`macdoc config mcp-write on`), Claude can clean SAFE and CAUTION items, and only
+after you approve a dialog that lists each one. The data still stays between macdoc
+and the Claude app on your Mac; macdoc sends nothing anywhere itself. What
 Claude does with that information is governed by Claude's own terms.
