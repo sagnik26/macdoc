@@ -171,7 +171,7 @@ func (m TuiModel) mcpCard() string {
 	inner := min(68, max(40, m.w-10))
 	// The switch: both positions labeled, the knob at the active end and that
 	// label bold, so it reads as a toggle with or without color.
-	frame, state := t.faint, "Claude can only read."
+	frame, state := t.faint, ""
 	sw := t.text.Bold(true).Render("OFF") + "  " + t.muted.Render("●━━━━━○") + "  " + t.faint.Render("ON")
 	hint := "turn on"
 	if on {
@@ -188,14 +188,18 @@ func (m TuiModel) mcpCard() string {
 	if m.mcpAsking {
 		top = t.accent.Render("▸ ") + sw // the answer keys are below
 	}
-	rows := []string{top, "  " + t.text.Render(state), ""}
+	rows := []string{top}
+	if state != "" {
+		rows = append(rows, "  "+t.text.Render(state))
+	}
 	switch {
 	case m.mcpAsking:
-		rows = rows[:2] // the dialog below says the rest
+		// the dialog below says the rest
 	case on:
-		rows = append(rows, t.muted.Render("Before each cleanup, macdoc shows a dialog in the Claude app."),
+		rows = append(rows, "", t.muted.Render("Before each cleanup, macdoc shows a dialog in the Claude app."),
 			t.muted.Render("Claude cannot clean RISKY items, apps or system locations."))
 	default:
+		rows = append(rows, "")
 		for _, l := range []string{
 			"When it is on, Claude can clean SAFE and CAUTION items.",
 			"Before each cleanup, macdoc shows a dialog. You approve or cancel.",
@@ -272,5 +276,5 @@ func (m TuiModel) mcpStatusLine() string {
 	if m.IntroStatus.MCPWrite {
 		return t.warn.Render("● ") + t.muted.Render(MCPCleanupState(true))
 	}
-	return t.faint.Render("○ ") + t.muted.Render(MCPCleanupState(false))
+	return t.faint.Render("○ ") + t.muted.Render("MCP cleanup: off.")
 }

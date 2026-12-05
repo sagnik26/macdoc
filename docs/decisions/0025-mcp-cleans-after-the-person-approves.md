@@ -22,7 +22,8 @@
 6. **No dialog, no cleanup.** If the client cannot show the dialog, the tool refuses and tells the person to use `macdoc reclaim` in Terminal. Claude never answers the dialog.
 7. **Plans are sealed and checked again, as always.** A plan made over MCP has origin `mcp`. It is single-use, expires in about 15 minutes, and must match the IDs of the call. The executor accepts an `mcp` plan only with the dialog's approval, and only SAFE or CAUTION quarantine moves and native commands. The planner refuses `system` and sweep items, as for a Claude plan. The executor checks each item again just before it acts; on a mismatch it skips the item and writes an audit record ([ADR 0003](0003-executor-is-the-only-mutator.md), safety model §4). The audit record gives the origin, the dialog approval, and the choice to keep or delete.
 8. **The plan store accepts origin `mcp`** (store migration 8). **`internal/mcp` still never imports `internal/executor`.** `internal/cli` gives the server a small cleaner when it starts the server. The import guard and the forbidden-call guard do not change.
-9. **The setting is always visible.** The welcome screen, the dashboard's MCP page, the scan view's header, `macdoc config` and `macdoc mcp --help` show it. The server's instructions change with it: when it is on, they say what Claude can clean and that the person does all other cleanups; when it is off, they say how the person turns it on.
+9. **Where the setting is kept, and how the server reads it.** The setting is `mcp_write` in macdoc's settings file, `~/Library/Application Support/macdoc/config.json` (`config.Config.MCPWrite`). When it is off, the key is not in the file. `macdoc config mcp-write` and the dashboard's MCP page change it through `cli.SetMCPWrite`, which loads the file, sets the field, validates, and writes the file again (owner-only, 0600, synced). The server does not read the file itself: `macdoc mcp` gives it a cleaner (`cli.MCPCleaner`) whose `Enabled()` calls `config.Load`. The server reads it at start and again every 2 seconds (`watchCleanup`, `cleanPollWait`), and adds or removes `clean_opportunities` when the value changes. The cached value only decides the tool list and what `list_opportunities` and `explain_opportunity` say. `clean_opportunities` calls `Enabled()` again before it makes the plan and again after the dialog, before the cleaner runs, so a change takes effect at once. A settings file that cannot be read or is invalid (unknown fields are refused) means off.
+10. **The setting is always visible.** The welcome screen, the dashboard's MCP page, the scan view's header, `macdoc config` and `macdoc mcp --help` show it. The server's instructions change with it: when it is on, they say what Claude can clean and that the person does all other cleanups; when it is off, they say how the person turns it on.
 
 ## Layout and wording
 
@@ -37,7 +38,7 @@ A second status line shows the setting. A new `mcp` row opens the MCP page. The 
    went. It helps you get space back safely.
 
    ● Last scan 11h ago · 116 GB in 1.2M files
-   ○ MCP cleanup: off. Claude can only read.
+   ○ MCP cleanup: off.
 
      scan      Scan your Mac. See health, space and suggestions.
      reclaim   Select items and clean them.
@@ -50,6 +51,8 @@ A second status line shows the setting. A new `mcp` row opens the MCP page. The 
  ↑↓ move · enter open · q quit
 ```
 
+Later, the welcome menu was put in groups, and `mcp` sits on its own under **CONNECT**; the current layout is in [cli-ux.md §1a](../product/cli-ux.md).
+
 When MCP cleanup is on, the status line is amber: `● MCP cleanup: on. Claude can clean after you approve.`
 
 ### MCP page, MCP cleanup off
@@ -61,7 +64,6 @@ Three sections. The setting comes first, in a framed card, because it is the one
 
   ╭─ MCP CLEANUP ────────────────────────────────────────────────────────╮
   │ ▸ OFF  ●━━━━━○  ON                        Press [ space ] to turn on │
-  │   Claude can only read.                                              │
   │                                                                      │
   │ When it is on, Claude can clean SAFE and CAUTION items.              │
   │ Before each cleanup, macdoc shows a dialog. You approve or cancel.   │
@@ -96,7 +98,6 @@ Space opens a dialog under the card: a thick amber frame, a warning title, what 
 ```
   ╭─ MCP CLEANUP ────────────────────────────────────────────────────────╮
   │ ▸ OFF  ●━━━━━○  ON                                                   │
-  │   Claude can only read.                                              │
   ╰──────────────────────────────────────────────────────────────────────╯
     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
     ┃ ⚠  Turn on MCP cleanup?                                          ┃

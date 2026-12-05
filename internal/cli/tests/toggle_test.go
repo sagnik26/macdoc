@@ -58,7 +58,7 @@ func TestTUIMCPPage(t *testing.T) {
 	m.Deps.Home, m.Deps.Binary = home, "/opt/homebrew/bin/macdoc"
 	next, _ := m.RunCommand("/mcp")
 	m = next.(cli.TuiModel)
-	mustContain(t, m.Screen(), "COMMAND", "claude mcp add macdoc -- macdoc mcp", "MCP CLEANUP", "OFF  ●━━━━━○  ON", "Claude can only read.", "Press [ space ] to turn on",
+	mustContain(t, m.Screen(), "COMMAND", "claude mcp add macdoc -- macdoc mcp", "MCP CLEANUP", "OFF  ●━━━━━○  ON", "Press [ space ] to turn on",
 		"TOOLS", "9 of 10 on", "clean_opportunities")
 
 	isOn := func() bool {

@@ -3,7 +3,6 @@
                                                                                                     
   ╭─ MCP CLEANUP ────────────────────────────────────────────────────────╮                          
   │ ▸ OFF  ●━━━━━○  ON                        Press [ space ] to turn on │                          
-  │   Claude can only read.                                              │                          
   │                                                                      │                          
   │ When it is on, Claude can clean SAFE and CAUTION items.              │                          
   │ Before each cleanup, macdoc shows a dialog. You approve or cancel.   │                          
@@ -32,6 +31,7 @@
     refresh_scan            read   Starts a new scan. It only reads.                                
     get_audit_log           read   Shows what macdoc cleaned and restored.                          
     clean_opportunities     write  Cleans SAFE and CAUTION items after you approve.  off            
+                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     
