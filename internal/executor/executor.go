@@ -87,6 +87,9 @@ type Config struct {
 	// a run does only SAFE and CAUTION quarantine moves from a plan a person
 	// made here; every other item is skipped, and each audit record says so.
 	NonInteractive bool
+	// Approval says how the person approved the run when not at the
+	// terminal, for the audit log: "dialog" for MCP cleanup (ADR 0025).
+	Approval string
 
 	realExec bool // Exec is the real one
 }
@@ -190,7 +193,12 @@ var (
 // when they confirmed this item on its own: a y/N answer for it, or the
 // plan's typed code for a RISKY item. A group approval (one Enter over the
 // SAFE and CAUTION items of a plan macdoc made) is Individually false.
-type Approval struct{ Individually bool }
+type Approval struct {
+	Individually bool
+	// Dialog is set when the person approved the item in macdoc's MCP
+	// dialog (ADR 0025). A plan made over MCP runs only with it.
+	Dialog bool
+}
 
 // Approvals maps opportunity IDs to the confirmations given for them.
 type Approvals map[string]Approval
@@ -202,6 +210,9 @@ func (a Approvals) approves(item model.PlanItem, origin model.Origin) bool {
 	ap, ok := a[item.OpportunityID]
 	if !ok {
 		return false
+	}
+	if origin == model.OriginMCP {
+		return ap.Dialog && mcpOK(item)
 	}
 	if (origin == model.OriginClaude || item.Risk == model.RiskRisky || item.Privileged) && !ap.Individually {
 		return false
@@ -276,7 +287,8 @@ func Apply(ctx context.Context, cfg Config, plan model.Plan, approved Approvals)
 		}
 	}
 	if err := cfg.audit(audit.Record{Event: audit.Started, Plan: plan.ID, Origin: string(plan.Origin),
-		Items: len(plan.Items), Expected: plan.TotalBytes, NonInteractive: cfg.NonInteractive}); err != nil {
+		Items: len(plan.Items), Expected: plan.TotalBytes, NonInteractive: cfg.NonInteractive,
+		Approval: cfg.Approval, DeleteNow: cfg.DeleteNow}); err != nil {
 		// Without an audit trail nothing may change.
 		return rep, fmt.Errorf("couldn't write the audit log, nothing was changed: %w", err)
 	}

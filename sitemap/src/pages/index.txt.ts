@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { product } from '../content/product';
 import {
-  meta, hero, folders, libraryChildren, exploreNote, scan, retire, vitals, tiers, reclaimNotes, promises, quarantineNote, followUp, footer,
+  meta, hero, folders, libraryChildren, exploreNote, scan, retire, vitals, tiers, reclaimNotes, promises, quarantineNote, followUp, mcp, footer,
 } from '../content/checkup';
 
 // A static plain-text copy of the report, generated from the same content module.
@@ -56,6 +56,11 @@ export const GET: APIRoute = () => {
 
   L.push('07 FOLLOW-UP', followUp.claim);
   L.push(`  1. Claude: ${followUp.claude.cmd}`, `     ${followUp.claude.text}`);
+  L.push(`     ${mcp.intro}`);
+  mcp.tools.forEach((t) => L.push(`       ${t.name}: ${t.does} Try: "${t.ask}"`));
+  L.push(`     ${mcp.cleanup.title}: ${mcp.cleanup.text} ${mcp.cleanup.cmd}`);
+  L.push(`       ${mcp.cleanup.tool.name}: ${mcp.cleanup.tool.does} Try: "${mcp.cleanup.tool.ask}"`);
+  L.push(`     ${strip(mcp.desktop.text)}`, `       ${mcp.desktop.config}`, `     ${mcp.note}`);
   L.push(`  2. Any agent: ${followUp.agent.cmd}`, '', rule, meta.github, '');
 
   return new Response(L.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

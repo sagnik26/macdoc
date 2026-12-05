@@ -125,6 +125,9 @@ func (p *performer) common(item model.PlanItem) error {
 	if p.cfg.NonInteractive && !nonInteractiveOK(item, p.plan.Origin) {
 		return skip{"--yes only cleans SAFE and CAUTION items that are moved into quarantine; this one needs you at the terminal"}
 	}
+	if p.plan.Origin == model.OriginMCP && !mcpOK(item) {
+		return skip{"Claude can clean only SAFE and CAUTION items over MCP; use macdoc reclaim in Terminal"}
+	}
 	if !precond.Known(item.Preconditions) {
 		return skip{"it has a precondition macdoc can't check"}
 	}
@@ -231,4 +234,12 @@ func nonInteractiveOK(item model.PlanItem, origin model.Origin) bool {
 	return item.Method == model.MethodQuarantine && !item.Privileged &&
 		(item.Risk == model.RiskSafe || item.Risk == model.RiskCaution) &&
 		(origin == model.OriginCLI || origin == "")
+}
+
+// mcpOK reports whether item may run from a plan made over MCP (ADR 0025): a
+// SAFE or CAUTION quarantine move or native command, with no administrator
+// rights.
+func mcpOK(item model.PlanItem) bool {
+	return (item.Method == model.MethodQuarantine || item.Method == model.MethodNative) && !item.Privileged &&
+		(item.Risk == model.RiskSafe || item.Risk == model.RiskCaution)
 }

@@ -22,6 +22,7 @@
    [38;2;90;86;224m/explore              [m [38;2;108;108;108mwhere the space is, as a folder tree you can open[m                         
    [38;2;90;86;224m/vitals               [m [38;2;108;108;108mlive CPU, memory, disk, network and battery, with a health score[m          
    [38;2;90;86;224m/ask                  [m [38;2;108;108;108mtype /ask and your question: why your Mac is full (read-only)[m             
+   [38;2;90;86;224m/mcp                  [m [38;2;108;108;108mconnect Claude; turn MCP cleanup on or off[m                                
                                                                                                     
  [1;38;2;28;28;28mSafety[m                                                                                             
 [38;2;108;108;108m   Nothing is removed without asking. /reclaim scans, then lists what it found.[m                     
@@ -30,7 +31,6 @@
 [38;2;108;108;108m   typed. Each item is checked again just before it's removed, and skipped if[m                       
 [38;2;108;108;108m   it changed; esc stops between items. Removed items are deleted for good,[m                         
 [38;2;108;108;108m   so the space is freed at once. Everything is in macdoc log.[m                                      
-                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     

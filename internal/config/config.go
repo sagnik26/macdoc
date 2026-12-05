@@ -1,6 +1,8 @@
-// Package config reads and writes macdoc's settings file. Settings can only
-// make macdoc stricter (more protected folders) or change timings within
-// fixed bounds; nothing here can loosen a safety rule.
+// Package config reads and writes macdoc's settings file. Settings make
+// macdoc stricter (more protected folders) or change timings within fixed
+// bounds. The one exception is MCPWrite (ADR 0025): a person turns it on at a
+// terminal, and it lets Claude clean SAFE and CAUTION items over MCP after
+// the person approves each cleanup in a dialog.
 package config
 
 import (
@@ -31,6 +33,10 @@ type Config struct {
 	// never list, plan or apply. It can only subtract: nothing here enables
 	// or adds a recipe. Malformed entries are ignored.
 	ExcludedRecipes ExcludeList `json:"excluded_recipes,omitempty"`
+	// MCPWrite is MCP cleanup (ADR 0025): when true, macdoc's MCP server
+	// offers clean_opportunities. Only a person turns it on, with macdoc
+	// config mcp-write on or the dashboard's MCP page.
+	MCPWrite bool `json:"mcp_write,omitempty"`
 }
 
 // ExcludeList is a tolerant list of recipe IDs: a value that isn't a list of

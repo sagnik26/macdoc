@@ -50,10 +50,16 @@ type Record struct {
 	Privileged bool `json:"privileged,omitempty"`
 	// NonInteractive is true when the run was started with reclaim --yes: no
 	// person confirmed it at the terminal (ADR 0014 §5).
-	NonInteractive bool   `json:"non_interactive,omitempty"`
-	Entry          string `json:"quarantine_id,omitempty"`
-	Items          int    `json:"items,omitempty"`
-	Expected       int64  `json:"expected_bytes,omitempty"`
+	NonInteractive bool `json:"non_interactive,omitempty"`
+	// Approval says how a person approved a run that wasn't at the terminal:
+	// "dialog" for MCP cleanup (ADR 0025).
+	Approval string `json:"approval,omitempty"`
+	// DeleteNow is true when the run deletes each item right after its move
+	// instead of keeping it in quarantine.
+	DeleteNow bool   `json:"delete_now,omitempty"`
+	Entry     string `json:"quarantine_id,omitempty"`
+	Items     int    `json:"items,omitempty"`
+	Expected  int64  `json:"expected_bytes,omitempty"`
 	// Actual is the measured change in free space (apply_finished), or
 	// the bytes moved or purged. Nil means it wasn't measured.
 	Actual *int64 `json:"actual_bytes,omitempty"`
