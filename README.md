@@ -10,7 +10,7 @@
   <a href="https://github.com/sagnik26/macdoc/commits"><img src="https://img.shields.io/github/commit-activity/m/sagnik26/macdoc?style=flat-square" alt="Commits"></a>
   <br><br>
   <img src="docs/assets/macdoc-home.png" width="900" alt="The macdoc home screen in Terminal: the MACDOC wordmark, the last scan, the MCP cleanup status, and the commands in groups: DIAGNOSE, BROWSE, ACT, ON-DEVICE AI and CONNECT.">
-  <p><a href="https://macdoc.space">macdoc.space</a> · <a href="#quick-start">Install</a> · <a href="#use-it-with-claude">Use it with Claude</a> · <a href="#safety">Safety</a> · <a href="docs/README.md">Docs</a></p>
+  <p><a href="https://macdoc.space">macdoc.space</a> · <a href="#quick-start">Install</a> · <a href="#uninstall">Uninstall</a> · <a href="#use-it-with-claude">Use it with Claude</a> · <a href="#safety">Safety</a> · <a href="docs/README.md">Docs</a></p>
 </div>
 
 > macdoc makes no network calls of its own and sends no telemetry. It removes files only after you approve: at a real Terminal, or, if you turn on MCP cleanup, in a dialog Claude's app shows you for each cleanup. See [PRIVACY.md](PRIVACY.md).

@@ -8,7 +8,7 @@ import { inline } from '../content/inline';
 import { product } from '../content/product';
 import {
   meta, hero, folders, rowId, libraryChildren, exploreNote, scan, retire, vitals, tiers, detail, reclaimNotes, reclaimKeys,
-  promises, quarantineNote, followUp, mcp, footer,
+  promises, quarantineNote, followUp, mcp, uninstall, footer,
 } from '../content/checkup';
 
 const maxPct = Math.max(...folders.map((f) => f.pct));
@@ -41,6 +41,7 @@ const homeCaption = `Home folder: ${meta.homeTotal}`;
           <a href="#what">What it is</a>
           <a href="#solves">What it solves</a>
           <a href="#report">Sample report</a>
+          <a href="#uninstall">Uninstall</a>
           <a href={meta.github}>GitHub</a>
         </nav>
       </div>
@@ -439,6 +440,31 @@ const homeCaption = `Home folder: ${meta.homeTotal}`;
             <h3 class="h3">Any agent</h3>
             <p>Paste this text to your agent.</p>
             <CommandBlock id="cmd-agent" cmd={followUp.agent.cmd} prompt={false} />
+          </li>
+        </ol>
+      </Section>
+
+      <!-- 08 Uninstall -->
+      <Section n="08" id="uninstall" label="Uninstall" claim={uninstall.claim} caption={homeCaption}>
+        <ol class="follow">
+          <li>
+            <h3 class="h3">{uninstall.before.title}</h3>
+            <p>{uninstall.before.text}</p>
+            <CommandBlock id="cmd-un-before" cmd={uninstall.before.cmd} />
+          </li>
+          <li>
+            <h3 class="h3">{uninstall.remove.title}</h3>
+            {uninstall.remove.ways.map((w, i) => (
+              <Fragment>
+                <p>{w.how}</p>
+                <CommandBlock id={`cmd-un-${i}`} cmd={w.cmd} />
+              </Fragment>
+            ))}
+          </li>
+          <li>
+            <h3 class="h3">{uninstall.data.title}</h3>
+            <p>{uninstall.data.text}</p>
+            <CommandBlock id="cmd-un-data" cmd={uninstall.data.cmd} />
           </li>
         </ol>
       </Section>

@@ -360,6 +360,30 @@ export const mcp = {
     'A scan started from an assistant has that app\'s file permissions and may see less. For the full picture, run macdoc scan in Terminal. Restart the assistant after you upgrade macdoc.',
 };
 
+/* ---------- uninstall (same steps as the README) ---------- */
+
+export const uninstall = {
+  claim: 'Remove macdoc. Your scans and settings go only if you say so.',
+  before: {
+    title: 'Before you remove it (optional)',
+    text: 'Turn MCP cleanup off and look for anything still held in quarantine. If you added macdoc to Claude, remove it there too.',
+    cmd: 'macdoc config mcp-write off\nmacdoc quarantine list\nclaude mcp remove macdoc',
+  },
+  remove: {
+    title: 'Remove macdoc',
+    ways: [
+      { how: 'Homebrew', cmd: 'brew uninstall macdoc\nbrew untap sagnik26/macdoc' },
+      { how: 'The install script', cmd: 'rm -f ~/.local/bin/macdoc ~/.local/bin/macdoc-ask' },
+      { how: 'Built from source', cmd: 'make uninstall' },
+    ],
+  },
+  data: {
+    title: 'Remove macdoc\'s data (optional)',
+    text: 'Uninstalling leaves macdoc\'s own folder: scans, the audit log, settings and the quarantine. To remove it too:',
+    cmd: 'rm -rf ~/Library/Application\\ Support/macdoc',
+  },
+};
+
 export const footer = {
   signoff: 'macdoc · a storage doctor for developer Macs. macdoc recorded the sample report on 4 Dec 2026.',
 };

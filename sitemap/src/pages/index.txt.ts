@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { product } from '../content/product';
 import {
-  meta, hero, folders, libraryChildren, exploreNote, scan, retire, vitals, tiers, reclaimNotes, promises, quarantineNote, followUp, mcp, footer,
+  meta, hero, folders, libraryChildren, exploreNote, scan, retire, vitals, tiers, reclaimNotes, promises, quarantineNote, followUp, mcp, uninstall, footer,
 } from '../content/checkup';
 
 // A static plain-text copy of the report, generated from the same content module.
@@ -61,7 +61,15 @@ export const GET: APIRoute = () => {
   L.push(`     ${mcp.cleanup.title}: ${mcp.cleanup.text} ${mcp.cleanup.cmd}`);
   L.push(`       ${mcp.cleanup.tool.name}: ${mcp.cleanup.tool.does} Try: "${mcp.cleanup.tool.ask}"`);
   L.push(`     ${strip(mcp.desktop.text)}`, `       ${mcp.desktop.config}`, `     ${mcp.note}`);
-  L.push(`  2. Any agent: ${followUp.agent.cmd}`, '', rule, meta.github, '');
+  L.push(`  2. Any agent: ${followUp.agent.cmd}`, '');
+
+  L.push('08 UNINSTALL', uninstall.claim);
+  L.push(`  1. ${uninstall.before.title}: ${uninstall.before.text}`);
+  uninstall.before.cmd.split('\n').forEach((c) => L.push(`       $ ${c}`));
+  L.push(`  2. ${uninstall.remove.title}:`);
+  uninstall.remove.ways.forEach((w) => { L.push(`     ${w.how}:`); w.cmd.split('\n').forEach((c) => L.push(`       $ ${c}`)); });
+  L.push(`  3. ${uninstall.data.title}: ${uninstall.data.text}`, `       $ ${uninstall.data.cmd}`);
+  L.push('', rule, meta.github, '');
 
   return new Response(L.join('\n'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 };
