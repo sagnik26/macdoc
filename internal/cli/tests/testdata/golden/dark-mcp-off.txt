@@ -3,7 +3,6 @@
                                                                                                     
   [38;2;78;78;78m╭─[m[1;38;2;236;236;236m MCP CLEANUP [m[38;2;78;78;78m────────────────────────────────────────────────────────╮[m                          
   [38;2;78;78;78m│[m [38;2;117;113;249m▸ [m[1;38;2;236;236;236mOFF[m  [38;2;154;154;154m●━━━━━○[m  [38;2;78;78;78mON[m                        [38;2;154;154;154mPress [m[1;38;2;117;113;249;48;2;47;51;64m[ space ][m[38;2;236;236;236m to turn on[m [38;2;78;78;78m│[m                          
-  [38;2;78;78;78m│[m   [38;2;236;236;236mClaude can only read.[m                                              [38;2;78;78;78m│[m                          
   [38;2;78;78;78m│[m                                                                      [38;2;78;78;78m│[m                          
   [38;2;78;78;78m│[m [38;2;154;154;154mWhen it is on, Claude can clean SAFE and CAUTION items.[m              [38;2;78;78;78m│[m                          
   [38;2;78;78;78m│[m [38;2;154;154;154mBefore each cleanup, macdoc shows a dialog. You approve or cancel.[m   [38;2;78;78;78m│[m                          
@@ -32,6 +31,7 @@
     [38;2;117;113;249mrefresh_scan           [m [38;2;92;255;208mread  [m [38;2;236;236;236mStarts a new scan. It only reads.[m                                
     [38;2;117;113;249mget_audit_log          [m [38;2;92;255;208mread  [m [38;2;236;236;236mShows what macdoc cleaned and restored.[m                          
     [38;2;78;78;78mclean_opportunities    [m [38;2;78;78;78mwrite [m [38;2;78;78;78mCleans SAFE and CAUTION items after you approve.[m  [38;2;154;154;154moff[m            
+                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     

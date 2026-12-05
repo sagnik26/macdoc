@@ -24,7 +24,7 @@ macdoc is a **storage doctor for developer Macs, with an explanation of why the 
 - **suggests what to clean**, each item with an honest size (measured, tool-reported, estimated or unknown), a risk tier (SAFE, CAUTION, RISKY, ADVISE), its idle time and what it costs to get back;
 - **cleans only what a person confirms at a real terminal**, through one package, with a re-check of every item just before acting and an audit log;
 - **answers questions** in plain English with Apple's on-device model (`macdoc ask`), read-only;
-- **talks to Claude** through a local MCP server that can diagnose and suggest, never clean.
+- **talks to Claude** through a local MCP server that diagnoses and suggests; it cleans SAFE and CAUTION items only when the person turns MCP cleanup on and approves each cleanup in a dialog ([0025](../decisions/0025-mcp-cleans-after-the-person-approves.md)).
 
 It has no daemon (the optional daily scan is a launchd agent that only scans), no network access, no telemetry and no account.
 
@@ -63,7 +63,7 @@ flowchart LR
 | CLI commands | a person, scripts (`--json`) | everything read-only; `reclaim` cleans at a real terminal after an Enter | [reclaim](data-flow/reclaim.md) |
 | Dashboard (`macdoc` in a terminal) | a person | the scan view, `/reclaim`, `/retire`, `/explore`, `/vitals`, `/ask` | [dashboard](data-flow/dashboard.md) |
 | `macdoc ask` and `/ask` | a person | read-only answers from the on-device model | [on-device AI](on-device-ai/on-device-ai.md) |
-| `macdoc mcp` | Claude | read-only tools and a read-only rescan; no plan, no clean | [MCP](mcp.md) |
+| `macdoc mcp` | Claude | read-only tools and a read-only rescan; with MCP cleanup on, `clean_opportunities` for SAFE and CAUTION items after the person approves a dialog | [MCP](mcp.md) |
 | `macdoc schedule` | launchd | a read-only `macdoc scan --quiet` every morning | [scan](data-flow/scan.md) |
 
 ## Layers
@@ -136,7 +136,7 @@ flowchart LR
 | Diagnosis | read-only probes behind the overview, `vitals` and the slowness verdict | [diagnosis.md](data-flow/diagnosis.md) |
 | `macdoc ask` | Go routes the question, builds a context, lets the on-device model call four read-only tools, and validates the answer | [ask.md](data-flow/ask.md) |
 | Dashboard | pages, keys and background work reaching the screen as messages | [dashboard.md](data-flow/dashboard.md) |
-| MCP | Claude reads and suggests through read-only tools | [mcp.md](mcp.md) |
+| MCP | Claude reads and suggests through read-only tools; with MCP cleanup on (`mcp_write` in `config.json`, read every 2 s), it can clean SAFE and CAUTION items after a dialog | [mcp.md](mcp.md) |
 
 ## On-device AI
 
@@ -171,7 +171,7 @@ Everything macdoc keeps is in one private folder, `~/Library/Application Support
 | `plans/P-XXXX.json` | planner | each sealed plan, hashed; the hash is checked before it runs |
 | `quarantine/Q-XXXX/` | executor | the crash-safe staging step of a folder removal, purged right away |
 | `audit.jsonl` | executor | every change, one record per line, `fsync` per record |
-| `config.json` | `macdoc config` | timings, protected folders, hidden recipes |
+| `config.json` | `macdoc config`, the dashboard's `/mcp` | timings, protected folders, hidden recipes, MCP cleanup (`mcp_write`) |
 
 `macdoc schedule enable` also writes one file outside it, `~/Library/LaunchAgents/com.macdoc.scan.plist`. The chat memory of `/ask` is never written anywhere.
 
@@ -186,7 +186,7 @@ Everything macdoc keeps is in one private folder, `~/Library/Application Support
 | Re-check every item right before acting; never fix up a target | `executor` and `precond` | [safety model §4.3](../safety/safety-model.md) |
 | Protected paths are never touched | `internal/safety`, at plan time and again before acting | [safety model §3](../safety/safety-model.md) |
 | A number is measured, tool-reported, estimated or unknown; unknown is never 0 | `model.Bytes.Source` | [0005](../decisions/0005-size-by-allocated-blocks.md) |
-| MCP and `ask` only read and suggest | the import guard, tool-list tests | [0015](../decisions/0015-no-refresh-plan-apply-mcp-plans.md), [0019](../decisions/0019-ask-uses-a-swift-helper.md), [0020](../decisions/0020-ask-tools.md) |
+| `ask` only reads and suggests; MCP does too unless the person turns MCP cleanup on, and then cleans only after the dialog | the import guard, tool-list tests, the executor's `mcp` origin check | [0015](../decisions/0015-no-refresh-plan-apply-mcp-plans.md), [0019](../decisions/0019-ask-uses-a-swift-helper.md), [0020](../decisions/0020-ask-tools.md), [0025](../decisions/0025-mcp-cleans-after-the-person-approves.md) |
 | Names from the disk are untrusted | `internal/textsafe` on every output path | [threat model](../safety/threat-model.md) |
 
 ## Decisions that shape the whole design
@@ -198,6 +198,6 @@ Everything macdoc keeps is in one private folder, `~/Library/Application Support
 | Targets | Never outside `$HOME` by path, except an app bundle directly in `/Applications` ([0011](../decisions/0011-app-bundles-and-support-folders.md)) and named system locations removed with an administrator prompt ([0014](../decisions/0014-reclaim-system-cleanup.md)) |
 | Scanning | A full crawl of the Data volume at background priority, streaming, bounded memory |
 | Commands | Bare `macdoc` plus five commands that each answer one question ([0012](../decisions/0012-five-commands.md)) |
-| Claude | Diagnoses and suggests over MCP; cannot plan or clean ([0015](../decisions/0015-no-refresh-plan-apply-mcp-plans.md)) |
+| Claude | Diagnoses and suggests over MCP ([0015](../decisions/0015-no-refresh-plan-apply-mcp-plans.md)); cleans SAFE and CAUTION items only with MCP cleanup on and the person's approval in a dialog ([0025](../decisions/0025-mcp-cleans-after-the-person-approves.md)) |
 | On-device AI | `ask` uses Apple's on-device model through a Swift helper; nothing leaves the Mac ([0019](../decisions/0019-ask-uses-a-swift-helper.md)) |
 | Language | Go, one binary; cgo only for the optional purgeable-space shim; Swift only for the helper |

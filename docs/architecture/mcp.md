@@ -2,9 +2,9 @@
 
 > Part of [macdoc architecture](architecture.md).
 
-`macdoc mcp` lets Claude Code or Claude Desktop **diagnose and suggest**. It is the same binary in another mode: a stdio MCP server over the same engine as the CLI, built on the official Go SDK (`github.com/modelcontextprotocol/go-sdk`). It has no tool that plans, cleans, takes a path or runs a command ([ADR 0015](../decisions/0015-no-refresh-plan-apply-mcp-plans.md)); to free space, Claude tells the person what it found and the person cleans with `macdoc reclaim` or the dashboard.
+`macdoc mcp` lets Claude Code or Claude Desktop **diagnose and suggest**. It is the same binary in another mode: a stdio MCP server over the same engine as the CLI, built on the official Go SDK (`github.com/modelcontextprotocol/go-sdk`). It has no tool that plans, takes a path or runs a command ([ADR 0015](../decisions/0015-no-refresh-plan-apply-mcp-plans.md)). By default it cannot clean either: Claude tells the person what it found and the person cleans with `macdoc reclaim` or the dashboard. When the person turns **MCP cleanup** on, the server adds one tool, `clean_opportunities`, that cleans SAFE and CAUTION items by ID after the person approves a dialog ([ADR 0025](../decisions/0025-mcp-cleans-after-the-person-approves.md); see [MCP cleanup](#mcp-cleanup)).
 
-Code: `internal/mcp` (`server.go`, `tools.go`). The tool list is pinned by `internal/mcp/tests.TestToolList`.
+Code: `internal/mcp` (`server.go`, `tools.go`, `clean.go`); the cleaner it is given is `internal/cli/cleaner.go`. The tool list is pinned by `internal/mcp/tests.TestToolList` (off) and `TestToolListWithMCPCleanup` (on).
 
 ## Shape
 
@@ -18,8 +18,8 @@ flowchart LR
     P[Person at a Terminal] -->|"macdoc reclaim /<br/>the dashboard"| X
 ```
 
-- **No executor code is reachable.** `internal/mcp` must not import `internal/executor` or `internal/cli`, and the import guard fails the build if it does.
-- **It writes nothing on the Mac** except what a read-only scan writes to macdoc's own store.
+- **No executor code is reachable from `internal/mcp`.** It must not import `internal/executor` or `internal/cli`, and the import guard fails the build if it does. For MCP cleanup, `internal/cli` hands the server a `Cleaner` interface when it starts it; that is the only path to the executor.
+- **It writes nothing on the Mac** except what a read-only scan writes to macdoc's own store, and, only while MCP cleanup is on, what a cleanup the person approved in the dialog changes.
 
 Registration (done once by the person):
 
@@ -42,7 +42,29 @@ claude mcp add macdoc -- macdoc mcp           # Claude Code
 | `refresh_scan` | none | starts a background-priority scan; later calls report `running`, then `done` | a read-only scan |
 | `get_audit_log` | `{ limit?: int }` | recent audit records | none |
 
-**Deliberately absent:** any tool that plans, applies, deletes, purges or restores; `run_command`; any input that accepts a path; any settings tool (only the person at a terminal changes settings).
+While MCP cleanup is on, the list has a tenth tool:
+
+| Tool | Input | Output | Side effects |
+|---|---|---|---|
+| `clean_opportunities` | `{ ids: ["O-…"] }` | `cleaned`, `skipped`, `not_allowed_over_mcp` | after the dialog's approval: quarantine moves or the recipe's native command, SAFE and CAUTION only |
+
+**Deliberately absent:** any tool that plans or applies a plan, purges or restores; `run_command`; any input that accepts a path; any settings tool (only the person changes settings, MCP cleanup included).
+
+## MCP cleanup
+
+```mermaid
+flowchart LR
+    P[Person] -->|"macdoc config mcp-write on/off<br/>or the dashboard's /mcp"| F[("config.json<br/>mcp_write")]
+    F -->|"config.Load, at start<br/>and every 2 s"| S[macdoc mcp]
+    S -->|"adds or removes clean_opportunities<br/>(tools/list_changed)"| C[Claude]
+    C -->|"clean_opportunities(ids)"| S
+    S -->|"reads the setting again,<br/>dialog, reads it again"| X["cli.MCPCleaner → executor"]
+```
+
+- **Where it is kept.** `mcp_write` in `~/Library/Application Support/macdoc/config.json` (`config.Config.MCPWrite`). Off is the default, and the key is then absent. `cli.SetMCPWrite` writes it (owner-only, 0600, synced); turning it on needs a real terminal and a y, or the dashboard's Keep off / Turn on dialog. No MCP tool can change it.
+- **How the server reads it.** Through `Cleaner.Enabled()`, which calls `config.Load`. `watchCleanup` reads it every 2 seconds (`cleanPollWait`); `syncCleanTool` adds or removes the tool when the value changes, and the SDK tells the client the list changed, so no restart is needed.
+- **Checked again on use.** The cached value decides only the tool list and the `mcp_clean` fields of `list_opportunities` and `explain_opportunity`. `clean_opportunities` reads the setting again before it makes a plan and again after the dialog, before the cleaner runs. If it is off by then, every item is refused as "MCP cleanup is off".
+- **Fails closed.** A settings file that cannot be read or is invalid (unknown fields are refused) means off.
 
 ## A request, end to end
 

@@ -3,7 +3,6 @@
                                                                                                     
   ╭─ MCP CLEANUP ────────────────────────────────────────────────────────╮                          
   │ ▸ OFF  ●━━━━━○  ON                                                   │                          
-  │   Claude can only read.                                              │                          
   ╰──────────────────────────────────────────────────────────────────────╯                          
     ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓                            
     ┃ ⚠  Turn on MCP cleanup?                                          ┃                            
@@ -37,4 +36,5 @@
     explain_opportunity     read   Explains one suggestion.                                         
     list_projects           read   Lists projects that have build folders.                          
     diagnose_slowness       read   Shows if memory makes the Mac slow.                              
+    get_growth_history      read   Shows what got larger since an older scan.                       
  ←→ choose • enter confirm • y turn on • n/esc keep off
