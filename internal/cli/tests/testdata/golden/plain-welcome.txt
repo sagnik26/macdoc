@@ -18,10 +18,7 @@
        ╭───────────────────────────────────────────────────────────────────────────────────╮
        │                                                                                   │
        │ DIAGNOSE                                                                          │
-       │ ▶ scan        Check your whole Mac: health, where space went, ranked suggestions  │
-       │   vitals      Live CPU, memory, disk, network and battery                         │
-       │                                                                                   │
-       │ BROWSE                                                                            │
+       │ ▶ scan        Check your whole Mac: Where space went, ranked suggestions, cleanup │
        │   explore     Where the space is, as a folder tree you can open                   │
        │                                                                                   │
        │ ACT                                                                               │
@@ -33,6 +30,9 @@
        │                                                                                   │
        │ CONNECT                                                                           │
        │   mcp         Connect Claude. Turn MCP cleanup on or off.                         │
+       │                                                                                   │
+       │ HEALTH                                                                            │
+       │   vitals      Live CPU, memory, disk, network and battery                         │
        │                                                                                   │
        ╰───────────────────────────────────────────────────────────────────────────────────╯
 

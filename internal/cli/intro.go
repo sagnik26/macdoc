@@ -55,22 +55,22 @@ func introLabelWidth(actions []introAction) int {
 }
 
 // introActions are the commands the welcome screen offers, each with what it
-// does in a few words, in groups under a heading: what checks the Mac, what
-// only shows it, what changes the disk, the on-device AI, and connecting
-// Claude. Enter runs the highlighted one; the headings can't be chosen.
+// does in a few words, in groups under a heading: what checks the Mac and
+// shows where the space is, what changes the disk, the on-device AI,
+// connecting Claude, and the live health page. Enter runs the highlighted one; the headings can't be chosen.
 func (m TuiModel) introActions() []introAction {
-	scan := "Check your whole Mac: health, where space went, ranked suggestions"
+	scan := "Check your whole Mac: Where space went, ranked suggestions, cleanup"
 	if !m.IntroStatus.HasScan {
 		scan = "First run: scans your disk once (1–2 min), then shows everything"
 	}
 	return []introAction{
 		{cmd: "scan", desc: scan, group: "DIAGNOSE"},
-		{cmd: "vitals", desc: "Live CPU, memory, disk, network and battery", group: "DIAGNOSE"},
-		{cmd: "explore", desc: "Where the space is, as a folder tree you can open", group: "BROWSE"},
+		{cmd: "explore", desc: "Where the space is, as a folder tree you can open", group: "DIAGNOSE"},
 		{cmd: "reclaim", desc: "See what can be cleaned, pick items and remove them", group: "ACT"},
 		{cmd: "retire", desc: "Installed software and its data folders; delete what you don't need", group: "ACT"},
 		{cmd: "ask", desc: "Ask in plain English why your Mac is full (on-device, read-only)", tag: "(Beta)", group: "ON-DEVICE AI"},
 		{cmd: "mcp", desc: "Connect Claude. Turn MCP cleanup on or off.", group: "CONNECT"},
+		{cmd: "vitals", desc: "Live CPU, memory, disk, network and battery", group: "HEALTH"},
 	}
 }
 
