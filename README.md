@@ -98,7 +98,7 @@ macdoc reclaim                   # What can be cleaned. At a Terminal, tick risk
 macdoc retire                    # Installed software and the data that belongs to it (lists only)
 macdoc ask "why is my Mac full"  # Plain-English answer from the on-device model (macOS 26+, Apple Intelligence)
 macdoc vitals                    # Live CPU, memory, disk, network, battery, and a health score
-macdoc --help                    # Also lists log, quarantine, config, schedule, mcp, completion, version
+macdoc --help                    # Also lists log, quarantine, config, mcp, completion, version
 ```
 
 ### Look before you clean
@@ -271,7 +271,6 @@ The scripts are titled `macdoc vitals` and `macdoc vitals memory`.
 **1. Before you remove it (optional)**
 
 ```bash
-macdoc schedule disable       # only if you turned on the scheduled scan
 macdoc config mcp-write off   # only if you turned on MCP cleanup
 macdoc quarantine list        # anything still held; put one back with: macdoc quarantine restore <Q-id>
 ```
