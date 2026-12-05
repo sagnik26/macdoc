@@ -376,10 +376,15 @@ func TestTUIWelcomeActions(t *testing.T) {
 		t.Errorf("scan with nothing to reuse should rescan: %v", *loads)
 	}
 
-	// Arrow up from "scan" wraps to "mcp", then "ask", then "vitals"; enter
-	// opens its page and esc returns to the welcome screen.
+	// The commands sit under their group headings. Arrow down from "scan"
+	// skips no command and lands on "vitals" (headings can't be chosen);
+	// enter opens its page and esc returns to the welcome screen.
 	m, _ = newIntroTUI(t, 110, 45, cli.IntroStatus{})
-	m = step(t, m, keys("up", "up", "up", "enter")...)
+	mustContain(t, m.Screen(), "DIAGNOSE", "BROWSE", "ACT", "ON-DEVICE AI", "CONNECT")
+	if up := step(t, m, keys("up")...); !strings.Contains(up.Screen(), "▶ mcp") {
+		t.Errorf("arrow up from scan should wrap to mcp:\n%s", up.Screen())
+	}
+	m = step(t, m, keys("down", "enter")...)
 	mustContain(t, m.Screen(), "◆ macdoc", "Vitals")
 	if strings.Contains(m.Screen(), "1 Overview") {
 		t.Error("the vitals page has no tabs")
@@ -1807,6 +1812,27 @@ func TestTablesHaveTheBubblesReadmeLook(t *testing.T) {
 	for _, gone := range []string{"╭", "╮", "╰", "╯", "┬", "┼", "┴", "│ Suggestion", "Size │"} {
 		if strings.Contains(out, gone) {
 			t.Errorf("tables should have no %q:\n%s", gone, out)
+		}
+	}
+}
+
+// On a short terminal the welcome menu drops the blank lines between its
+// groups, then its headings, so every command still shows and the screen
+// fits the window.
+func TestTUIWelcomeMenuFitsShortTerminals(t *testing.T) {
+	for _, h := range []int{20, 24, 30, 45} {
+		m, _ := newIntroTUI(t, 80, h, cli.IntroStatus{HasScan: true, Age: "1h ago"})
+		s := m.Screen()
+		if n := strings.Count(strings.TrimRight(s, "\n"), "\n") + 1; n > h {
+			t.Errorf("h=%d: %d lines:\n%s", h, n, s)
+		}
+		for _, c := range cli.SlashCommands {
+			if !strings.Contains(s, c.Name) {
+				t.Errorf("h=%d: %q is cut off:\n%s", h, c.Name, s)
+			}
+		}
+		if h == 45 && !strings.Contains(s, "CONNECT") {
+			t.Errorf("h=45 has room for the group headings:\n%s", s)
 		}
 	}
 }

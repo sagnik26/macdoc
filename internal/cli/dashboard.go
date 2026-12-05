@@ -57,10 +57,10 @@ type slashCommand struct {
 // commands, in the same order, as the welcome screen (introActions).
 var SlashCommands = []slashCommand{
 	{"scan", "", "scan the disk again, then show the full report (esc stops a scan)"},
+	{"vitals", "", "live CPU, memory, disk, network and battery, with a health score"},
+	{"explore", "", "where the space is, as a folder tree you can open"},
 	{"reclaim", "", "scan, then list what can be cleaned: pick items and remove them"},
 	{"retire", "", "installed software and its data folders; delete what you don't need"},
-	{"explore", "", "where the space is, as a folder tree you can open"},
-	{"vitals", "", "live CPU, memory, disk, network and battery, with a health score"},
 	{"ask", "", "type /ask and your question: why your Mac is full (read-only)"},
 	{"mcp", "", "connect Claude; turn MCP cleanup on or off"},
 }
