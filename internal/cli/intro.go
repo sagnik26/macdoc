@@ -120,7 +120,7 @@ func (m TuiModel) introView() string {
 	blocks = append(blocks, t.text.Render("Why is my Mac full and slow? macdoc explains it,")+"\n"+
 		t.text.Render("and helps you get space back without surprises."))
 
-	compact := m.w < 104
+	descW := m.introDescWidth()
 
 	// What macdoc already knows.
 	st := m.IntroStatus
@@ -137,12 +137,12 @@ func (m TuiModel) introView() string {
 	// their headings, so every command still shows.
 	layout := menuGrouped
 	for ; layout < menuFlat; layout++ {
-		all := append(append([]string{}, blocks...), m.introMenu(compact, layout))
+		all := append(append([]string{}, blocks...), m.introMenu(descW, layout))
 		if strings.Count(strings.Join(all, "\n\n"), "\n")+1 <= m.introHeight() {
 			break
 		}
 	}
-	blocks = append(blocks, m.introMenu(compact, layout))
+	blocks = append(blocks, m.introMenu(descW, layout))
 
 	// Center the Column of blocks horizontally.
 	// Airier when there is room: two blank lines between the blocks, not one.
@@ -159,6 +159,28 @@ func (m TuiModel) introView() string {
 	return strings.Repeat("\n", top) + indentLines(body, pad)
 }
 
+// introMinDesc is the narrowest a command's explanation is shown on the
+// welcome screen; below it the menu shows the names only.
+const introMinDesc = 30
+
+// introDescWidth is how wide the explanations beside the welcome menu's
+// commands can be: the longest one when the window has room, cut with "…"
+// when it is a little narrow, and 0 (names only) when it is too narrow.
+func (m TuiModel) introDescWidth() int {
+	items := m.introActions()
+	longest := 0
+	for _, a := range items {
+		longest = max(longest, lipgloss.Width(a.desc))
+	}
+	// Two columns of margin each side, the card's border and padding (4),
+	// the cursor (2), the names and the gap before the explanation (2).
+	room := m.w - 4 - 4 - 2 - max(9, introLabelWidth(items)) - 2
+	if room < introMinDesc {
+		return 0
+	}
+	return min(longest, room)
+}
+
 // The welcome menu's layouts, from the roomiest to the most compact.
 const (
 	menuGrouped = iota // headings, a blank line between groups
@@ -167,8 +189,8 @@ const (
 )
 
 // introMenu is the welcome screen's box of commands, in the given layout,
-// each with a short explanation unless compact.
-func (m TuiModel) introMenu(compact bool, layout int) string {
+// each with a short explanation cut to descW columns (none when descW is 0).
+func (m TuiModel) introMenu(descW, layout int) string {
 	t := m.t
 	items := m.introActions()
 	labelW := max(9, introLabelWidth(items))
@@ -181,7 +203,7 @@ func (m TuiModel) introMenu(compact bool, layout int) string {
 			if i > 0 && layout == menuGrouped {
 				rows = append(rows, "")
 			}
-			rows = append(rows, t.muted.Bold(true).Render(a.group))
+			rows = append(rows, t.fg(colMirror).Bold(true).Render(a.group)) // the logo gradient's pink
 		}
 		label := len(a.cmd)
 		tag := ""
@@ -191,8 +213,8 @@ func (m TuiModel) introMenu(compact bool, layout int) string {
 		}
 		gap := strings.Repeat(" ", labelW-label)
 		desc := ""
-		if !compact {
-			desc = "  " + a.desc
+		if descW > 0 {
+			desc = "  " + truncateANSI(a.desc, descW)
 		}
 		if i == m.introPick {
 			rows = append(rows, fmt.Sprintf("%s %s%s%s%s", t.brand.Render("▶"), t.Title.Render(a.cmd), tag, gap, t.text.Render(desc)))
