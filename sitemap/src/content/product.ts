@@ -6,8 +6,8 @@ export const product = {
   shot: {
     src: '/img/macdoc-terminal.webp',
     w: 1600,
-    h: 922,
-    alt: 'The macdoc home screen in Terminal: a violet-to-pink MACDOC wordmark, the line "Why is my Mac full and slow? macdoc explains it, and helps you get space back without surprises.", and a menu of commands: scan, reclaim, retire, explore, vitals and ask.',
+    h: 831,
+    alt: 'The macdoc home screen in Terminal: a violet-to-pink MACDOC wordmark, the line "Why is my Mac full and slow? macdoc explains it, and helps you get space back without surprises.", the last scan and the MCP cleanup status, and the commands in groups: DIAGNOSE (scan, vitals), BROWSE (explore), ACT (reclaim, retire), ON-DEVICE AI (ask, Beta) and CONNECT (mcp).',
     caption: 'The macdoc home screen, in Terminal. Run macdoc and pick a command.',
   },
   what: {
