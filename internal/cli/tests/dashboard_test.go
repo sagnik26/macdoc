@@ -378,14 +378,15 @@ func TestTUIWelcomeActions(t *testing.T) {
 	}
 
 	// The commands sit under their group headings. Arrow down from "scan"
-	// skips no command and lands on "vitals" (headings can't be chosen);
-	// enter opens its page and esc returns to the welcome screen.
+	// lands on "explore" (headings can't be chosen); arrow up wraps to
+	// "vitals", last under HEALTH; enter opens its page and esc returns to the
+	// welcome screen.
 	m, _ = newIntroTUI(t, 110, 45, cli.IntroStatus{})
-	mustContain(t, m.Screen(), "DIAGNOSE", "BROWSE", "ACT", "ON-DEVICE AI", "CONNECT")
-	if up := step(t, m, keys("up")...); !strings.Contains(up.Screen(), "▶ mcp") {
-		t.Errorf("arrow up from scan should wrap to mcp:\n%s", up.Screen())
+	mustContain(t, m.Screen(), "DIAGNOSE", "ACT", "ON-DEVICE AI", "CONNECT", "HEALTH")
+	if down := step(t, m, keys("down")...); !strings.Contains(down.Screen(), "▶ explore") {
+		t.Errorf("arrow down from scan should land on explore:\n%s", down.Screen())
 	}
-	m = step(t, m, keys("down", "enter")...)
+	m = step(t, m, keys("up", "enter")...)
 	mustContain(t, m.Screen(), "◆ macdoc", "Vitals")
 	if strings.Contains(m.Screen(), "1 Overview") {
 		t.Error("the vitals page has no tabs")
