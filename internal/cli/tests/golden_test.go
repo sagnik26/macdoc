@@ -121,6 +121,8 @@ func TestGoldenDashboardPages(t *testing.T) {
 		checkGolden(t, th.name+"-mcp-off", mcpPage.Screen())
 		mcpPage.IntroStatus.MCPWrite = true
 		checkGolden(t, th.name+"-mcp-on", mcpPage.Screen())
+		mcpPage.IntroStatus.MCPWrite = false
+		checkGolden(t, th.name+"-mcp-asking", step(t, mcpPage, keys("space")...).Screen())
 
 		vit, cmd := openVitals(t, goldenModel(t, th.make(w), w, h))
 		vit = deliverStatus(t, vit, cmd)

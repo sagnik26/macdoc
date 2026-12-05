@@ -224,8 +224,9 @@ type TuiModel struct {
 	w, h int
 	Tab  tab
 
-	// mcpAsking is the MCP page's "Turn on MCP cleanup? [y/N]" box.
-	mcpAsking bool
+	// mcpAsking is the MCP page's "Turn on MCP cleanup?" dialog; mcpYes is
+	// true while its Turn on button is selected (Keep off is the default).
+	mcpAsking, mcpYes bool
 
 	// loading
 	Loading  bool
@@ -1166,8 +1167,19 @@ func (m TuiModel) footerView() string {
 	case m.Overlay == overlayVitals:
 		keys = []key.Binding{m.keys.Move, m.keys.Back, m.keys.Quit}
 	case m.Overlay == overlayMCP:
+		toggle := key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "turn MCP cleanup on"))
+		if m.IntroStatus.MCPWrite {
+			toggle = key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "turn MCP cleanup off"))
+		}
+		if m.mcpAsking {
+			keys = []key.Binding{key.NewBinding(key.WithKeys("left", "right"), key.WithHelp("←→", "choose")),
+				key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "confirm")),
+				key.NewBinding(key.WithKeys("y"), key.WithHelp("y", "turn on")),
+				key.NewBinding(key.WithKeys("n", "esc"), key.WithHelp("n/esc", "keep off"))}
+			break
+		}
 		keys = []key.Binding{
-			key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "turn on or off")),
+			toggle,
 			key.NewBinding(key.WithKeys("c"), key.WithHelp("c", "copy command")),
 			m.keys.Move, m.keys.Back, m.keys.Quit,
 		}

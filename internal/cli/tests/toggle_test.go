@@ -58,7 +58,7 @@ func TestTUIMCPPage(t *testing.T) {
 	m.Deps.Home, m.Deps.Binary = home, "/opt/homebrew/bin/macdoc"
 	next, _ := m.RunCommand("/mcp")
 	m = next.(cli.TuiModel)
-	mustContain(t, m.Screen(), "COMMAND", "claude mcp add macdoc -- macdoc mcp", "MCP CLEANUP", "[ ○ Off ]",
+	mustContain(t, m.Screen(), "COMMAND", "claude mcp add macdoc -- macdoc mcp", "MCP CLEANUP", "OFF  ●━━━━━○  ON", "Claude can only read.", "Press [ space ] to turn on",
 		"TOOLS", "9 of 10 on", "clean_opportunities")
 
 	isOn := func() bool {
@@ -69,18 +69,32 @@ func TestTUIMCPPage(t *testing.T) {
 		return c.MCPWrite
 	}
 	m = step(t, m, keys("space")...)
-	mustContain(t, m.Screen(), "Turn on MCP cleanup?", "Turn on? [y/N]")
+	mustContain(t, m.Screen(), "⚠  Turn on MCP cleanup?", "▸ Keep off", "Turn on", "enter confirm")
+	m = step(t, m, keys("enter")...)
+	if isOn() || strings.Contains(m.Screen(), "enter confirm") {
+		t.Fatal("enter on the default button turned MCP cleanup on")
+	}
+	m = step(t, m, keys("space", "x", "right")...)
+	mustContain(t, m.Screen(), "▸ Turn on", "enter confirm")
+	m = step(t, m, keys("left", "right", "enter")...)
+	if !isOn() {
+		t.Fatal("enter on Turn on didn't turn MCP cleanup on")
+	}
+	m = step(t, m, keys("space", "space")...)
+	if isOn() {
+		t.Fatal("space didn't turn MCP cleanup off")
+	}
 	m = step(t, m, keys("n")...)
-	if isOn() || strings.Contains(m.Screen(), "Turn on? [y/N]") {
+	if isOn() || strings.Contains(m.Screen(), "enter confirm") {
 		t.Fatal("n turned MCP cleanup on")
 	}
 	m = step(t, m, keys("space", "y")...)
 	if !isOn() {
 		t.Fatal("y didn't turn MCP cleanup on")
 	}
-	mustContain(t, m.Screen(), "[ ● On  ]", "10 of 10 on")
+	mustContain(t, m.Screen(), "OFF  ○━━━━━●  ON", "Press [ space ] to turn off", "10 of 10 on", "MCP cleanup: on.")
 	m = step(t, m, keys("space")...)
-	if isOn() || strings.Contains(m.Screen(), "Turn on? [y/N]") {
+	if isOn() || strings.Contains(m.Screen(), "enter confirm") {
 		t.Fatal("space didn't turn MCP cleanup off at once")
 	}
 }

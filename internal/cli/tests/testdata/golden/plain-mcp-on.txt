@@ -1,26 +1,35 @@
  ◆ macdoc  ›  MCP
 ────────────────────────────────────────────────────────────────────────────────────────────────────
                                                                                                     
-  COMMAND                                                                                           
-    Claude Code     claude mcp add macdoc -- macdoc mcp                                             
-    Claude Desktop  Add this to claude_desktop_config.json, under "mcpServers":                     
-                    "macdoc": {"command": "/opt/homebrew/bin/macdoc", "args": ["mcp"]}              
-                    Then restart Claude Desktop.                                                    
+  ╭─ MCP CLEANUP ────────────────────────────────────────────────────────╮                          
+  │ ▸ OFF  ○━━━━━●  ON                       Press [ space ] to turn off │                          
+  │   Claude can clean SAFE and CAUTION items after you approve.         │                          
+  │                                                                      │                          
+  │ Before each cleanup, macdoc shows a dialog in the Claude app.        │                          
+  │ Claude cannot clean RISKY items, apps or system locations.           │                          
+  ╰──────────────────────────────────────────────────────────────────────╯                          
                                                                                                     
-  MCP CLEANUP  [ ● On  ]                                                                            
-    Claude can clean SAFE and CAUTION items. You approve each cleanup.                              
+  COMMAND                                                                                           
+    Claude Code  run in Terminal · c copies it                                                      
+      $ claude mcp add macdoc -- macdoc mcp                                                         
+                                                                                                    
+    Claude Desktop                                                                                  
+      1. In claude_desktop_config.json, under "mcpServers", add:                                    
+         "macdoc": {"command": "/opt/homebrew/bin/macdoc", "args": ["mcp"]}                         
+      2. Restart Claude Desktop.                                                                    
                                                                                                     
   TOOLS  10 of 10 on                                                                                
-    get_system_overview     Shows hardware, disk, memory and findings.                              
-    get_storage_breakdown   Shows space by category and risk.                                       
-    list_opportunities      Lists suggestions. The safest are first.                                
-    explain_opportunity     Explains one suggestion.                                                
-    list_projects           Lists projects that have build folders.                                 
-    diagnose_slowness       Shows if memory makes the Mac slow.                                     
-    get_growth_history      Shows what got larger since an older scan.                              
-    refresh_scan            Starts a new scan. It only reads.                                       
-    get_audit_log           Shows what macdoc cleaned and restored.                                 
-    clean_opportunities     Cleans SAFE and CAUTION items after you approve.  on                    
+    NAME                    TYPE   WHAT IT DOES                                                     
+    get_system_overview     read   Shows hardware, disk, memory and findings.                       
+    get_storage_breakdown   read   Shows space by category and risk.                                
+    list_opportunities      read   Lists suggestions. The safest are first.                         
+    explain_opportunity     read   Explains one suggestion.                                         
+    list_projects           read   Lists projects that have build folders.                          
+    diagnose_slowness       read   Shows if memory makes the Mac slow.                              
+    get_growth_history      read   Shows what got larger since an older scan.                       
+    refresh_scan            read   Starts a new scan. It only reads.                                
+    get_audit_log           read   Shows what macdoc cleaned and restored.                          
+    clean_opportunities     write  Cleans SAFE and CAUTION items after you approve.  on             
                                                                                                     
                                                                                                     
                                                                                                     
@@ -28,13 +37,4 @@
                                                                                                     
                                                                                                     
                                                                                                     
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
- space turn on or off • c copy command • ↑↓ move • esc back • q quit
+ space turn MCP cleanup off • c copy command • ↑↓ move • esc back • q quit

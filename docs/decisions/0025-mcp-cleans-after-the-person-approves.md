@@ -54,60 +54,66 @@ When MCP cleanup is on, the status line is amber: `● MCP cleanup: on. Claude c
 
 ### MCP page, MCP cleanup off
 
-Three sections: the command, the setting, and the tools. The tool list comes from the server's own list (the one `TestToolList` pins), so the page shows what Claude gets. The Claude Desktop line shows the real path of the running `macdoc`. `c` copies the Claude Code command.
+Three sections. The setting comes first, in a framed card, because it is the one control on the page; then the command and the tools. The switch shows both positions, with the knob at the active end and that label bold, and the key that changes it on the same line, drawn as a keycap (`Press [ space ] to turn on`), so it reads as a toggle with or without color. The frame is grey when off and amber when on. The tool list comes from the server's own list (the one `TestToolList` pins), so the page shows what Claude gets; each tool's TYPE says whether it only reads (`read`, green) or can change the disk (`write`, amber). The command section gives each Claude app its own block, with the steps indented under its name. The Claude Desktop line shows the real path of the running `macdoc`. `c` copies the Claude Code command.
 
 ```
- macdoc › mcp                                        ○ MCP cleanup: off
+ ◆ macdoc  ›  MCP
+
+  ╭─ MCP CLEANUP ────────────────────────────────────────────────────────╮
+  │ ▸ OFF  ●━━━━━○  ON                        Press [ space ] to turn on │
+  │   Claude can only read.                                              │
+  │                                                                      │
+  │ When it is on, Claude can clean SAFE and CAUTION items.              │
+  │ Before each cleanup, macdoc shows a dialog. You approve or cancel.   │
+  │ Claude cannot clean RISKY items, apps or system locations.           │
+  │ To clean them, use macdoc reclaim or macdoc retire.                  │
+  ╰──────────────────────────────────────────────────────────────────────╯
 
   COMMAND
-    Claude Code      claude mcp add macdoc -- macdoc mcp
-    Claude Desktop   Add this to claude_desktop_config.json, under
-                     "mcpServers":
-                     "macdoc": {"command": "/opt/homebrew/bin/macdoc",
-                                "args": ["mcp"]}
-                     Then restart Claude Desktop.
+    Claude Code  run in Terminal · c copies it
+      $ claude mcp add macdoc -- macdoc mcp
 
-  MCP CLEANUP                                          [ ○ Off ]
-    When MCP cleanup is on, Claude can clean SAFE and CAUTION items.
-    Before each cleanup, macdoc shows a dialog. You approve or cancel.
-    Claude cannot clean RISKY items, apps or system locations.
-    To clean them, use macdoc reclaim or macdoc retire.
+    Claude Desktop
+      1. In claude_desktop_config.json, under "mcpServers", add:
+         "macdoc": {"command": "/opt/homebrew/bin/macdoc", "args": ["mcp"]}
+      2. Restart Claude Desktop.
 
-  TOOLS                                                  9 of 10 on
-    get_system_overview     Shows hardware, disk, memory and findings.
-    get_storage_breakdown   Shows space by category and risk.
-    list_opportunities      Lists suggestions. The safest are first.
-    explain_opportunity     Explains one suggestion.
-    list_projects           Lists projects that have build folders.
-    get_growth_history      Shows what got larger since an older scan.
-    diagnose_slowness       Shows if memory makes the Mac slow.
-    get_audit_log           Shows what macdoc cleaned and restored.
-    refresh_scan            Starts a new scan. It only reads.
-    clean_opportunities     Cleans SAFE and CAUTION items after you
-                            approve.                                 off
+  TOOLS  9 of 10 on
+    NAME                    TYPE   WHAT IT DOES
+    get_system_overview     read   Shows hardware, disk, memory and findings.
+    …
+    clean_opportunities     write  Cleans SAFE and CAUTION items after you approve.  off
 
- space turn on or off · c copy command · ↑↓ scroll · esc back
+ space turn MCP cleanup on • c copy command • ↑↓ move • esc back • q quit
 ```
 
-The `clean_opportunities` row is dim while MCP cleanup is off. Space is the only control on the page.
+The `clean_opportunities` row is dim while MCP cleanup is off.
 
 ### Turning MCP cleanup on
 
-Space opens this box. Turning it off shows no box.
+Space opens a dialog under the card: a thick amber frame, a warning title, what Claude can and cannot do, and two buttons. Keep off comes first and is selected at the start, so Enter alone changes nothing. ←→ or Tab moves between the buttons and Enter confirms; y turns it on and n or esc keeps it off. Other keys do nothing, so a stray key never answers. The selected button has a thick frame and a ▸, so it shows with no color too. Turning it off asks nothing.
 
 ```
-  ┌────────────────────────────────────────────────────────────────────┐
-  │ Turn on MCP cleanup?                                               │
-  │                                                                    │
-  │ Claude can:    Clean SAFE and CAUTION items. You approve each      │
-  │                cleanup in a dialog.                                │
-  │ Claude cannot: Clean RISKY items, apps, system locations,          │
-  │                .DS_Store files or ADVISE items. Accept a path.     │
-  │                                                                    │
-  │ Warning: You cannot undo commands such as brew cleanup.            │
-  │                                                                    │
-  │                                          Turn on? [y/N]            │
-  └────────────────────────────────────────────────────────────────────┘
+  ╭─ MCP CLEANUP ────────────────────────────────────────────────────────╮
+  │ ▸ OFF  ●━━━━━○  ON                                                   │
+  │   Claude can only read.                                              │
+  ╰──────────────────────────────────────────────────────────────────────╯
+    ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+    ┃ ⚠  Turn on MCP cleanup?                                          ┃
+    ┃                                                                  ┃
+    ┃ Claude can:    Clean SAFE and CAUTION items. You approve each    ┃
+    ┃                cleanup in a dialog.                              ┃
+    ┃ Claude cannot: Clean RISKY items, apps, system locations,        ┃
+    ┃                .DS_Store files or ADVISE items. Accept a path.   ┃
+    ┃                                                                  ┃
+    ┃ Warning: You cannot undo commands such as brew cleanup.          ┃
+    ┃                                                                  ┃
+    ┃                                ┏━━━━━━━━━━━━━━┓  ╭─────────────╮ ┃
+    ┃                                ┃  ▸ Keep off  ┃  │    Turn on  │ ┃
+    ┃                                ┗━━━━━━━━━━━━━━┛  ╰─────────────╯ ┃
+    ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+
+ ←→ choose • enter confirm • y turn on • n/esc keep off
 ```
 
 ### MCP page, MCP cleanup on
@@ -115,15 +121,18 @@ Space opens this box. Turning it off shows no box.
 On is amber, a caution color, not red.
 
 ```
- macdoc › mcp                                         ● MCP cleanup: on
+  ╭─ MCP CLEANUP ────────────────────────────────────────────────────────╮
+  │ ▸ OFF  ○━━━━━●  ON                       Press [ space ] to turn off │
+  │   Claude can clean SAFE and CAUTION items after you approve.         │
+  │                                                                      │
+  │ Before each cleanup, macdoc shows a dialog in the Claude app.        │
+  │ Claude cannot clean RISKY items, apps or system locations.           │
+  ╰──────────────────────────────────────────────────────────────────────╯
   …
-  MCP CLEANUP                                          [ ● On  ]
-    Claude can clean SAFE and CAUTION items. You approve each cleanup.
-  …
-  TOOLS                                                 10 of 10 on
+  TOOLS  10 of 10 on
+    NAME                    TYPE   WHAT IT DOES
     …
-    clean_opportunities     Cleans SAFE and CAUTION items after you
-                            approve.                                  on
+    clean_opportunities     write  Cleans SAFE and CAUTION items after you approve.  on
 ```
 
 ### Other places that show the setting
@@ -192,4 +201,4 @@ The result has three lists: `cleaned` (with the space freed and the quarantine I
 - `internal/executor/tests.TestMCPPlanNeedsDialogApproval` and `internal/executor/tests.TestMCPPlanRefusesRiskyAndPrivileged`, under `MACDOC_SANDBOX`: an `mcp` plan runs only with the dialog's approval, never a RISKY item, and a sweep refuses the whole plan.
 - `internal/cli/tests.TestMCPCleanerRunsOnlyTheApprovedPlan`, under `MACDOC_SANDBOX`: the real cleaner refuses with the setting off, a mismatched plan, a plan not made over MCP, and a plan used twice.
 - `internal/cli/tests.TestMCPWriteNeedsATerminal` and `internal/cli/tests.TestTUIMCPPage`: turning MCP cleanup on needs a real terminal and y; off asks nothing.
-- Golden files `*-mcp-off` and `*-mcp-on` for the MCP page, and the welcome screen with its MCP status line and `mcp` row. Nothing drives the dashboard with keys or a pseudo-terminal.
+- Golden files `*-mcp-off`, `*-mcp-on` and `*-mcp-asking` for the MCP page, and the welcome screen with its MCP status line and `mcp` row. Nothing drives the dashboard with keys or a pseudo-terminal.
