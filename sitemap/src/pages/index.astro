@@ -8,7 +8,7 @@ import { inline } from '../content/inline';
 import { product } from '../content/product';
 import {
   meta, hero, folders, rowId, libraryChildren, exploreNote, scan, retire, vitals, tiers, detail, reclaimNotes, reclaimKeys,
-  promises, quarantineNote, followUp, footer,
+  promises, quarantineNote, followUp, mcp, footer,
 } from '../content/checkup';
 
 const maxPct = Math.max(...folders.map((f) => f.pct));
@@ -413,6 +413,27 @@ const homeCaption = `Home folder: ${meta.homeTotal}`;
             <h3 class="h3">Claude</h3>
             <p>{followUp.claude.text}</p>
             <CommandBlock id="cmd-claude" cmd={followUp.claude.cmd} />
+            <p>{mcp.intro} Ask in plain words; the assistant picks the tool.</p>
+            <table class="tbl tbl-stack">
+              <caption class="sr-only">macdoc MCP tools</caption>
+              <thead><tr><th scope="col">Tool</th><th scope="col">What it reads</th><th scope="col">Try asking</th></tr></thead>
+              <tbody>
+                {mcp.tools.map((t) => (
+                  <tr>
+                    <th scope="row" class="mono-cell">{t.name}</th>
+                    <td data-label="What it reads">{t.does}</td>
+                    <td data-label="Try asking">“{t.ask}”</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p><strong>{mcp.cleanup.title}</strong></p>
+            <p>{mcp.cleanup.text}</p>
+            <CommandBlock id="cmd-mcp-write" cmd={mcp.cleanup.cmd} />
+            <p><code>{mcp.cleanup.tool.name}</code>: {mcp.cleanup.tool.does} Try: “{mcp.cleanup.tool.ask}”</p>
+            <p set:html={inline(mcp.desktop.text)} />
+            <CommandBlock id="cmd-mcp-config" cmd={mcp.desktop.config} prompt={false} />
+            <p>{mcp.note}</p>
           </li>
           <li>
             <h3 class="h3">Any agent</h3>

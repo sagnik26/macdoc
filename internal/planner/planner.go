@@ -263,7 +263,7 @@ func item(in Input, op model.Opportunity) (model.PlanItem, string) {
 		}
 		item.Fingerprint = fp
 	case model.MethodSystem:
-		if in.Origin == model.OriginClaude {
+		if in.Origin.Assistant() {
 			return item, ReasonPrivilegedFromClaude
 		}
 		fp, reason := systemTarget(in.Policy, op.Target, recipes.SystemKindOf(r))
@@ -272,7 +272,7 @@ func item(in Input, op model.Opportunity) (model.PlanItem, string) {
 		}
 		item.Fingerprint, item.Privileged = fp, true
 	case model.MethodSweep:
-		if in.Origin == model.OriginClaude {
+		if in.Origin.Assistant() {
 			return item, ReasonSweepFromClaude
 		}
 		if reason := sweepRoot(in.Policy, op.Target); reason != "" {

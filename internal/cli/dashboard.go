@@ -62,6 +62,7 @@ var SlashCommands = []slashCommand{
 	{"explore", "", "where the space is, as a folder tree you can open"},
 	{"vitals", "", "live CPU, memory, disk, network and battery, with a health score"},
 	{"ask", "", "type /ask and your question: why your Mac is full (read-only)"},
+	{"mcp", "", "connect Claude; turn MCP cleanup on or off"},
 }
 
 // stepLabels describe the loading stages.
@@ -109,7 +110,10 @@ type TuiData struct {
 // TuiDeps are shared by every copy of the model.
 type TuiDeps struct {
 	Home string
-	cat  *recipes.Catalog
+	// Binary is the macdoc path the MCP page shows; "" means this program's
+	// own path. Tests set it.
+	Binary string
+	cat    *recipes.Catalog
 	// AppDirs is where Retire looks for an app's bundle; nil means /Applications and
 	// ~/Applications. Tests set it.
 	AppDirs []string
@@ -207,6 +211,7 @@ const (
 	overlayAsk
 	OverlayRemove
 	overlayReclaim // the /reclaim page: the suggestions to pick from
+	overlayMCP     // the /mcp page: connect Claude, MCP cleanup, the tools (ADR 0025)
 )
 
 // TuiModel is the dashboard's Bubble Tea model.
@@ -218,6 +223,10 @@ type TuiModel struct {
 
 	w, h int
 	Tab  tab
+
+	// mcpAsking is the MCP page's "Turn on MCP cleanup?" dialog; mcpYes is
+	// true while its Turn on button is selected (Keep off is the default).
+	mcpAsking, mcpYes bool
 
 	// loading
 	Loading  bool
@@ -739,6 +748,8 @@ func (m TuiModel) overlayKey(msg tea.KeyMsg, k string) (tea.Model, tea.Cmd, bool
 		return m.softwareKey(k)
 	case m.Overlay == overlayExplore:
 		return m.exploreKey(k)
+	case m.Overlay == overlayMCP:
+		return m.mcpKey(k)
 	case m.Overlay == overlayAsk && m.asking != nil:
 		next, cmd := m.askKey(msg)
 		return next, cmd, true
@@ -885,6 +896,8 @@ func (m TuiModel) RunCommand(line string) (tea.Model, tea.Cmd) {
 		return m.openVitals()
 	case "ask":
 		return m.openAsk(arg)
+	case "mcp":
+		return m.openMCP()
 	case "reclaim":
 		if m.reclaimFresh { // the scan it asked for has just finished
 			m.reclaimFresh = false
@@ -1007,6 +1020,8 @@ func (m TuiModel) bodyView() string {
 		return m.scrolled(m.exploreBody())
 	case m.Overlay == overlayVitals:
 		return m.scrolled(m.vitalsBody())
+	case m.Overlay == overlayMCP:
+		return m.scrolled(m.mcpBody())
 	case m.Overlay == overlayAsk:
 		return m.askBody() // it scrolls itself, and keeps the input line at the bottom
 	case m.Overlay == overlaySoftware:
@@ -1075,6 +1090,9 @@ func (m TuiModel) headerView() string {
 		}
 		right = append(right, st.Render(age))
 	}
+	if chip := m.mcpChip(); chip != "" {
+		right = append(right, chip)
+	}
 	r := strings.Join(right, t.faint.Render(" · ")) + " "
 	gap := max(1, m.w-lipgloss.Width(left)-lipgloss.Width(r))
 	return left + strings.Repeat(" ", gap) + r
@@ -1085,7 +1103,7 @@ func (m TuiModel) headerView() string {
 func (m TuiModel) pageTitle() string {
 	titles := map[overlay]string{
 		overlayHelp: "Help", overlaySoftware: "Retire", overlayExplore: "Explore",
-		overlayVitals: "Vitals", overlayAsk: "Ask",
+		overlayVitals: "Vitals", overlayAsk: "Ask", overlayMCP: "MCP",
 		OverlayRemove: "Reclaim", overlayReclaim: "Reclaim",
 	}
 	if m.Overlay == OverlayRemove && m.removing != nil && m.removing.retire != "" {
@@ -1148,6 +1166,23 @@ func (m TuiModel) footerView() string {
 		}
 	case m.Overlay == overlayVitals:
 		keys = []key.Binding{m.keys.Move, m.keys.Back, m.keys.Quit}
+	case m.Overlay == overlayMCP:
+		toggle := key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "turn MCP cleanup on"))
+		if m.IntroStatus.MCPWrite {
+			toggle = key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "turn MCP cleanup off"))
+		}
+		if m.mcpAsking {
+			keys = []key.Binding{key.NewBinding(key.WithKeys("left", "right"), key.WithHelp("←→", "choose")),
+				key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "confirm")),
+				key.NewBinding(key.WithKeys("y"), key.WithHelp("y", "turn on")),
+				key.NewBinding(key.WithKeys("n", "esc"), key.WithHelp("n/esc", "keep off"))}
+			break
+		}
+		keys = []key.Binding{
+			toggle,
+			key.NewBinding(key.WithKeys("c"), key.WithHelp("c", "copy command")),
+			m.keys.Move, m.keys.Back, m.keys.Quit,
+		}
 	case m.Overlay == overlayAsk:
 		keys = []key.Binding{
 			key.NewBinding(key.WithKeys("pgup"), key.WithHelp("↑/↓", "scroll")),

@@ -129,6 +129,24 @@ var Migrations = []string{
 		reason  TEXT NOT NULL,
 		PRIMARY KEY (scan_id, source)
 	);`,
+	// v8: plans made over MCP while MCP cleanup is on have origin 'mcp'
+	// (docs/decisions/0025). SQLite can't change a CHECK, so the table is
+	// copied into one with the wider check.
+	`CREATE TABLE plans_v8 (
+		id          TEXT PRIMARY KEY,
+		sha256      TEXT NOT NULL,
+		scan_id     TEXT NOT NULL,
+		origin      TEXT NOT NULL CHECK (origin IN ('cli', 'claude', 'mcp')),
+		created_at  INTEGER NOT NULL,
+		expires_at  INTEGER NOT NULL,
+		items       INTEGER NOT NULL,
+		total_bytes INTEGER NOT NULL,
+		status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'applied'))
+	);
+	INSERT INTO plans_v8 SELECT id, sha256, scan_id, origin, created_at, expires_at, items, total_bytes, status FROM plans;
+	DROP TABLE plans;
+	ALTER TABLE plans_v8 RENAME TO plans;
+	CREATE INDEX plans_created_at ON plans (created_at);`,
 }
 
 // migrate brings the schema up to len(Migrations). Each migration runs in its
