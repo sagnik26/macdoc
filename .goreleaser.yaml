@@ -13,9 +13,9 @@ before:
   hooks:
     - go mod verify
     # The Swift helper behind `macdoc ask` (ADR 0019), one per architecture in
-    # dist/helper/<arch>/macdoc-ask. Needs swiftc and a macOS 26 SDK, which the
+    # bin/helper/<arch>/macdoc-ask (outside dist/, which GoReleaser wants empty). Needs swiftc and a macOS 26 SDK, which the
     # macOS runner has.
-    - ./scripts/helper.sh --release dist/helper
+    - ./scripts/helper.sh --release bin/helper
 
 builds:
   - id: macdoc
@@ -49,7 +49,7 @@ archives:
       - PRIVACY.md
       - SECURITY.md
       # `macdoc ask` finds the helper next to the macdoc binary.
-      - src: "dist/helper/{{ .Arch }}/macdoc-ask"
+      - src: "bin/helper/{{ .Arch }}/macdoc-ask"
         dst: macdoc-ask
 
 checksum:
