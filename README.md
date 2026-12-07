@@ -237,16 +237,7 @@ Each command accepts `--json`. The output shapes are in [`schema/`](schema). A s
 
 ## Website
 
-The site, https://macdoc.space, is in [`sitemap/`](sitemap/). It is one static page in the form of a macdoc checkup report. A plain-text copy is at `/index.txt`. It uses Astro and Tailwind. It is separate from the Go code. `make check` does not build it.
-
-```sh
-cd sitemap
-npm ci
-npm run dev      # http://localhost:4321
-npm run build    # static output in sitemap/dist/
-```
-
-The text and the sample report are in `sitemap/src/content/`. The design rules are in [sitemap/DESIGN.md](sitemap/DESIGN.md). A push to `main` that changes `sitemap/` publishes the site to GitHub Pages.
+The site, https://macdoc.space, is in its own repository, [sagnik26/macdoc-site](https://github.com/sagnik26/macdoc-site).
 
 ## Contributing and support
 
