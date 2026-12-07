@@ -35,8 +35,3 @@ coverage.*
 # Ask eval runs (docs/decisions/0021)
 /evals/testdata/traces/
 /evals/results/
-
-# Site (sitemap/)
-/sitemap/node_modules/
-/sitemap/dist/
-/sitemap/.astro/
